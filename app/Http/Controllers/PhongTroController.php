@@ -28,7 +28,14 @@ class PhongTroController extends Controller
             $truyVan->where('tang', $yeuCau->input('tang'));
         }
 
-        if ($yeuCau->filled('trangThaiPhong') && in_array($yeuCau->input('trangThaiPhong'), ['TRONG', 'DANG_THUE', 'DANG_SUA_CHUA'])) {
+        $cacTrangThaiHopLe = [
+            PhongTro::TRANG_THAI_TRONG,
+            PhongTro::TRANG_THAI_DANG_THUE,
+            PhongTro::TRANG_THAI_SAP_TRA,
+            PhongTro::TRANG_THAI_SAP_THUE,
+            PhongTro::TRANG_THAI_DANG_SUA_CHUA,
+        ];
+        if ($yeuCau->filled('trangThaiPhong') && in_array($yeuCau->input('trangThaiPhong'), $cacTrangThaiHopLe, true)) {
             $truyVan->where('trangThaiPhong', $yeuCau->input('trangThaiPhong'));
         }
 
@@ -55,7 +62,6 @@ class PhongTroController extends Controller
             ->get();
         $danhSachTienNghi = PhongTro::layDanhSachTienNghiHeThong();
 
-        // Danh sách các tầng hiện có trong hệ thống để phục vụ bộ lọc
         $danhSachTang = PhongTro::where('dangHoatDong', 1)
             ->whereNotNull('tang')
             ->distinct()
@@ -63,9 +69,12 @@ class PhongTroController extends Controller
             ->pluck('tang');
 
         $tongSoPhong = PhongTro::where('dangHoatDong', 1)->count();
-        $soPhongDangThue = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', 'DANG_THUE')->count();
-        $soPhongTrong = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', 'TRONG')->count();
-        $soPhongDangSuaChua = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', 'DANG_SUA_CHUA')->count();
+        $soPhongDangThue = PhongTro::where('dangHoatDong', 1)
+            ->whereIn('trangThaiPhong', [PhongTro::TRANG_THAI_DANG_THUE, PhongTro::TRANG_THAI_SAP_TRA])
+            ->count();
+        $soPhongTrong = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', PhongTro::TRANG_THAI_TRONG)->count();
+        $soPhongSapTra = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', PhongTro::TRANG_THAI_SAP_TRA)->count();
+        $soPhongDangSuaChua = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', PhongTro::TRANG_THAI_DANG_SUA_CHUA)->count();
         $tyLeLapDay = $tongSoPhong > 0 ? round(($soPhongDangThue / $tongSoPhong) * 100, 1) : 0;
 
         return view('quan-ly-phong.danh-sach', compact(
@@ -76,6 +85,7 @@ class PhongTroController extends Controller
             'tongSoPhong',
             'soPhongDangThue',
             'soPhongTrong',
+            'soPhongSapTra',
             'soPhongDangSuaChua',
             'tyLeLapDay'
         ));
@@ -93,7 +103,7 @@ class PhongTroController extends Controller
             'tienNghi' => $yeuCau->input('tienNghi', []),
             'soNguoiToiDa' => $yeuCau->input('soNguoiToiDa'),
             'donGiaMacDinh' => $yeuCau->input('donGiaMacDinh'),
-            'trangThaiPhong' => 'TRONG',
+            'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
             'ghiChu' => $yeuCau->input('ghiChu'),
             'dangHoatDong' => 1,
         ]);
@@ -116,8 +126,15 @@ class PhongTroController extends Controller
         $phongTro = PhongTro::with([
             'loaiPhong',
             'hopDongHieuLuc.khachThue',
-            'chiSoDienNuoc' => function ($query) {
-                $query->orderBy('thangGhiNhan', 'desc')->take(3);
+            'hopDongHieuLuc.cuTruHienTai.khachThue',
+            'hopDongChoHieuLuc.khachThue',
+            'lichSuCuTru' => function ($query) {
+                $query->with(['khachThue', 'hopDong.khachThue'])
+                    ->orderByRaw('LichSuCuTru.ngayRoiDi IS NULL DESC')
+                    ->orderByDesc('LichSuCuTru.ngayVaoO');
+            },
+            'suDungDichVu' => function ($query) {
+                $query->with('dichVu')->orderByDesc('nam')->orderByDesc('thang')->take(12);
             },
             'hopDong' => function ($query) {
                 $query->with('khachThue')->orderBy('ngayBatDau', 'desc');
@@ -175,10 +192,18 @@ class PhongTroController extends Controller
     // Chuyển đổi trạng thái vận hành giữa TRONG và DANG_SUA_CHUA.
     public function doiTrangThai(Request $yeuCau, $maPhong)
     {
-        $phongTro = PhongTro::with('hopDongHieuLuc')->findOrFail($maPhong);
+        $phongTro = PhongTro::with(['hopDongHieuLuc', 'hopDongChoHieuLuc'])->findOrFail($maPhong);
 
-        if ($phongTro->trangThaiPhong === 'DANG_THUE' || $phongTro->hopDongHieuLuc !== null) {
-            $thongDiepLoi = 'Phòng đang có hợp đồng thuê có hiệu lực, không thể chuyển đổi trạng thái thủ công.';
+        if (
+            in_array($phongTro->trangThaiPhong, [
+                PhongTro::TRANG_THAI_DANG_THUE,
+                PhongTro::TRANG_THAI_SAP_TRA,
+                PhongTro::TRANG_THAI_SAP_THUE,
+            ], true)
+            || $phongTro->hopDongHieuLuc !== null
+            || $phongTro->hopDongChoHieuLuc !== null
+        ) {
+            $thongDiepLoi = 'Phòng đang có hợp đồng thuê hoặc đã đặt trước, không thể chuyển đổi trạng thái thủ công.';
 
             if ($yeuCau->wantsJson()) {
                 return response()->json([
@@ -190,10 +215,12 @@ class PhongTroController extends Controller
             return back()->with('thongBaoLoi', $thongDiepLoi);
         }
 
-        $trangThaiMoi = ($phongTro->trangThaiPhong === 'TRONG') ? 'DANG_SUA_CHUA' : 'TRONG';
+        $trangThaiMoi = ($phongTro->trangThaiPhong === PhongTro::TRANG_THAI_TRONG)
+            ? PhongTro::TRANG_THAI_DANG_SUA_CHUA
+            : PhongTro::TRANG_THAI_TRONG;
         $phongTro->update(['trangThaiPhong' => $trangThaiMoi]);
 
-        $tenTrangThai = $trangThaiMoi === 'TRONG' ? 'Sẵn sàng đón khách (Trống)' : 'Đang sửa chữa';
+        $tenTrangThai = $trangThaiMoi === PhongTro::TRANG_THAI_TRONG ? 'Sẵn sàng đón khách (Trống)' : 'Đang sửa chữa';
         $thongDiepThanhCong = "Đã chuyển trạng thái phòng {$phongTro->soPhong} sang '{$tenTrangThai}'.";
 
         if ($yeuCau->wantsJson()) {
@@ -210,10 +237,18 @@ class PhongTroController extends Controller
     // Xóa mềm phòng trọ (cập nhật dangHoatDong = 0).
     public function xoaMem(Request $yeuCau, $maPhong)
     {
-        $phongTro = PhongTro::with('hopDongHieuLuc')->findOrFail($maPhong);
+        $phongTro = PhongTro::with(['hopDongHieuLuc', 'hopDongChoHieuLuc'])->findOrFail($maPhong);
 
-        if ($phongTro->trangThaiPhong === 'DANG_THUE' || $phongTro->hopDongHieuLuc !== null) {
-            $thongDiepLoi = 'Không thể xóa phòng đang có hợp đồng thuê có hiệu lực. Vui lòng kết thúc hợp đồng trước khi xóa.';
+        if (
+            in_array($phongTro->trangThaiPhong, [
+                PhongTro::TRANG_THAI_DANG_THUE,
+                PhongTro::TRANG_THAI_SAP_TRA,
+                PhongTro::TRANG_THAI_SAP_THUE,
+            ], true)
+            || $phongTro->hopDongHieuLuc !== null
+            || $phongTro->hopDongChoHieuLuc !== null
+        ) {
+            $thongDiepLoi = 'Không thể xóa phòng đang có hợp đồng thuê hoặc đặt trước. Vui lòng thanh lý hợp đồng trước khi xóa.';
 
             if ($yeuCau->wantsJson()) {
                 return response()->json([

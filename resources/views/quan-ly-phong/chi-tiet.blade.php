@@ -44,6 +44,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('dich-vu.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Dịch vụ
+                        </a>
                     </nav>
                 </div>
 
@@ -97,7 +101,7 @@
                         Sửa thông tin
                     </button>
 
-                    @if ($phongTro->trangThaiPhong !== 'DANG_THUE')
+                    @if (in_array($phongTro->trangThaiPhong, ['TRONG', 'DANG_SUA_CHUA'], true))
                         <form action="{{ route('phong-tro.doi-trang-thai', $phongTro->maPhong) }}" method="POST" class="inline">
                             @csrf
                             @method('PATCH')
@@ -130,6 +134,14 @@
                             @elseif ($phongTro->trangThaiPhong === 'DANG_THUE')
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">
                                     Đang thuê
+                                </span>
+                            @elseif ($phongTro->trangThaiPhong === 'SAP_TRA')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200">
+                                    Sắp trả
+                                </span>
+                            @elseif ($phongTro->trangThaiPhong === 'SAP_THUE')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    Sắp thuê
                                 </span>
                             @else
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
@@ -245,30 +257,100 @@
                 @endif
             </div>
 
-            <!-- CHỈ SỐ ĐIỆN NƯỚC GẦN ĐÂY -->
-            <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
-                <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử chỉ số điện nước gần nhất</h3>
+            <!-- LỊCH SỬ NGƯỜI Ở TẠI PHÒNG (TẤT CẢ HỢP ĐỒNG & TẠM TRÚ) -->
+            @php
+                $lichSuPhong = $phongTro->lichSuCuTru ?? collect();
+                $soLuotDangO = $lichSuPhong->whereNull('ngayRoiDi')->count();
+                $soLuotDaRoiDi = $lichSuPhong->whereNotNull('ngayRoiDi')->count();
+            @endphp
+            <div id="khungLichSuCuTruPhong" class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">
+                            Lịch sử người ở tại Phòng {{ $phongTro->soPhong }}
+                        </h3>
+                        <p class="text-xs text-zinc-500 mt-0.5">
+                            Lưu đầy đủ thời gian vào ở, rời đi qua các đợt thuê phục vụ tra cứu tạm trú.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] font-medium shrink-0">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Đang ở: {{ $soLuotDangO }}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200">
+                            Đã rời đi: {{ $soLuotDaRoiDi }}
+                        </span>
+                    </div>
+                </div>
 
-                @if ($phongTro->chiSoDienNuoc && $phongTro->chiSoDienNuoc->count() > 0)
-                    <div class="overflow-hidden rounded-lg border border-zinc-200">
+                @if ($lichSuPhong->isNotEmpty())
+                    <div class="overflow-x-auto rounded-lg border border-zinc-200">
                         <table class="min-w-full divide-y divide-zinc-200 text-xs">
                             <thead class="bg-zinc-50 text-zinc-500 text-left font-medium">
                                 <tr>
-                                    <th class="px-4 py-2.5">Tháng ghi nhận</th>
-                                    <th class="px-4 py-2.5 text-right">Điện mới (kWh)</th>
-                                    <th class="px-4 py-2.5 text-right">Tiêu thụ điện</th>
-                                    <th class="px-4 py-2.5 text-right">Nước mới (m³)</th>
-                                    <th class="px-4 py-2.5 text-right">Tiêu thụ nước</th>
+                                    <th class="px-4 py-2.5">Cư dân</th>
+                                    <th class="px-4 py-2.5">CCCD &amp; SĐT</th>
+                                    <th class="px-4 py-2.5">Theo hợp đồng</th>
+                                    <th class="px-4 py-2.5">Vai trò / Quan hệ</th>
+                                    <th class="px-4 py-2.5">Ngày vào ở</th>
+                                    <th class="px-4 py-2.5">Ngày rời đi</th>
+                                    <th class="px-4 py-2.5 text-center">Trạng thái</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-zinc-200 bg-white">
-                                @foreach ($phongTro->chiSoDienNuoc as $cs)
-                                    <tr>
-                                        <td class="px-4 py-2.5 font-medium text-zinc-900">{{ \Carbon\Carbon::parse($cs->thangGhiNhan)->format('m/Y') }}</td>
-                                        <td class="px-4 py-2.5 text-right text-zinc-700 tabular-nums">{{ $cs->chiSoDienMoi }}</td>
-                                        <td class="px-4 py-2.5 text-right font-medium text-zinc-900 tabular-nums">{{ $cs->soDienTieuThu }} kWh</td>
-                                        <td class="px-4 py-2.5 text-right text-zinc-700 tabular-nums">{{ $cs->chiSoNuocMoi }}</td>
-                                        <td class="px-4 py-2.5 text-right font-medium text-zinc-900 tabular-nums">{{ $cs->soNuocTieuThu }} m³</td>
+                                @foreach ($lichSuPhong as $ct)
+                                    @php
+                                        $laDaiDien = $ct->hopDong && (int) $ct->maKhach === (int) $ct->hopDong->maKhach;
+                                    @endphp
+                                    <tr class="hover:bg-zinc-50/70">
+                                        <td class="px-4 py-2.5 font-semibold text-zinc-900 whitespace-nowrap">
+                                            @if ($ct->khachThue)
+                                                <a href="{{ route('khach-thue.chi-tiet', $ct->maKhach) }}" class="hover:text-sky-700 hover:underline">
+                                                    {{ $ct->tenHienThi }}
+                                                </a>
+                                            @else
+                                                {{ $ct->tenHienThi }}
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-600 tabular-nums whitespace-nowrap">
+                                            <div>CCCD: {{ $ct->cccdHienThi ?: '—' }}</div>
+                                            <div class="text-[11px] text-zinc-500">SĐT: {{ $ct->sdtHienThi ?: '—' }}</div>
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-700 whitespace-nowrap">
+                                            <a href="{{ route('hop-dong.chi-tiet', $ct->maHopDong) }}" class="font-medium text-sky-700 hover:underline">
+                                                #HD-{{ str_pad($ct->maHopDong, 4, '0', STR_PAD_LEFT) }}
+                                            </a>
+                                            <div class="text-[11px] text-zinc-500">
+                                                Đại diện: {{ optional(optional($ct->hopDong)->khachThue)->hoTen ?? '—' }}
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-700">
+                                            @if ($laDaiDien)
+                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">Đại diện</span>
+                                            @else
+                                                <span>{{ $ct->quanHeVoiNguoiKy ?: 'Bạn cùng phòng' }}</span>
+                                            @endif
+                                            @if ($ct->ghiChu && $ct->ghiChu !== $ct->quanHeVoiNguoiKy)
+                                                <div class="text-[11px] text-zinc-500 mt-0.5">{{ $ct->ghiChu }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-600 tabular-nums whitespace-nowrap">
+                                            {{ $ct->ngayVaoO ? \Carbon\Carbon::parse($ct->ngayVaoO)->format('d/m/Y') : '—' }}
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-600 tabular-nums whitespace-nowrap">
+                                            {{ $ct->ngayRoiDi ? \Carbon\Carbon::parse($ct->ngayRoiDi)->format('d/m/Y') : '—' }}
+                                        </td>
+                                        <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                                            @if ($ct->ngayRoiDi === null)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                    Đang cư trú
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                                    Đã rời đi
+                                                </span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -276,7 +358,49 @@
                     </div>
                 @else
                     <div class="p-6 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg border border-zinc-200">
-                        Chưa có dữ liệu ghi nhận chỉ số điện nước cho phòng này.
+                        Chưa ghi nhận lịch sử cư trú nào tại phòng này.
+                    </div>
+                @endif
+            </div>
+
+            <!-- LỊCH SỬ SỬ DỤNG DỊCH VỤ GẦN ĐÂY -->
+            <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
+                <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử sử dụng dịch vụ gần nhất</h3>
+
+                @if ($phongTro->suDungDichVu && $phongTro->suDungDichVu->count() > 0)
+                    <div class="overflow-hidden rounded-lg border border-zinc-200">
+                        <table class="min-w-full divide-y divide-zinc-200 text-xs">
+                            <thead class="bg-zinc-50 text-zinc-500 text-left font-medium">
+                                <tr>
+                                    <th class="px-4 py-2.5">Kỳ</th>
+                                    <th class="px-4 py-2.5">Dịch vụ</th>
+                                    <th class="px-4 py-2.5 text-right">Chỉ số cũ / mới</th>
+                                    <th class="px-4 py-2.5 text-right">Số lượng</th>
+                                    <th class="px-4 py-2.5 text-right">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-zinc-200 bg-white">
+                                @foreach ($phongTro->suDungDichVu as $sd)
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-medium text-zinc-900">{{ str_pad($sd->thang, 2, '0', STR_PAD_LEFT) }}/{{ $sd->nam }}</td>
+                                        <td class="px-4 py-2.5 text-zinc-800 font-medium">{{ optional($sd->dichVu)->tenDichVu ?? 'Dịch vụ' }}</td>
+                                        <td class="px-4 py-2.5 text-right text-zinc-600 tabular-nums">
+                                            {{ $sd->chiSoCu !== null ? rtrim(rtrim($sd->chiSoCu, '0'), '.') . ' -> ' . rtrim(rtrim($sd->chiSoMoi, '0'), '.') : '—' }}
+                                        </td>
+                                        <td class="px-4 py-2.5 text-right font-medium text-zinc-900 tabular-nums">
+                                            {{ rtrim(rtrim($sd->soLuong, '0'), '.') }} {{ optional($sd->dichVu)->donViTinh ?? '' }}
+                                        </td>
+                                        <td class="px-4 py-2.5 text-right font-semibold text-zinc-900 tabular-nums">
+                                            {{ number_format($sd->thanhTien, 0, ',', '.') }} đ
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="p-6 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg border border-zinc-200">
+                        Chưa có dữ liệu sử dụng dịch vụ cho phòng này.
                     </div>
                 @endif
             </div>

@@ -224,18 +224,21 @@ document.addEventListener('DOMContentLoaded', function () {
                         badgeVaiTro = '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Người đại diện hợp đồng</span>';
 
                         // Danh sách người ở cùng phòng nếu có
-                        if (hd && hd.danh_sach_nguoi_o_cung && hd.danh_sach_nguoi_o_cung.length > 0) {
+                        const banOCung = (hd && hd.cu_tru_hien_tai)
+                            ? hd.cu_tru_hien_tai.filter(function (ct) { return Number(ct.maKhach) !== Number(k.maKhach); })
+                            : [];
+                        if (banOCung.length > 0) {
                             thongTinPhu += '<div class="mt-3 pt-3 border-t border-sky-200/60">' +
-                                '<div class="text-[11px] font-semibold text-zinc-700 mb-2 uppercase">Bạn cùng phòng (' + hd.danh_sach_nguoi_o_cung.length + ' người):</div>' +
+                                '<div class="text-[11px] font-semibold text-zinc-700 mb-2 uppercase">Bạn cùng phòng (' + banOCung.length + ' người):</div>' +
                                 '<div class="space-y-1.5">';
-                            hd.danh_sach_nguoi_o_cung.forEach(function (noc) {
-                                const ban = noc.khach_thue || {};
-                                const tenBan = noc.hoTen || ban.hoTen || 'Chưa rõ';
-                                const sdtBan = noc.soDienThoai || ban.soDienThoai || '';
+                            banOCung.forEach(function (ct) {
+                                const ban = ct.khach_thue || {};
+                                const tenBan = ban.hoTen || 'Chưa rõ';
+                                const sdtBan = ban.soDienThoai || '';
                                 thongTinPhu += '<div class="flex items-center justify-between p-2 rounded bg-white/70 border border-zinc-200 text-xs">' +
                                     '<div class="flex items-center gap-2">' +
                                     '<span class="w-6 h-6 rounded-full bg-zinc-800 text-white flex items-center justify-center font-bold text-[10px]">' + (tenBan ? tenBan.charAt(0) : '?') + '</span>' +
-                                    '<div><span class="font-medium text-zinc-900">' + tenBan + '</span> <span class="text-zinc-500 text-[11px]">(' + (noc.ghiChu || 'Bạn cùng phòng') + ')</span></div>' +
+                                    '<div><span class="font-medium text-zinc-900">' + tenBan + '</span> <span class="text-zinc-500 text-[11px]">(' + (ct.quanHeVoiNguoiKy || ct.ghiChu || 'Bạn cùng phòng') + ')</span></div>' +
                                     '</div>' +
                                     '<div class="text-zinc-600 text-[11px]">' + sdtBan + '</div>' +
                                     '</div>';
@@ -273,23 +276,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 let htmlLichSu = '';
-                if (k.hop_dong && k.hop_dong.length > 0) {
-                    htmlLichSu = '<div><div class="text-xs font-semibold text-zinc-900 uppercase mb-2">Lịch sử các hợp đồng thuê</div>' +
+                if (k.lich_su_cu_tru && k.lich_su_cu_tru.length > 0) {
+                    htmlLichSu = '<div><div class="text-xs font-semibold text-zinc-900 uppercase mb-2">Lịch sử cư trú</div>' +
                         '<div class="overflow-hidden rounded-xl border border-zinc-200">' +
                         '<table class="min-w-full divide-y divide-zinc-200 text-xs">' +
-                        '<thead class="bg-zinc-50 text-zinc-500 text-left font-medium"><tr><th class="px-3 py-2">Phòng</th><th class="px-3 py-2">Thời gian</th><th class="px-3 py-2 text-right">Giá chốt</th><th class="px-3 py-2 text-right">Trạng thái</th></tr></thead>' +
+                        '<thead class="bg-zinc-50 text-zinc-500 text-left font-medium"><tr><th class="px-3 py-2">Phòng</th><th class="px-3 py-2">Thời gian</th><th class="px-3 py-2">Vai trò</th><th class="px-3 py-2 text-right">Trạng thái</th></tr></thead>' +
                         '<tbody class="divide-y divide-zinc-200 bg-white">';
-                    k.hop_dong.forEach(function (hd) {
-                        const tenPhong = hd.phong_tro ? hd.phong_tro.soPhong : 'P.?';
-                        const giaDinhDang = new Intl.NumberFormat('vi-VN').format(hd.giaThueChot) + ' đ';
-                        const badgeHD = hd.trangThaiHD === 'HIEU_LUC'
-                            ? '<span class="text-emerald-700 font-medium">Hiệu lực</span>'
-                            : '<span class="text-zinc-500">Đã kết thúc</span>';
-                        htmlLichSu += '<tr><td class="px-3 py-2 font-medium text-zinc-900">' + tenPhong + '</td><td class="px-3 py-2 text-zinc-600 tabular-nums">' + hd.ngayBatDau + ' ~ ' + (hd.ngayKetThuc || 'Hiện tại') + '</td><td class="px-3 py-2 text-right text-zinc-900 font-medium tabular-nums">' + giaDinhDang + '</td><td class="px-3 py-2 text-right">' + badgeHD + '</td></tr>';
+                    k.lich_su_cu_tru.forEach(function (ct) {
+                        const tenPhong = (ct.hop_dong && ct.hop_dong.phong_tro) ? ct.hop_dong.phong_tro.soPhong : 'P.?';
+                        const trangThaiCT = !ct.ngayRoiDi
+                            ? '<span class="text-emerald-700 font-medium">Đang ở</span>'
+                            : '<span class="text-zinc-500">Đã rời đi</span>';
+                        htmlLichSu += '<tr><td class="px-3 py-2 font-medium text-zinc-900">' + tenPhong + '</td><td class="px-3 py-2 text-zinc-600 tabular-nums">' + ct.ngayVaoO + ' ~ ' + (ct.ngayRoiDi || 'Hiện tại') + '</td><td class="px-3 py-2 text-zinc-700">' + (ct.quanHeVoiNguoiKy || ct.ghiChu || 'Cư trú') + '</td><td class="px-3 py-2 text-right">' + trangThaiCT + '</td></tr>';
                     });
                     htmlLichSu += '</tbody></table></div></div>';
                 } else {
-                    htmlLichSu = '<div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center text-xs text-zinc-400 italic">Chưa từng đứng tên ký hợp đồng nào.</div>';
+                    htmlLichSu = '<div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center text-xs text-zinc-400 italic">Chưa có lịch sử cư trú nào.</div>';
                 }
 
                 noiDungChiTiet.innerHTML =
@@ -301,8 +303,8 @@ document.addEventListener('DOMContentLoaded', function () {
                             '</div>' +
                             '<div class="grid grid-cols-2 gap-3">' +
                                 '<div class="bg-white p-2.5 rounded-lg border border-zinc-200"><span class="text-zinc-500 block text-[11px]">Giới tính & Ngày sinh</span><strong class="text-zinc-900">' + tenGioiTinh + ' • ' + ngaySinhHienThi + '</strong></div>' +
-                                '<div class="bg-white p-2.5 rounded-lg border border-zinc-200"><span class="text-zinc-500 block text-[11px]">Số điện thoại</span><strong class="text-zinc-900 tabular-nums">' + k.soDienThoai + '</strong></div>' +
-                                '<div class="bg-white p-2.5 rounded-lg border border-zinc-200"><span class="text-zinc-500 block text-[11px]">Số CCCD (12 số)</span><strong class="text-zinc-900 tabular-nums">' + k.soCCCD + '</strong></div>' +
+                                '<div class="bg-white p-2.5 rounded-lg border border-zinc-200"><span class="text-zinc-500 block text-[11px]">Số điện thoại</span><strong class="text-zinc-900 tabular-nums">' + (k.soDienThoai || 'Chưa cập nhật') + '</strong></div>' +
+                                '<div class="bg-white p-2.5 rounded-lg border border-zinc-200"><span class="text-zinc-500 block text-[11px]">Số CCCD (12 số)</span><strong class="text-zinc-900 tabular-nums">' + (k.soCCCD || 'Chưa cập nhật') + '</strong></div>' +
                                 '<div class="bg-white p-2.5 rounded-lg border border-zinc-200"><span class="text-zinc-500 block text-[11px]">Ngày cấp & Nơi cấp</span><strong class="text-zinc-800">' + ngayCapHienThi + ' (' + noiCapHienThi + ')</strong></div>' +
                             '</div>' +
                             '<div class="grid grid-cols-2 gap-3">' +

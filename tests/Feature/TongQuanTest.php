@@ -77,7 +77,7 @@ class TongQuanTest extends TestCase
         $phanHoi->assertSee('Nguyễn Văn A');
         $phanHoi->assertSee('Thông tin hợp đồng thuê');
         $phanHoi->assertSee('Chỉ số điện nước gần nhất');
-        $phanHoi->assertSee('Lịch sử hóa đơn tiền phòng');
+        $phanHoi->assertSee('Lịch sử phiếu thu tiền phòng');
     }
 
     public function test_khach_thue_chua_co_hop_dong_hien_thi_thong_bao_chua_co_hop_dong()

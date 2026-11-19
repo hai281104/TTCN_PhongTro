@@ -6,12 +6,13 @@ use App\Http\Requests\CapNhatKhachThueRequest;
 use App\Http\Requests\LuuKhachThueRequest;
 use App\Models\HopDong;
 use App\Models\KhachThue;
+use App\Models\LichSuCuTru;
 use App\Models\NguoiDung;
-use App\Models\NguoiOCung;
 use App\Models\PhongTro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class KhachThueController extends Controller
 {
@@ -37,21 +38,22 @@ class KhachThueController extends Controller
             if ($tinhTrang === 'DANG_THUE' || $tinhTrang === 'DANG_O') {
                 $truyVan->where(function ($q) {
                     $q->whereHas('hopDongHieuLuc')
-                      ->orWhereHas('nguoiOCungHienTai.hopDong', function ($sub) {
-                          $sub->where('trangThaiHD', 'HIEU_LUC');
-                      });
+                        ->orWhereHas('cuTruHienTai.hopDong', function ($sub) {
+                            $sub->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
+                        });
                 });
             } elseif ($tinhTrang === 'CHUA_THUE') {
                 $truyVan->whereDoesntHave('hopDongHieuLuc')
-                        ->whereDoesntHave('nguoiOCungHienTai.hopDong', function ($sub) {
-                            $sub->where('trangThaiHD', 'HIEU_LUC');
-                        });
+                    ->whereDoesntHave('cuTruHienTai.hopDong', function ($sub) {
+                        $sub->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
+                    });
             } elseif ($tinhTrang === 'DAI_DIEN') {
                 $truyVan->whereHas('hopDongHieuLuc');
             } elseif ($tinhTrang === 'O_CUNG') {
-                $truyVan->whereHas('nguoiOCungHienTai.hopDong', function ($sub) {
-                    $sub->where('trangThaiHD', 'HIEU_LUC');
-                });
+                $truyVan->whereDoesntHave('hopDongHieuLuc')
+                    ->whereHas('cuTruHienTai.hopDong', function ($sub) {
+                        $sub->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
+                    });
             }
         }
 
@@ -60,15 +62,16 @@ class KhachThueController extends Controller
             $maPhong = $yeuCau->input('maPhong');
             if ($maPhong === 'CHUA_CO') {
                 $truyVan->whereDoesntHave('hopDongHieuLuc')
-                        ->whereDoesntHave('nguoiOCungHienTai.hopDong', function ($sub) {
-                            $sub->where('trangThaiHD', 'HIEU_LUC');
-                        });
+                    ->whereDoesntHave('cuTruHienTai.hopDong', function ($sub) {
+                        $sub->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
+                    });
             } elseif (is_numeric($maPhong)) {
                 $truyVan->where(function ($q) use ($maPhong) {
                     $q->whereHas('hopDongHieuLuc', function ($sub) use ($maPhong) {
                         $sub->where('maPhong', $maPhong);
-                    })->orWhereHas('nguoiOCungHienTai.hopDong', function ($sub) use ($maPhong) {
-                        $sub->where('maPhong', $maPhong)->where('trangThaiHD', 'HIEU_LUC');
+                    })->orWhereHas('cuTruHienTai.hopDong', function ($sub) use ($maPhong) {
+                        $sub->where('maPhong', $maPhong)
+                            ->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
                     });
                 });
             }
@@ -95,22 +98,21 @@ class KhachThueController extends Controller
         $danhSachKhach = $truyVan->with([
             'nguoiDung',
             'hopDongHieuLuc.phongTro.loaiPhong',
-            'nguoiOCungHienTai.hopDong.phongTro.loaiPhong',
-            'nguoiOCungHienTai.hopDong.khachThue',
+            'cuTruHienTai.hopDong.phongTro.loaiPhong',
+            'cuTruHienTai.hopDong.khachThue',
         ])
             ->orderBy('hoTen', 'asc')
             ->paginate(15)
             ->withQueryString();
 
-        // Danh sách phòng trọ phục vụ bộ lọc
         $danhSachPhongTro = PhongTro::where('dangHoatDong', 1)->orderBy('soPhong', 'asc')->get();
 
         $tongSoKhach = KhachThue::where('dangHoatDong', 1)->count();
         $soKhachDangThue = KhachThue::where('dangHoatDong', 1)->where(function ($q) {
             $q->whereHas('hopDongHieuLuc')
-              ->orWhereHas('nguoiOCungHienTai.hopDong', function ($sub) {
-                  $sub->where('trangThaiHD', 'HIEU_LUC');
-              });
+                ->orWhereHas('cuTruHienTai.hopDong', function ($sub) {
+                    $sub->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
+                });
         })->count();
         $soKhachChuaThue = $tongSoKhach - $soKhachDangThue;
         $soKhachCoTaiKhoan = KhachThue::where('dangHoatDong', 1)->whereNotNull('maNguoiDung')->count();
@@ -127,7 +129,7 @@ class KhachThueController extends Controller
         ));
     }
 
-    // Bước 2 của quy trình: lưu hồ sơ khách thuê mới (chỉ thông tin nhân thân, chưa xếp phòng).
+    // Lưu hồ sơ khách thuê mới (CCCD và SĐT cho phép NULL; Họ tên, Giới tính, Ngày sinh bắt buộc).
     public function taoMoi(LuuKhachThueRequest $yeuCau)
     {
         $khachMoi = DB::transaction(function () use ($yeuCau) {
@@ -148,10 +150,10 @@ class KhachThueController extends Controller
                 'hoTen' => trim($yeuCau->input('hoTen')),
                 'ngaySinh' => $yeuCau->input('ngaySinh'),
                 'gioiTinh' => $yeuCau->input('gioiTinh', 'NAM'),
-                'soCCCD' => trim($yeuCau->input('soCCCD')),
-                'ngayCapCCCD' => $yeuCau->input('ngayCapCCCD'),
+                'soCCCD' => $yeuCau->filled('soCCCD') ? trim($yeuCau->input('soCCCD')) : null,
+                'ngayCapCCCD' => $yeuCau->filled('ngayCapCCCD') ? $yeuCau->input('ngayCapCCCD') : null,
                 'noiCapCCCD' => $yeuCau->filled('noiCapCCCD') ? trim($yeuCau->input('noiCapCCCD')) : 'Cục CSQLHC về TTXH',
-                'soDienThoai' => trim($yeuCau->input('soDienThoai')),
+                'soDienThoai' => $yeuCau->filled('soDienThoai') ? trim($yeuCau->input('soDienThoai')) : null,
                 'diaChi' => $yeuCau->filled('diaChi') ? trim($yeuCau->input('diaChi')) : null,
                 'ngheNghiep' => $yeuCau->filled('ngheNghiep') ? trim($yeuCau->input('ngheNghiep')) : null,
                 'bienSoXe' => $yeuCau->filled('bienSoXe') ? trim($yeuCau->input('bienSoXe')) : null,
@@ -169,7 +171,7 @@ class KhachThueController extends Controller
             return response()->json([
                 'thanhCong' => true,
                 'thongBao' => "Thêm hồ sơ khách thuê {$khachMoi->hoTen} thành công.",
-                'duLieu' => $khachMoi,
+                'duLieu' => self::chuanHoaDuLieuKhachChon($khachMoi),
             ], 201);
         }
 
@@ -177,18 +179,70 @@ class KhachThueController extends Controller
             ->with('thongBaoThanhCong', "Thêm hồ sơ khách thuê {$khachMoi->hoTen} thành công.");
     }
 
-    // Xem thông tin chi tiết một hồ sơ khách thuê.
+    // Trả về danh sách khách thuê khả dụng (chưa cư trú ở phòng nào) dưới dạng JSON để đồng bộ dropdown.
+    public function danhSachChon(Request $yeuCau)
+    {
+        $danhSach = KhachThue::chuaDangO()
+            ->orderBy('hoTen', 'asc')
+            ->get(['maKhach', 'hoTen', 'gioiTinh', 'ngaySinh', 'soDienThoai', 'soCCCD', 'diaChi', 'ngheNghiep'])
+            ->map(function ($khach) {
+                return self::chuanHoaDuLieuKhachChon($khach);
+            })
+            ->values();
+
+        return response()->json([
+            'thanhCong' => true,
+            'duLieu' => $danhSach,
+        ]);
+    }
+
+    /**
+     * Chuẩn hóa dữ liệu khách thuê dùng cho dropdown chọn nhanh và thẻ xem trước.
+     *
+     * @param KhachThue $khach
+     * @return array<string, mixed>
+     */
+    public static function chuanHoaDuLieuKhachChon(KhachThue $khach)
+    {
+        $gioiTinhMap = [
+            'NAM' => 'Nam',
+            'NU' => 'Nữ',
+            'KHAC' => 'Khác',
+        ];
+
+        return [
+            'maKhach' => (int) $khach->maKhach,
+            'hoTen' => $khach->hoTen,
+            'gioiTinh' => $khach->gioiTinh,
+            'gioiTinhHienThi' => isset($gioiTinhMap[$khach->gioiTinh]) ? $gioiTinhMap[$khach->gioiTinh] : 'Nam',
+            'ngaySinh' => $khach->ngaySinh ? $khach->ngaySinh->format('Y-m-d') : null,
+            'ngaySinhHienThi' => $khach->ngaySinh ? $khach->ngaySinh->format('d/m/Y') : null,
+            'soDienThoai' => $khach->soDienThoai,
+            'soCCCD' => $khach->soCCCD,
+            'diaChi' => $khach->diaChi,
+            'ngheNghiep' => $khach->ngheNghiep,
+            'duDieuKienOGhep' => $khach->coDuThongTinCuTru(),
+            'urlChiTiet' => route('khach-thue.chi-tiet', $khach->maKhach),
+            'urlCapNhatDinhDanh' => route('khach-thue.cap-nhat-dinh-danh', $khach->maKhach),
+        ];
+    }
+
+    // Xem thông tin chi tiết một hồ sơ khách thuê và toàn bộ lịch sử cư trú.
     public function chiTiet(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::with([
             'nguoiDung',
             'hopDongHieuLuc.phongTro.loaiPhong',
-            'hopDongHieuLuc.danhSachNguoiOCung.khachThue',
-            'nguoiOCungHienTai.hopDong.phongTro.loaiPhong',
-            'nguoiOCungHienTai.hopDong.khachThue',
-            'nguoiOCungHienTai.hopDong.danhSachNguoiOCung.khachThue',
+            'hopDongHieuLuc.cuTruHienTai.khachThue',
+            'cuTruHienTai.hopDong.phongTro.loaiPhong',
+            'cuTruHienTai.hopDong.khachThue',
+            'cuTruHienTai.hopDong.cuTruHienTai.khachThue',
+            'lichSuCuTru' => function ($q) {
+                $q->with(['hopDong.phongTro.loaiPhong', 'hopDong.khachThue'])
+                    ->orderByDesc('ngayVaoO');
+            },
             'hopDong' => function ($q) {
-                $q->with(['phongTro.loaiPhong', 'hoaDon'])->orderBy('ngayBatDau', 'desc');
+                $q->with(['phongTro.loaiPhong', 'phieuThu'])->orderBy('ngayBatDau', 'desc');
             },
         ])->findOrFail($maKhach);
 
@@ -205,7 +259,7 @@ class KhachThueController extends Controller
         return view('quan-ly-khach-thue.chi-tiet', compact('khachThue', 'thongTinPhong'));
     }
 
-    // Cập nhật thông tin nhân thân khách thuê (việc xếp / rời phòng ở cùng thực hiện tại mục "Khách ở cùng").
+    // Cập nhật thông tin nhân thân khách thuê.
     public function capNhat(CapNhatKhachThueRequest $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -214,10 +268,10 @@ class KhachThueController extends Controller
             'hoTen' => trim($yeuCau->input('hoTen')),
             'ngaySinh' => $yeuCau->input('ngaySinh'),
             'gioiTinh' => $yeuCau->input('gioiTinh', 'NAM'),
-            'soCCCD' => trim($yeuCau->input('soCCCD')),
-            'ngayCapCCCD' => $yeuCau->input('ngayCapCCCD'),
+            'soCCCD' => $yeuCau->filled('soCCCD') ? trim($yeuCau->input('soCCCD')) : null,
+            'ngayCapCCCD' => $yeuCau->filled('ngayCapCCCD') ? $yeuCau->input('ngayCapCCCD') : null,
             'noiCapCCCD' => $yeuCau->filled('noiCapCCCD') ? trim($yeuCau->input('noiCapCCCD')) : 'Cục CSQLHC về TTXH',
-            'soDienThoai' => trim($yeuCau->input('soDienThoai')),
+            'soDienThoai' => $yeuCau->filled('soDienThoai') ? trim($yeuCau->input('soDienThoai')) : null,
             'diaChi' => $yeuCau->filled('diaChi') ? trim($yeuCau->input('diaChi')) : null,
             'ngheNghiep' => $yeuCau->filled('ngheNghiep') ? trim($yeuCau->input('ngheNghiep')) : null,
             'bienSoXe' => $yeuCau->filled('bienSoXe') ? trim($yeuCau->input('bienSoXe')) : null,
@@ -237,6 +291,53 @@ class KhachThueController extends Controller
 
         return redirect()->route('khach-thue.danh-sach')
             ->with('thongBaoThanhCong', "Cập nhật hồ sơ khách {$khachThue->hoTen} thành công.");
+    }
+
+    // Cập nhật nhanh số điện thoại và số CCCD để khách đủ điều kiện ở ghép hoặc ký hợp đồng.
+    public function capNhatDinhDanh(Request $yeuCau, $maKhach)
+    {
+        $khachThue = KhachThue::findOrFail($maKhach);
+
+        $duLieuGop = [];
+        if ($yeuCau->has('soDienThoai')) {
+            $duLieuGop['soDienThoai'] = trim((string) $yeuCau->input('soDienThoai'));
+        }
+        if ($yeuCau->has('soCCCD')) {
+            $duLieuGop['soCCCD'] = trim((string) $yeuCau->input('soCCCD'));
+        }
+        if (!empty($duLieuGop)) {
+            $yeuCau->merge($duLieuGop);
+        }
+
+        $duLieuHopLe = $yeuCau->validate([
+            'soDienThoai' => ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'max:15'],
+            'soCCCD' => [
+                'required',
+                'string',
+                'digits:12',
+                Rule::unique('KhachThue', 'soCCCD')->ignore($khachThue->maKhach, 'maKhach'),
+            ],
+        ], [
+            'soDienThoai.required' => 'Vui lòng nhập số điện thoại của khách thuê.',
+            'soDienThoai.regex' => 'Số điện thoại chỉ gồm 9 đến 15 chữ số.',
+            'soDienThoai.max' => 'Số điện thoại không được vượt quá 15 ký tự.',
+            'soCCCD.required' => 'Vui lòng nhập số CCCD gồm đúng 12 chữ số.',
+            'soCCCD.digits' => 'Số CCCD phải bao gồm đúng 12 chữ số.',
+            'soCCCD.unique' => 'Số CCCD này đã tồn tại trong hệ thống hồ sơ khách thuê.',
+        ]);
+
+        $khachThue->update([
+            'soDienThoai' => $duLieuHopLe['soDienThoai'],
+            'soCCCD' => $duLieuHopLe['soCCCD'],
+        ]);
+
+        $khachThue->refresh();
+
+        return response()->json([
+            'thanhCong' => true,
+            'thongBao' => "Đã cập nhật SĐT và CCCD cho khách {$khachThue->hoTen}.",
+            'duLieu' => self::chuanHoaDuLieuKhachChon($khachThue),
+        ]);
     }
 
     // Chuyển đổi nhanh trạng thái đăng ký tạm trú của khách thuê.
@@ -311,7 +412,7 @@ class KhachThueController extends Controller
     // Xóa mềm hồ sơ khách thuê (cập nhật dangHoatDong = 0).
     public function xoaMem(Request $yeuCau, $maKhach)
     {
-        $khachThue = KhachThue::with(['hopDongHieuLuc', 'nguoiOCungHienTai'])->findOrFail($maKhach);
+        $khachThue = KhachThue::with(['hopDongHieuLuc', 'cuTruHienTai'])->findOrFail($maKhach);
 
         if ($khachThue->hopDongHieuLuc !== null) {
             $thongBaoLoi = 'Không thể xóa khách đang là người đại diện ký hợp đồng thuê có hiệu lực. Vui lòng thanh lý hoặc chuyển người đại diện trước khi xóa.';
@@ -322,11 +423,10 @@ class KhachThueController extends Controller
         }
 
         DB::transaction(function () use ($khachThue) {
-            // Nếu đang là người ở cùng thì rút khỏi hợp đồng
-            if ($khachThue->nguoiOCungHienTai) {
-                $maHopDong = $khachThue->nguoiOCungHienTai->maHopDong;
-                $khachThue->nguoiOCungHienTai->update(['dangHoatDong' => 0]);
-                HopDong::where('maHopDong', $maHopDong)->decrement('soLuongNguoi');
+            if ($khachThue->cuTruHienTai) {
+                $khachThue->cuTruHienTai->update([
+                    'ngayRoiDi' => now()->toDateString(),
+                ]);
             }
 
             $khachThue->update(['dangHoatDong' => 0]);

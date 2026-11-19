@@ -105,15 +105,15 @@
                         <div class="text-xs text-zinc-500 mt-1">Đã bàn giao cho chủ trọ</div>
                     </div>
 
-                    <!-- Công nợ / Trạng thái hóa đơn -->
+                    <!-- Công nợ / Trạng thái phiếu thu -->
                     <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
-                        <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Hóa đơn tháng này</div>
-                        @if ($hoaDonChuaThanhToan)
+                        <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Phiếu thu tháng này</div>
+                        @if ($phieuThuChuaThanhToan)
                             <div class="text-2xl font-bold text-red-600 mt-2 tabular-nums">
-                                {{ number_format($hoaDonChuaThanhToan->tongTien, 0, ',', '.') }} đ
+                                {{ number_format($phieuThuChuaThanhToan->tongTienPhaiTra, 0, ',', '.') }} đ
                             </div>
                             <div class="text-xs text-red-600 mt-1 font-medium">
-                                Hạn nộp: {{ $hoaDonChuaThanhToan->hanThanhToan ? \Carbon\Carbon::parse($hoaDonChuaThanhToan->hanThanhToan)->format('d/m/Y') : 'Chưa có' }}
+                                Hạn nộp: {{ $phieuThuChuaThanhToan->hanThanhToan ? \Carbon\Carbon::parse($phieuThuChuaThanhToan->hanThanhToan)->format('d/m/Y') : 'Chưa có' }}
                             </div>
                         @else
                             <div class="text-2xl font-bold text-emerald-600 mt-2">
@@ -180,37 +180,28 @@
                         <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                             <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider mb-4">Chỉ số điện nước gần nhất</h3>
 
-                            @if ($chiSoDienNuocMoiNhat)
+                            @if ($suDungDienNuocMoiNhat->isNotEmpty() && $kyMoiNhat)
                                 <div class="p-4 bg-zinc-50 rounded-lg border border-zinc-200 space-y-3">
                                     <div class="text-xs text-zinc-500">
-                                        Tháng ghi nhận: <strong class="text-zinc-900">{{ \Carbon\Carbon::parse($chiSoDienNuocMoiNhat->thangGhiNhan)->format('m/Y') }}</strong>
-                                        (Ghi ngày {{ \Carbon\Carbon::parse($chiSoDienNuocMoiNhat->ngayGhi)->format('d/m/Y') }})
+                                        Kỳ ghi nhận: <strong class="text-zinc-900">{{ str_pad($kyMoiNhat['thang'], 2, '0', STR_PAD_LEFT) }}/{{ $kyMoiNhat['nam'] }}</strong>
+                                        @if (!empty($kyMoiNhat['ngayGhiNhan']))
+                                            (Ghi ngày {{ \Carbon\Carbon::parse($kyMoiNhat['ngayGhiNhan'])->format('d/m/Y') }})
+                                        @endif
                                     </div>
 
                                     <div class="grid grid-cols-2 gap-4 pt-2 border-t border-zinc-200">
-                                        <!-- Điện -->
-                                        <div>
-                                            <span class="text-xs font-medium text-zinc-700 block mb-1">Điện sinh hoạt</span>
-                                            <div class="text-xs text-zinc-600 space-y-0.5">
-                                                <div>Số cũ: <span class="tabular-nums font-medium text-zinc-900">{{ $chiSoDienNuocMoiNhat->chiSoDienCu }}</span></div>
-                                                <div>Số mới: <span class="tabular-nums font-medium text-zinc-900">{{ $chiSoDienNuocMoiNhat->chiSoDienMoi }}</span></div>
-                                                <div class="pt-1 text-sky-700 font-semibold">
-                                                    Tiêu thụ: {{ $chiSoDienNuocMoiNhat->soDienTieuThu }} kWh
+                                        @foreach ($suDungDienNuocMoiNhat as $sd)
+                                            <div>
+                                                <span class="text-xs font-medium text-zinc-700 block mb-1">{{ optional($sd->dichVu)->tenDichVu ?? 'Dịch vụ' }}</span>
+                                                <div class="text-xs text-zinc-600 space-y-0.5">
+                                                    <div>Số cũ: <span class="tabular-nums font-medium text-zinc-900">{{ rtrim(rtrim($sd->chiSoCu, '0'), '.') }}</span></div>
+                                                    <div>Số mới: <span class="tabular-nums font-medium text-zinc-900">{{ rtrim(rtrim($sd->chiSoMoi, '0'), '.') }}</span></div>
+                                                    <div class="pt-1 text-sky-700 font-semibold">
+                                                        Tiêu thụ: {{ rtrim(rtrim($sd->soLuong, '0'), '.') }} {{ optional($sd->dichVu)->donViTinh ?? '' }}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-
-                                        <!-- Nước -->
-                                        <div>
-                                            <span class="text-xs font-medium text-zinc-700 block mb-1">Nước sinh hoạt</span>
-                                            <div class="text-xs text-zinc-600 space-y-0.5">
-                                                <div>Số cũ: <span class="tabular-nums font-medium text-zinc-900">{{ $chiSoDienNuocMoiNhat->chiSoNuocCu }}</span></div>
-                                                <div>Số mới: <span class="tabular-nums font-medium text-zinc-900">{{ $chiSoDienNuocMoiNhat->chiSoNuocMoi }}</span></div>
-                                                <div class="pt-1 text-sky-700 font-semibold">
-                                                    Tiêu thụ: {{ $chiSoDienNuocMoiNhat->soNuocTieuThu }} m³
-                                                </div>
-                                            </div>
-                                        </div>
+                                        @endforeach
                                     </div>
                                 </div>
                             @else
@@ -291,16 +282,16 @@
                     </div>
                 </div>
 
-                <!-- BẢNG LỊCH SỬ HÓA ĐƠN & CHI TIẾT CÁC KHOẢN PHÍ -->
+                <!-- BẢNG LỊCH SỬ PHIẾU THU & CHI TIẾT CÁC KHOẢN PHÍ -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                         <div>
-                            <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Lịch sử hóa đơn tiền phòng</h3>
-                            <p class="text-xs text-zinc-500 mt-0.5">Danh sách hóa đơn các tháng và chi tiết các khoản thu.</p>
+                            <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Lịch sử phiếu thu tiền phòng</h3>
+                            <p class="text-xs text-zinc-500 mt-0.5">Danh sách phiếu thu các tháng và chi tiết các khoản phí dịch vụ.</p>
                         </div>
                     </div>
 
-                    @if ($danhSachHoaDon->count() > 0)
+                    @if ($danhSachPhieuThu->count() > 0)
                         <div class="overflow-x-auto rounded-lg border border-zinc-200">
                             <table class="min-w-full divide-y divide-zinc-200 text-xs">
                                 <thead class="bg-zinc-50 text-zinc-600 font-medium text-left">
@@ -308,41 +299,41 @@
                                         <th scope="col" class="px-4 py-3">Kỳ thu tiền</th>
                                         <th scope="col" class="px-4 py-3">Ngày lập</th>
                                         <th scope="col" class="px-4 py-3">Hạn thanh toán</th>
-                                        <th scope="col" class="px-4 py-3 text-right">Tổng tiền</th>
+                                        <th scope="col" class="px-4 py-3 text-right">Tổng phải trả</th>
                                         <th scope="col" class="px-4 py-3 text-center">Trạng thái</th>
                                         <th scope="col" class="px-4 py-3 text-right">Chi tiết</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-zinc-200 bg-white">
-                                    @foreach ($danhSachHoaDon as $hd)
+                                    @foreach ($danhSachPhieuThu as $pt)
                                         <tr class="hover:bg-zinc-50/70 transition-colors">
                                             <td class="px-4 py-3 font-semibold text-zinc-900">
-                                                Tháng {{ \Carbon\Carbon::parse($hd->thangNam)->format('m/Y') }}
+                                                Tháng {{ str_pad($pt->thang, 2, '0', STR_PAD_LEFT) }}/{{ $pt->nam }}
                                             </td>
                                             <td class="px-4 py-3 text-zinc-600">
-                                                {{ \Carbon\Carbon::parse($hd->ngayLap)->format('d/m/Y') }}
+                                                {{ $pt->ngayLap ? \Carbon\Carbon::parse($pt->ngayLap)->format('d/m/Y') : '—' }}
                                             </td>
                                             <td class="px-4 py-3 text-zinc-600">
-                                                {{ $hd->hanThanhToan ? \Carbon\Carbon::parse($hd->hanThanhToan)->format('d/m/Y') : '—' }}
+                                                {{ $pt->hanThanhToan ? \Carbon\Carbon::parse($pt->hanThanhToan)->format('d/m/Y') : '—' }}
                                             </td>
                                             <td class="px-4 py-3 text-right font-bold text-zinc-900 tabular-nums">
-                                                {{ number_format($hd->tongTien, 0, ',', '.') }} đ
+                                                {{ number_format($pt->tongTienPhaiTra, 0, ',', '.') }} đ
                                             </td>
                                             <td class="px-4 py-3 text-center">
-                                                @if ($hd->trangThaiThanhToan === 'DA_THANH_TOAN')
+                                                @if ($pt->trangThai === 'DA_THANH_TOAN')
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                         Đã thanh toán
                                                     </span>
                                                 @else
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-200">
-                                                        Còn nợ
+                                                        Chưa thanh toán
                                                     </span>
                                                 @endif
                                             </td>
                                             <td class="px-4 py-3 text-right">
                                                 <button type="button"
                                                     data-hanh-dong="xem-chi-tiet-hoa-don"
-                                                    data-ma-hoa-don="{{ $hd->maHoaDon }}"
+                                                    data-ma-hoa-don="{{ $pt->maPhieuThu }}"
                                                     class="px-2.5 py-1 rounded border border-zinc-300 text-zinc-700 text-[11px] font-medium hover:bg-zinc-100 transition-colors">
                                                     Xem chi tiết
                                                 </button>
@@ -350,11 +341,11 @@
                                         </tr>
 
                                         <!-- HÀNG CHI TIẾT TỪNG KHOẢN PHÍ (BẬT/TẮT) -->
-                                        <tr id="chiTietHoaDon-{{ $hd->maHoaDon }}" class="hidden bg-zinc-50 chuyen-dong-chi-tiet">
+                                        <tr id="chiTietHoaDon-{{ $pt->maPhieuThu }}" class="hidden bg-zinc-50 chuyen-dong-chi-tiet">
                                             <td colspan="6" class="px-4 py-3">
                                                 <div class="rounded-lg border border-zinc-200 bg-white p-3 space-y-2">
                                                     <div class="text-xs font-semibold text-zinc-800">
-                                                        Các khoản tính tiền trong hóa đơn tháng {{ \Carbon\Carbon::parse($hd->thangNam)->format('m/Y') }}:
+                                                        Các khoản tính tiền trong phiếu thu tháng {{ str_pad($pt->thang, 2, '0', STR_PAD_LEFT) }}/{{ $pt->nam }}:
                                                     </div>
 
                                                     <table class="min-w-full divide-y divide-zinc-100 text-xs">
@@ -367,19 +358,30 @@
                                                             </tr>
                                                         </thead>
                                                         <tbody class="divide-y divide-zinc-100">
-                                                            @foreach ($hd->chiTietHoaDon as $ct)
+                                                            <tr>
+                                                                <td class="py-1.5 text-zinc-800 font-medium">Tiền thuê phòng {{ $phongTro->soPhong }}</td>
+                                                                <td class="py-1.5 text-right tabular-nums text-zinc-600">1</td>
+                                                                <td class="py-1.5 text-right tabular-nums text-zinc-600">{{ number_format($pt->tienPhong, 0, ',', '.') }} đ</td>
+                                                                <td class="py-1.5 text-right tabular-nums font-semibold text-zinc-900">{{ number_format($pt->tienPhong, 0, ',', '.') }} đ</td>
+                                                            </tr>
+                                                            @foreach ($pt->chiTietDichVu as $sd)
                                                                 <tr>
-                                                                    <td class="py-1.5 text-zinc-800 font-medium">{{ $ct->noiDung }}</td>
-                                                                    <td class="py-1.5 text-right tabular-nums text-zinc-600">{{ rtrim(rtrim($ct->soLuong, '0'), '.') }}</td>
-                                                                    <td class="py-1.5 text-right tabular-nums text-zinc-600">{{ number_format($ct->donGia, 0, ',', '.') }} đ</td>
-                                                                    <td class="py-1.5 text-right tabular-nums font-semibold text-zinc-900">{{ number_format($ct->thanhTien, 0, ',', '.') }} đ</td>
+                                                                    <td class="py-1.5 text-zinc-800 font-medium">
+                                                                        {{ optional($sd->dichVu)->tenDichVu ?? 'Dịch vụ' }}
+                                                                        @if ($sd->chiSoCu !== null && $sd->chiSoMoi !== null)
+                                                                            <span class="text-[11px] text-zinc-500 font-normal">({{ rtrim(rtrim($sd->chiSoCu, '0'), '.') }} &rarr; {{ rtrim(rtrim($sd->chiSoMoi, '0'), '.') }})</span>
+                                                                        @endif
+                                                                    </td>
+                                                                    <td class="py-1.5 text-right tabular-nums text-zinc-600">{{ rtrim(rtrim($sd->soLuong, '0'), '.') }} {{ optional($sd->dichVu)->donViTinh ?? '' }}</td>
+                                                                    <td class="py-1.5 text-right tabular-nums text-zinc-600">{{ number_format($sd->donGiaApDung, 0, ',', '.') }} đ</td>
+                                                                    <td class="py-1.5 text-right tabular-nums font-semibold text-zinc-900">{{ number_format($sd->thanhTien, 0, ',', '.') }} đ</td>
                                                                 </tr>
                                                             @endforeach
                                                         </tbody>
                                                         <tfoot>
                                                             <tr class="border-t border-zinc-200 font-bold text-zinc-900">
-                                                                <td colspan="3" class="pt-2 text-right">Tổng cộng thanh toán:</td>
-                                                                <td class="pt-2 text-right tabular-nums">{{ number_format($hd->tongTien, 0, ',', '.') }} đ</td>
+                                                                <td colspan="3" class="pt-2 text-right">Tổng cộng phải trả:</td>
+                                                                <td class="pt-2 text-right tabular-nums">{{ number_format($pt->tongTienPhaiTra, 0, ',', '.') }} đ</td>
                                                             </tr>
                                                         </tfoot>
                                                     </table>
@@ -392,7 +394,7 @@
                         </div>
                     @else
                         <div class="p-6 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg border border-zinc-200">
-                            Hiện chưa có hóa đơn nào được phát hành cho hợp đồng của bạn.
+                            Hiện chưa có phiếu thu nào được phát hành cho hợp đồng của bạn.
                         </div>
                     @endif
                 </div>

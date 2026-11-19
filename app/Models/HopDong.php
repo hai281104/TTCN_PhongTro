@@ -9,6 +9,11 @@ class HopDong extends Model
 {
     use HasFactory;
 
+    public const TRANG_THAI_CHO_HIEU_LUC = 'CHO_HIEU_LUC';
+    public const TRANG_THAI_HIEU_LUC = 'HIEU_LUC';
+    public const TRANG_THAI_SAP_HET_HAN = 'SAP_HET_HAN';
+    public const TRANG_THAI_DA_THANH_LY = 'DA_THANH_LY';
+
     /**
      * Bảng cơ sở dữ liệu tương ứng.
      *
@@ -32,7 +37,7 @@ class HopDong extends Model
 
     /**
      * Các trường được phép gán giá trị hàng loạt.
-     * LƯU Ý: Cột 'phongDangThue' là cột GENERATED ALWAYS AS (IF(trangThaiHD = 'HIEU_LUC', maPhong, NULL)) STORED,
+     * LƯU Ý: Cột 'phongDangThue' và 'phongChoThue' là cột GENERATED ALWAYS STORED,
      * tuyệt đối KHÔNG đưa vào $fillable.
      *
      * @var array<int, string>
@@ -85,33 +90,63 @@ class HopDong extends Model
     }
 
     /**
-     * Danh sách hóa đơn phát sinh của hợp đồng này.
+     * Toàn bộ lịch sử cư trú gắn với hợp đồng này.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function hoaDon()
+    public function lichSuCuTru()
     {
-        return $this->hasMany(HoaDon::class, 'maHopDong', 'maHopDong');
+        return $this->hasMany(LichSuCuTru::class, 'maHopDong', 'maHopDong');
     }
 
     /**
-     * Danh sách khách thuê ở cùng đang hoạt động trong hợp đồng này.
+     * Danh sách cư dân đang cư trú hiện tại trong hợp đồng (ngayRoiDi IS NULL).
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function danhSachNguoiOCung()
+    public function cuTruHienTai()
     {
-        return $this->hasMany(NguoiOCung::class, 'maHopDong', 'maHopDong')->where('dangHoatDong', 1);
+        return $this->hasMany(LichSuCuTru::class, 'maHopDong', 'maHopDong')->whereNull('ngayRoiDi');
     }
 
     /**
-     * Tính tổng số người thực tế đang ở trong phòng (1 đại diện + N người ở cùng).
+     * Danh sách sử dụng dịch vụ theo kỳ của hợp đồng này.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function suDungDichVu()
+    {
+        return $this->hasMany(SuDungDichVu::class, 'maHopDong', 'maHopDong');
+    }
+
+    /**
+     * Danh sách phiếu thu tiền phòng và dịch vụ của hợp đồng này.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function phieuThu()
+    {
+        return $this->hasMany(PhieuThu::class, 'maHopDong', 'maHopDong');
+    }
+
+    /**
+     * Kiểm tra hợp đồng có đang trong thời gian hiệu lực (kể cả sắp hết hạn) không.
+     *
+     * @return bool
+     */
+    public function dangHieuLuc()
+    {
+        return in_array($this->trangThaiHD, [self::TRANG_THAI_HIEU_LUC, self::TRANG_THAI_SAP_HET_HAN], true);
+    }
+
+    /**
+     * Tính tổng số người thực tế đang cư trú trong phòng (dựa theo LichSuCuTru chưa rời đi).
      *
      * @return int
      */
     public function layTongSoNguoiHienTai()
     {
-        return 1 + $this->danhSachNguoiOCung()->count();
+        return $this->cuTruHienTai()->count();
     }
 
     /**

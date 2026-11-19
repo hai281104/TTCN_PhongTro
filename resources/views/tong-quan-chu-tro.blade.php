@@ -45,6 +45,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('dich-vu.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Dịch vụ
+                        </a>
                     </nav>
                 </div>
 
@@ -129,7 +133,7 @@
                         {{ number_format($tongTienNo, 0, ',', '.') }} đ
                     </div>
                     <div class="text-xs text-red-600 mt-1 font-medium">
-                        {{ $soHoaDonNo }} hóa đơn chưa trả
+                        {{ $soPhieuThuChuaThanhToan }} phiếu thu chưa trả
                     </div>
                 </div>
             </div>
@@ -182,6 +186,14 @@
                                             @elseif ($phong->trangThaiPhong === 'DANG_THUE')
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
                                                     Đang thuê
+                                                </span>
+                                            @elseif ($phong->trangThaiPhong === 'SAP_TRA')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-200">
+                                                    Sắp trả
+                                                </span>
+                                            @elseif ($phong->trangThaiPhong === 'SAP_THUE')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                                    Sắp thuê
                                                 </span>
                                             @else
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\HopDong;
+use App\Models\KhachThue;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +17,20 @@ class CapNhatKhachThueRequest extends FormRequest
     public function authorize()
     {
         return $this->user() && $this->user()->laChuTro();
+    }
+
+    protected function prepareForValidation()
+    {
+        $duLieuGop = [];
+        if ($this->has('soCCCD') && trim((string) $this->input('soCCCD')) === '') {
+            $duLieuGop['soCCCD'] = null;
+        }
+        if ($this->has('soDienThoai') && trim((string) $this->input('soDienThoai')) === '') {
+            $duLieuGop['soDienThoai'] = null;
+        }
+        if (!empty($duLieuGop)) {
+            $this->merge($duLieuGop);
+        }
     }
 
     /**
@@ -33,16 +49,16 @@ class CapNhatKhachThueRequest extends FormRequest
                 'max:100',
             ],
             'ngaySinh' => [
-                'nullable',
+                'required',
                 'date',
                 'before:today',
             ],
             'gioiTinh' => [
-                'nullable',
+                'required',
                 'in:NAM,NU,KHAC',
             ],
             'soCCCD' => [
-                'required',
+                'nullable',
                 'string',
                 'digits:12',
                 Rule::unique('KhachThue', 'soCCCD')->ignore($maKhach, 'maKhach'),
@@ -58,7 +74,7 @@ class CapNhatKhachThueRequest extends FormRequest
                 'max:150',
             ],
             'soDienThoai' => [
-                'required',
+                'nullable',
                 'string',
                 'max:15',
             ],
@@ -100,6 +116,43 @@ class CapNhatKhachThueRequest extends FormRequest
     }
 
     /**
+     * Không cho phép xóa trống SĐT/CCCD nếu khách đang là đại diện hợp đồng hoặc đang cư trú trong phòng.
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            $maKhach = $this->route('maKhach') ?? $this->maKhach;
+            $khach = $maKhach ? KhachThue::find($maKhach) : null;
+            if (!$khach) {
+                return;
+            }
+
+            $dangLaDaiDien = $khach->hopDong()
+                ->whereIn('trangThaiHD', [
+                    HopDong::TRANG_THAI_HIEU_LUC,
+                    HopDong::TRANG_THAI_SAP_HET_HAN,
+                    HopDong::TRANG_THAI_CHO_HIEU_LUC,
+                ])
+                ->exists();
+
+            $dangCuTru = $khach->cuTruHienTai()->exists();
+
+            if ($dangLaDaiDien || $dangCuTru) {
+                $vaiTroThongBao = $dangLaDaiDien
+                    ? 'Khách đang là người đại diện hợp đồng hiệu lực'
+                    : 'Khách đang cư trú / ở ghép trong phòng';
+
+                if (trim((string) $this->input('soDienThoai')) === '') {
+                    $validator->errors()->add('soDienThoai', "{$vaiTroThongBao}, không được để trống số điện thoại.");
+                }
+                if (trim((string) $this->input('soCCCD')) === '') {
+                    $validator->errors()->add('soCCCD', "{$vaiTroThongBao}, không được để trống số CCCD.");
+                }
+            }
+        });
+    }
+
+    /**
      * Lấy các thông báo lỗi xác thực tùy chỉnh bằng tiếng Việt.
      *
      * @return array<string, string>
@@ -110,16 +163,16 @@ class CapNhatKhachThueRequest extends FormRequest
             'hoTen.required' => 'Vui lòng nhập họ và tên khách thuê.',
             'hoTen.string' => 'Họ và tên phải là chuỗi ký tự hợp lệ.',
             'hoTen.max' => 'Họ và tên không được vượt quá 100 ký tự.',
+            'ngaySinh.required' => 'Vui lòng chọn ngày sinh của khách thuê.',
             'ngaySinh.date' => 'Ngày sinh không đúng định dạng ngày tháng.',
             'ngaySinh.before' => 'Ngày sinh phải trước ngày hôm nay.',
+            'gioiTinh.required' => 'Vui lòng chọn giới tính của khách thuê.',
             'gioiTinh.in' => 'Giới tính được chọn không hợp lệ.',
-            'soCCCD.required' => 'Vui lòng nhập số căn cước công dân (CCCD).',
             'soCCCD.digits' => 'Số CCCD phải bao gồm đúng 12 chữ số.',
             'soCCCD.unique' => 'Số CCCD này đã tồn tại trong hệ thống hồ sơ khách thuê.',
             'ngayCapCCCD.date' => 'Ngày cấp CCCD không đúng định dạng ngày tháng.',
             'ngayCapCCCD.before_or_equal' => 'Ngày cấp CCCD không thể lớn hơn ngày hiện tại.',
             'noiCapCCCD.max' => 'Nơi cấp CCCD không được vượt quá 150 ký tự.',
-            'soDienThoai.required' => 'Vui lòng nhập số điện thoại liên lạc.',
             'soDienThoai.max' => 'Số điện thoại không được vượt quá 15 ký tự.',
             'diaChi.max' => 'Địa chỉ thường trú không được vượt quá 255 ký tự.',
             'ngheNghiep.max' => 'Nghề nghiệp không được vượt quá 100 ký tự.',

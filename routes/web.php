@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\DangNhapController;
+use App\Http\Controllers\DichVuController;
 use App\Http\Controllers\HopDongController;
 use App\Http\Controllers\KhachThueController;
 use App\Http\Controllers\NguoiOCungController;
+use App\Http\Controllers\PhieuThuController;
 use App\Http\Controllers\PhongTroController;
+use App\Http\Controllers\SuDungDichVuController;
 use App\Http\Controllers\TongQuanController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,8 +47,10 @@ Route::middleware('auth')->group(function () {
         Route::prefix('khach-thue')->name('khach-thue.')->where(['maKhach' => '[0-9]+'])->group(function () {
             Route::get('/', [KhachThueController::class, 'danhSach'])->name('danh-sach');
             Route::post('/', [KhachThueController::class, 'taoMoi'])->name('tao-moi');
+            Route::get('/danh-sach-chon', [KhachThueController::class, 'danhSachChon'])->name('danh-sach-chon');
             Route::get('/{maKhach}', [KhachThueController::class, 'chiTiet'])->name('chi-tiet');
             Route::put('/{maKhach}', [KhachThueController::class, 'capNhat'])->name('cap-nhat');
+            Route::patch('/{maKhach}/dinh-danh', [KhachThueController::class, 'capNhatDinhDanh'])->name('cap-nhat-dinh-danh');
             Route::patch('/{maKhach}/tam-tru', [KhachThueController::class, 'doiTrangThaiTamTru'])->name('doi-trang-thai-tam-tru');
             Route::post('/{maKhach}/cap-tai-khoan', [KhachThueController::class, 'capTaiKhoan'])->name('cap-tai-khoan');
             Route::delete('/{maKhach}', [KhachThueController::class, 'xoaMem'])->name('xoa-mem');
@@ -64,6 +69,29 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [NguoiOCungController::class, 'taoMoi'])->name('tao-moi');
             Route::put('/{maNguoiOCung}', [NguoiOCungController::class, 'capNhat'])->name('cap-nhat');
             Route::patch('/{maNguoiOCung}/roi-phong', [NguoiOCungController::class, 'roiPhong'])->name('roi-phong');
+        });
+
+        Route::prefix('dich-vu')->name('dich-vu.')->where(['maDichVu' => '[0-9]+'])->group(function () {
+            Route::get('/', [DichVuController::class, 'danhSach'])->name('danh-sach');
+            Route::post('/', [DichVuController::class, 'taoMoi'])->name('tao-moi');
+            Route::put('/{maDichVu}', [DichVuController::class, 'capNhat'])->name('cap-nhat');
+            Route::patch('/{maDichVu}/trang-thai', [DichVuController::class, 'doiTrangThai'])->name('doi-trang-thai');
+            Route::delete('/{maDichVu}', [DichVuController::class, 'xoa'])->name('xoa');
+        });
+
+        Route::prefix('su-dung-dich-vu')->name('su-dung-dich-vu.')->where(['maSuDung' => '[0-9]+'])->group(function () {
+            Route::get('/', [SuDungDichVuController::class, 'danhSach'])->name('danh-sach');
+            Route::post('/chot-so', [SuDungDichVuController::class, 'luuTheoHopDong'])->name('chot-so');
+            Route::post('/', [SuDungDichVuController::class, 'taoMoi'])->name('tao-moi');
+            Route::delete('/{maSuDung}', [SuDungDichVuController::class, 'xoa'])->name('xoa');
+        });
+
+        Route::prefix('phieu-thu')->name('phieu-thu.')->where(['maPhieuThu' => '[0-9]+'])->group(function () {
+            Route::get('/', [PhieuThuController::class, 'danhSach'])->name('danh-sach');
+            Route::post('/lap-theo-ky', [PhieuThuController::class, 'lapPhieuThuKy'])->name('lap-theo-ky');
+            Route::patch('/{maPhieuThu}/thanh-toan', [PhieuThuController::class, 'xacNhanThanhToan'])->name('thanh-toan');
+            Route::get('/{maPhieuThu}/xuat-phieu', [PhieuThuController::class, 'xuatPhieu'])->name('xuat-phieu');
+            Route::delete('/{maPhieuThu}', [PhieuThuController::class, 'xoa'])->name('xoa');
         });
     });
 });

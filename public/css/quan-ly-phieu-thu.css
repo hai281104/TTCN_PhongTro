@@ -1,0 +1,30 @@
+/* Hallmark Cobalt · Quản lý Phiếu thu & Xuất Hóa đơn */
+@import url("./hallmark-app.css");
+
+.khung-bieu-mau-dep input:focus,
+.khung-bieu-mau-dep select:focus,
+.khung-bieu-mau-dep textarea:focus {
+    border-color: var(--color-accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--color-accent-wash) !important;
+}
+
+@media print {
+    body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    .an-khi-in {
+        display: none !important;
+    }
+
+    .khung-in-phieu {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+}
+

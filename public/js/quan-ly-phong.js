@@ -324,6 +324,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     badgeTrangThai = '<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Trống</span>';
                 } else if (p.trangThaiPhong === 'DANG_THUE') {
                     badgeTrangThai = '<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">Đang thuê</span>';
+                } else if (p.trangThaiPhong === 'SAP_TRA') {
+                    badgeTrangThai = '<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200">Sắp trả</span>';
+                } else if (p.trangThaiPhong === 'SAP_THUE') {
+                    badgeTrangThai = '<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">Sắp thuê</span>';
                 } else {
                     badgeTrangThai = '<span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">Đang sửa chữa</span>';
                 }
@@ -379,18 +383,22 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 let htmlDienNuoc = '';
-                if (p.chi_so_dien_nuoc && p.chi_so_dien_nuoc.length > 0) {
-                    htmlDienNuoc = '<div><div class="text-xs font-semibold text-zinc-900 uppercase mb-2">Chỉ số điện nước gần nhất</div>' +
+                if (p.su_dung_dich_vu && p.su_dung_dich_vu.length > 0) {
+                    htmlDienNuoc = '<div><div class="text-xs font-semibold text-zinc-900 uppercase mb-2">Sử dụng dịch vụ gần nhất</div>' +
                         '<div class="overflow-hidden rounded-xl border border-zinc-200">' +
                         '<table class="min-w-full divide-y divide-zinc-200 text-xs">' +
-                        '<thead class="bg-zinc-50 text-zinc-500 text-left font-medium"><tr><th class="px-3 py-2">Tháng</th><th class="px-3 py-2 text-right">Điện mới (kWh)</th><th class="px-3 py-2 text-right">Nước mới (m³)</th></tr></thead>' +
+                        '<thead class="bg-zinc-50 text-zinc-500 text-left font-medium"><tr><th class="px-3 py-2">Kỳ</th><th class="px-3 py-2">Dịch vụ</th><th class="px-3 py-2 text-right">Số lượng</th><th class="px-3 py-2 text-right">Thành tiền</th></tr></thead>' +
                         '<tbody class="divide-y divide-zinc-200 bg-white">';
-                    p.chi_so_dien_nuoc.forEach(function (cs) {
-                        htmlDienNuoc += '<tr><td class="px-3 py-2 font-medium text-zinc-900">' + cs.thangGhiNhan + '</td><td class="px-3 py-2 text-right text-zinc-700 tabular-nums">' + cs.chiSoDienMoi + '</td><td class="px-3 py-2 text-right text-zinc-700 tabular-nums">' + cs.chiSoNuocMoi + '</td></tr>';
+                    p.su_dung_dich_vu.forEach(function (sd) {
+                        const tenDV = sd.dich_vu ? sd.dich_vu.tenDichVu : 'Dịch vụ';
+                        const dvt = sd.dich_vu ? sd.dich_vu.donViTinh : '';
+                        const ky = String(sd.thang).padStart(2, '0') + '/' + sd.nam;
+                        const thanhTien = new Intl.NumberFormat('vi-VN').format(sd.thanhTien || 0) + ' đ';
+                        htmlDienNuoc += '<tr><td class="px-3 py-2 font-medium text-zinc-900">' + ky + '</td><td class="px-3 py-2 text-zinc-700">' + tenDV + '</td><td class="px-3 py-2 text-right text-zinc-700 tabular-nums">' + Number(sd.soLuong) + ' ' + dvt + '</td><td class="px-3 py-2 text-right font-medium text-zinc-900 tabular-nums">' + thanhTien + '</td></tr>';
                     });
                     htmlDienNuoc += '</tbody></table></div></div>';
                 } else {
-                    htmlDienNuoc = '<div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center text-xs text-zinc-400 italic">Chưa có bản ghi chỉ số điện nước nào.</div>';
+                    htmlDienNuoc = '<div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center text-xs text-zinc-400 italic">Chưa có dữ liệu sử dụng dịch vụ nào.</div>';
                 }
 
                 noiDungChiTiet.innerHTML =

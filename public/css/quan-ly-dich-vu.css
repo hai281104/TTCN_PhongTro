@@ -1,0 +1,11 @@
+/* Hallmark Cobalt · Quản lý Danh mục Dịch vụ */
+@import url("./hallmark-app.css");
+
+.khung-bieu-mau-dep input:focus,
+.khung-bieu-mau-dep select:focus,
+.khung-bieu-mau-dep textarea:focus {
+    border-color: var(--color-accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--color-accent-wash) !important;
+}
+

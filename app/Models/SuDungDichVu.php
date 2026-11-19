@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class ChiTietHoaDon extends Model
+class SuDungDichVu extends Model
 {
     use HasFactory;
 
@@ -14,14 +14,14 @@ class ChiTietHoaDon extends Model
      *
      * @var string
      */
-    protected $table = 'ChiTietHoaDon';
+    protected $table = 'SuDungDichVu';
 
     /**
      * Khóa chính của bảng.
      *
      * @var string
      */
-    protected $primaryKey = 'maChiTiet';
+    protected $primaryKey = 'maSuDung';
 
     /**
      * Không sử dụng created_at và updated_at mặc định của Laravel.
@@ -32,17 +32,22 @@ class ChiTietHoaDon extends Model
 
     /**
      * Các trường được phép gán giá trị hàng loạt.
-     * LƯU Ý: Cột 'thanhTien' là cột GENERATED ALWAYS AS (ROUND(soLuong * donGia, 0)) STORED,
+     * LƯU Ý: Cột 'thanhTien' là cột GENERATED ALWAYS AS (ROUND(soLuong * donGiaApDung, 0)) STORED,
      * tuyệt đối KHÔNG đưa vào $fillable.
      *
      * @var array<int, string>
      */
     protected $fillable = [
-        'maHoaDon',
+        'maHopDong',
         'maDichVu',
-        'noiDung',
+        'thang',
+        'nam',
+        'chiSoCu',
+        'chiSoMoi',
         'soLuong',
-        'donGia',
+        'donGiaApDung',
+        'ngayGhiNhan',
+        'ghiChu',
     ];
 
     /**
@@ -51,23 +56,30 @@ class ChiTietHoaDon extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'maHopDong' => 'integer',
+        'maDichVu' => 'integer',
+        'thang' => 'integer',
+        'nam' => 'integer',
+        'chiSoCu' => 'decimal:2',
+        'chiSoMoi' => 'decimal:2',
         'soLuong' => 'decimal:2',
-        'donGia' => 'decimal:0',
+        'donGiaApDung' => 'decimal:0',
         'thanhTien' => 'decimal:0',
+        'ngayGhiNhan' => 'datetime',
     ];
 
     /**
-     * Hóa đơn chứa khoản mục này.
+     * Hợp đồng sử dụng dịch vụ này.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
-    public function hoaDon()
+    public function hopDong()
     {
-        return $this->belongsTo(HoaDon::class, 'maHoaDon', 'maHoaDon');
+        return $this->belongsTo(HopDong::class, 'maHopDong', 'maHopDong');
     }
 
     /**
-     * Dịch vụ tương ứng (NULL nếu là dòng tiền phòng hoặc khoản phụ thu khác).
+     * Danh mục dịch vụ tương ứng.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
@@ -75,4 +87,18 @@ class ChiTietHoaDon extends Model
     {
         return $this->belongsTo(DichVu::class, 'maDichVu', 'maDichVu');
     }
+
+    /**
+     * Phạm vi lọc theo kỳ tháng/năm.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $truyVan
+     * @param int $thang
+     * @param int $nam
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeTheoKy($truyVan, $thang, $nam)
+    {
+        return $truyVan->where('thang', (int) $thang)->where('nam', (int) $nam);
+    }
 }
+

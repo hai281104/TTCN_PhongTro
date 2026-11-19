@@ -3,3 +3,201 @@
  * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P9 H9 E9 S9 R9 V9 · weakest: S, unified Cobalt surfaces and keycaps */
 @import url("./hallmark-app.css");
+
+/* Khắc phục viền focus đôi trong khung biểu mẫu modal */
+.khung-bieu-mau-dep input:focus,
+.khung-bieu-mau-dep select:focus,
+.khung-bieu-mau-dep textarea:focus {
+    border-color: var(--color-accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--color-accent-wash) !important;
+}
+
+/* Hộp chọn tìm kiếm tùy chỉnh thay thế select gốc */
+.hop-chon-tim-kiem .nut-kich-hoat-chon {
+    min-height: 40px;
+    background-color: var(--color-key-face) !important;
+    border: var(--rule-hair) solid var(--color-rule-2) !important;
+    border-radius: 8px;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: border-color var(--dur-micro) var(--ease-out),
+        box-shadow var(--dur-micro) var(--ease-out),
+        background-color var(--dur-micro) var(--ease-out);
+}
+
+.hop-chon-tim-kiem .nut-kich-hoat-chon:hover {
+    border-color: var(--color-key-edge) !important;
+    background-color: var(--color-key-face) !important;
+    transform: none !important;
+}
+
+.hop-chon-tim-kiem .nut-kich-hoat-chon:focus-visible,
+.hop-chon-tim-kiem .nut-kich-hoat-chon.dang-mo {
+    outline: none !important;
+    border-color: var(--color-accent) !important;
+    box-shadow: 0 0 0 3px var(--color-accent-wash) !important;
+}
+
+.hop-chon-tim-kiem .nut-kich-hoat-chon.loi-hop-chon {
+    border-color: var(--color-error) !important;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-error) 14%, transparent) !important;
+}
+
+.hop-chon-tim-kiem .nut-kich-hoat-chon .bieu-tuong-mui-ten {
+    transition: transform var(--dur-micro) var(--ease-out);
+}
+
+.hop-chon-tim-kiem .nut-kich-hoat-chon.dang-mo .bieu-tuong-mui-ten {
+    transform: rotate(180deg);
+}
+
+/* Bảng xổ xuống danh sách lựa chọn */
+.hop-chon-tim-kiem .bang-lua-chon {
+    background-color: var(--color-key-face);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px -6px oklch(21% 0.028 262 / 0.14),
+        0 4px 10px -4px oklch(21% 0.028 262 / 0.08);
+    animation: hienBangChon var(--dur-micro) var(--ease-out) forwards;
+}
+
+@keyframes hienBangChon {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hop-chon-tim-kiem .muc-lua-chon {
+    padding: 10px 12px;
+    transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.hop-chon-tim-kiem .muc-lua-chon:hover {
+    background-color: var(--color-paper-2);
+}
+
+.hop-chon-tim-kiem .muc-lua-chon.dang-chon {
+    background-color: var(--color-accent-wash);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+    font-weight: 500;
+}
+
+/* Nút thêm nhanh khách thuê đồng bộ chiều cao với hộp chọn */
+.nut-them-khach-nhanh {
+    min-height: 40px;
+    background-color: var(--color-accent-wash);
+    border: var(--rule-hair) solid color-mix(in oklab, var(--color-accent) 28%, transparent);
+    color: var(--color-accent-deep);
+    border-radius: 8px;
+    font-weight: 600;
+    box-shadow: none;
+    transition: background-color var(--dur-micro) var(--ease-out),
+        border-color var(--dur-micro) var(--ease-out),
+        color var(--dur-micro) var(--ease-out);
+}
+
+.nut-them-khach-nhanh:hover {
+    background-color: color-mix(in oklab, var(--color-accent) 14%, var(--color-key-face));
+    border-color: var(--color-accent);
+}
+
+/* Avatar chữ cái đầu cho khách thuê */
+.anh-dai-dien-chu {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-wash);
+    color: var(--color-accent-deep);
+    font-weight: 700;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Chip gợi ý quan hệ cư trú */
+.chip-goi-y-quan-he {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 500;
+    background-color: var(--color-key-face);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    color: var(--color-ink-2);
+    cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-out),
+        border-color var(--dur-micro) var(--ease-out),
+        color var(--dur-micro) var(--ease-out);
+}
+
+.chip-goi-y-quan-he:hover {
+    background-color: var(--color-paper-2);
+    border-color: var(--color-key-edge);
+    color: var(--color-ink);
+}
+
+.chip-goi-y-quan-he.dang-chon {
+    background-color: var(--color-accent-wash);
+    border-color: var(--color-accent);
+    color: var(--color-accent-deep);
+    font-weight: 600;
+}
+
+/* Thẻ xem trước phòng và khách thuê */
+.the-xem-truoc-phong,
+.the-xem-truoc-khach {
+    border-color: var(--color-rule);
+    box-shadow: var(--shadow-card);
+    animation: hienTheXemTruoc var(--dur-short) var(--ease-out) forwards;
+}
+
+@keyframes hienTheXemTruoc {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Nút lưu khi chưa đủ điều kiện SĐT & CCCD */
+#nutLuuKhachOCung:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    box-shadow: none !important;
+    transform: none !important;
+    background-color: var(--color-rule-2) !important;
+    border-color: var(--color-rule-2) !important;
+    color: var(--color-ink-2) !important;
+}
+
+/* Nút cập nhật nhanh SĐT & CCCD trong thẻ cảnh báo */
+.nut-cap-nhat-dinh-danh {
+    background-color: var(--color-warning);
+    border: var(--rule-hair) solid color-mix(in oklab, var(--color-warning) 80%, black);
+    color: var(--color-accent-ink);
+    border-radius: var(--radius-input);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+}
+
+.nut-cap-nhat-dinh-danh:hover {
+    background-color: color-mix(in oklab, var(--color-warning) 85%, black);
+}
+
+.nut-cap-nhat-dinh-danh:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

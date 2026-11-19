@@ -16,6 +16,20 @@ class LuuKhachThueRequest extends FormRequest
         return $this->user() && $this->user()->laChuTro();
     }
 
+    protected function prepareForValidation()
+    {
+        $duLieuGop = [];
+        if ($this->has('soCCCD') && trim((string) $this->input('soCCCD')) === '') {
+            $duLieuGop['soCCCD'] = null;
+        }
+        if ($this->has('soDienThoai') && trim((string) $this->input('soDienThoai')) === '') {
+            $duLieuGop['soDienThoai'] = null;
+        }
+        if (!empty($duLieuGop)) {
+            $this->merge($duLieuGop);
+        }
+    }
+
     /**
      * Lấy các quy tắc xác thực áp dụng cho yêu cầu.
      *
@@ -23,6 +37,8 @@ class LuuKhachThueRequest extends FormRequest
      */
     public function rules()
     {
+        $batBuocDinhDanh = $this->boolean('batBuocDinhDanh');
+
         return [
             'hoTen' => [
                 'required',
@@ -30,16 +46,16 @@ class LuuKhachThueRequest extends FormRequest
                 'max:100',
             ],
             'ngaySinh' => [
-                'nullable',
+                'required',
                 'date',
                 'before:today',
             ],
             'gioiTinh' => [
-                'nullable',
+                'required',
                 'in:NAM,NU,KHAC',
             ],
             'soCCCD' => [
-                'required',
+                $batBuocDinhDanh ? 'required' : 'nullable',
                 'string',
                 'digits:12',
                 'unique:KhachThue,soCCCD',
@@ -54,11 +70,9 @@ class LuuKhachThueRequest extends FormRequest
                 'string',
                 'max:150',
             ],
-            'soDienThoai' => [
-                'required',
-                'string',
-                'max:15',
-            ],
+            'soDienThoai' => $batBuocDinhDanh
+                ? ['required', 'string', 'regex:/^[0-9]{9,15}$/', 'max:15']
+                : ['nullable', 'string', 'max:15'],
             'diaChi' => [
                 'nullable',
                 'string',
@@ -123,16 +137,19 @@ class LuuKhachThueRequest extends FormRequest
             'hoTen.required' => 'Vui lòng nhập họ và tên khách thuê.',
             'hoTen.string' => 'Họ và tên phải là chuỗi ký tự hợp lệ.',
             'hoTen.max' => 'Họ và tên không được vượt quá 100 ký tự.',
+            'ngaySinh.required' => 'Vui lòng chọn ngày sinh của khách thuê.',
             'ngaySinh.date' => 'Ngày sinh không đúng định dạng ngày tháng.',
             'ngaySinh.before' => 'Ngày sinh phải trước ngày hôm nay.',
+            'gioiTinh.required' => 'Vui lòng chọn giới tính của khách thuê.',
             'gioiTinh.in' => 'Giới tính được chọn không hợp lệ.',
-            'soCCCD.required' => 'Vui lòng nhập số căn cước công dân (CCCD).',
+            'soCCCD.required' => 'Vui lòng nhập số CCCD (12 chữ số) để khách đủ điều kiện ở ghép.',
             'soCCCD.digits' => 'Số CCCD phải bao gồm đúng 12 chữ số.',
             'soCCCD.unique' => 'Số CCCD này đã tồn tại trong hệ thống hồ sơ khách thuê.',
             'ngayCapCCCD.date' => 'Ngày cấp CCCD không đúng định dạng ngày tháng.',
             'ngayCapCCCD.before_or_equal' => 'Ngày cấp CCCD không thể lớn hơn ngày hiện tại.',
             'noiCapCCCD.max' => 'Nơi cấp CCCD không được vượt quá 150 ký tự.',
-            'soDienThoai.required' => 'Vui lòng nhập số điện thoại liên lạc.',
+            'soDienThoai.required' => 'Vui lòng nhập số điện thoại để khách đủ điều kiện ở ghép.',
+            'soDienThoai.regex' => 'Số điện thoại chỉ gồm 9 đến 15 chữ số.',
             'soDienThoai.max' => 'Số điện thoại không được vượt quá 15 ký tự.',
             'diaChi.max' => 'Địa chỉ thường trú không được vượt quá 255 ký tự.',
             'ngheNghiep.max' => 'Nghề nghiệp không được vượt quá 100 ký tự.',

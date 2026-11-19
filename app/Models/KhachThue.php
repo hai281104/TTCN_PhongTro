@@ -77,7 +77,7 @@ class KhachThue extends Model
     }
 
     /**
-     * Danh sách hợp đồng thuê phòng của khách.
+     * Danh sách hợp đồng mà khách thuê đứng tên đại diện ký.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
@@ -87,62 +87,88 @@ class KhachThue extends Model
     }
 
     /**
-     * Hợp đồng đang có hiệu lực hiện tại của khách thuê (với tư cách người đại diện).
+     * Hợp đồng đang có hiệu lực hoặc sắp hết hạn hiện tại của khách thuê (với tư cách người đại diện).
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
     public function hopDongHieuLuc()
     {
-        return $this->hasOne(HopDong::class, 'maKhach', 'maKhach')->where('trangThaiHD', 'HIEU_LUC');
+        return $this->hasOne(HopDong::class, 'maKhach', 'maKhach')
+            ->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
     }
 
     /**
-     * Danh sách liên kết người ở cùng đang hoạt động.
+     * Toàn bộ lịch sử cư trú của khách thuê (cả vai trò đại diện và ở cùng).
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function nguoiOCung()
+    public function lichSuCuTru()
     {
-        return $this->hasMany(NguoiOCung::class, 'maKhach', 'maKhach')->where('dangHoatDong', 1);
+        return $this->hasMany(LichSuCuTru::class, 'maKhach', 'maKhach');
     }
 
     /**
-     * Bản ghi liên kết người ở cùng hiện tại.
+     * Bản ghi cư trú hiện tại của khách thuê (ngayRoiDi IS NULL).
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
-    public function nguoiOCungHienTai()
+    public function cuTruHienTai()
     {
-        return $this->hasOne(NguoiOCung::class, 'maKhach', 'maKhach')->where('dangHoatDong', 1);
+        return $this->hasOne(LichSuCuTru::class, 'maKhach', 'maKhach')->whereNull('ngayRoiDi');
     }
 
     /**
-     * Phạm vi truy vấn: khách đang hoạt động và CHƯA ở phòng nào
-     * (không đứng tên hợp đồng hiệu lực, không là người ở cùng của hợp đồng hiệu lực).
+     * Kiểm tra khách thuê đã có đầy đủ SĐT và CCCD để cư trú / ở ghép trong phòng chưa.
+     *
+     * @return bool
+     */
+    public function coDuThongTinCuTru()
+    {
+        return trim((string) $this->soDienThoai) !== '' && trim((string) $this->soCCCD) !== '';
+    }
+
+    /**
+     * Kiểm tra khách thuê đã có đầy đủ SĐT và CCCD để đứng tên ký hợp đồng chưa.
+     *
+     * @return bool
+     */
+    public function coDuThongTinKyHopDong()
+    {
+        return $this->coDuThongTinCuTru();
+    }
+
+    /**
+     * Phạm vi truy vấn: khách đang hoạt động và hiện chưa cư trú ở phòng nào.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $truyVan
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeChuaDangO($truyVan)
+    {
+        return $truyVan->where('dangHoatDong', 1)
+            ->whereDoesntHave('cuTruHienTai');
+    }
+
+    /**
+     * Alias giữ tương thích cho phạm vi truy vấn khách chưa ở phòng nào.
      *
      * @param \Illuminate\Database\Eloquent\Builder $truyVan
      * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeChuaOPhongNao($truyVan)
     {
-        return $truyVan->where('dangHoatDong', 1)
-            ->whereDoesntHave('hopDongHieuLuc')
-            ->whereDoesntHave('nguoiOCungHienTai.hopDong', function ($sub) {
-                $sub->where('trangThaiHD', 'HIEU_LUC');
-            });
+        return $this->scopeChuaDangO($truyVan);
     }
 
     /**
-     * Kiểm tra khách hiện có đang ở phòng nào không (đại diện hoặc ở cùng).
+     * Kiểm tra khách hiện có đang ở phòng nào không (cư trú hiện tại hoặc đang đứng tên hợp đồng hiệu lực).
      *
      * @return bool
      */
     public function dangOPhong()
     {
-        return $this->hopDongHieuLuc()->exists()
-            || $this->nguoiOCungHienTai()->whereHas('hopDong', function ($sub) {
-                $sub->where('trangThaiHD', 'HIEU_LUC');
-            })->exists();
+        return $this->cuTruHienTai()->exists()
+            || $this->hopDongHieuLuc()->exists();
     }
 
     /**
@@ -152,6 +178,24 @@ class KhachThue extends Model
      */
     public function layThongTinPhongHienTai()
     {
+        $cuTru = $this->cuTruHienTai;
+        if ($cuTru && $cuTru->hopDong && $cuTru->hopDong->dangHieuLuc() && $cuTru->hopDong->phongTro) {
+            $hd = $cuTru->hopDong;
+            $laDaiDien = (int) $hd->maKhach === (int) $this->maKhach;
+
+            return [
+                'laDaiDien' => $laDaiDien,
+                'vaiTro' => $laDaiDien ? 'Đại diện' : 'Ở cùng',
+                'phong' => $hd->phongTro,
+                'phongTro' => $hd->phongTro,
+                'hopDong' => $hd,
+                'maHopDong' => $hd->maHopDong,
+                'quanHe' => $cuTru->quanHeVoiNguoiKy ?: ($laDaiDien ? 'Người đại diện hợp đồng' : 'Bạn cùng phòng'),
+                'nguoiDaiDien' => $laDaiDien ? $this : $hd->khachThue,
+                'cuTru' => $cuTru,
+            ];
+        }
+
         if ($this->hopDongHieuLuc && $this->hopDongHieuLuc->phongTro) {
             return [
                 'laDaiDien' => true,
@@ -160,24 +204,9 @@ class KhachThue extends Model
                 'phongTro' => $this->hopDongHieuLuc->phongTro,
                 'hopDong' => $this->hopDongHieuLuc,
                 'maHopDong' => $this->hopDongHieuLuc->maHopDong,
-                'quanHe' => 'Người đại diện hợp đồng',
+                'quanHe' => 'Người đại diện hợp đồng (thuê hộ)',
                 'nguoiDaiDien' => $this,
-                'nguoiOCung' => null,
-            ];
-        }
-
-        if ($this->nguoiOCungHienTai && $this->nguoiOCungHienTai->hopDong && $this->nguoiOCungHienTai->hopDong->trangThaiHD === 'HIEU_LUC') {
-            $hd = $this->nguoiOCungHienTai->hopDong;
-            return [
-                'laDaiDien' => false,
-                'vaiTro' => 'Ở cùng',
-                'phong' => $hd->phongTro,
-                'phongTro' => $hd->phongTro,
-                'hopDong' => $hd,
-                'maHopDong' => $hd->maHopDong,
-                'quanHe' => $this->nguoiOCungHienTai->ghiChu ?: 'Bạn cùng phòng',
-                'nguoiDaiDien' => $hd->khachThue,
-                'nguoiOCung' => $this->nguoiOCungHienTai,
+                'cuTru' => null,
             ];
         }
 

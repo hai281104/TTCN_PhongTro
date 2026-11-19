@@ -6,7 +6,7 @@ use App\Http\Requests\KetThucHopDongRequest;
 use App\Http\Requests\LuuHopDongRequest;
 use App\Models\HopDong;
 use App\Models\KhachThue;
-use App\Models\NguoiOCung;
+use App\Models\LichSuCuTru;
 use App\Models\PhongTro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,32 +32,41 @@ class HopDongController extends Controller
             });
         }
 
-        // Lọc theo trạng thái hợp đồng (HIEU_LUC hoặc DA_KET_THUC)
-        if ($yeuCau->filled('trangThaiHD') && in_array($yeuCau->input('trangThaiHD'), ['HIEU_LUC', 'DA_KET_THUC'])) {
+        // Lọc theo trạng thái hợp đồng
+        $cacTrangThaiHopLe = [
+            HopDong::TRANG_THAI_CHO_HIEU_LUC,
+            HopDong::TRANG_THAI_HIEU_LUC,
+            HopDong::TRANG_THAI_SAP_HET_HAN,
+            HopDong::TRANG_THAI_DA_THANH_LY,
+        ];
+        if ($yeuCau->filled('trangThaiHD') && in_array($yeuCau->input('trangThaiHD'), $cacTrangThaiHopLe, true)) {
             $truyVan->where('trangThaiHD', $yeuCau->input('trangThaiHD'));
         }
 
-        // Sắp xếp mặc định: hợp đồng đang hiệu lực lên trước, mã giảm dần
-        $danhSachHopDong = $truyVan->orderByRaw("FIELD(trangThaiHD, 'HIEU_LUC', 'DA_KET_THUC')")
+        // Sắp xếp mặc định: hợp đồng đang hiệu lực / sắp hết hạn / chờ hiệu lực lên trước
+        $danhSachHopDong = $truyVan->orderByRaw("FIELD(trangThaiHD, 'HIEU_LUC', 'SAP_HET_HAN', 'CHO_HIEU_LUC', 'DA_THANH_LY')")
             ->orderBy('maHopDong', 'desc')
             ->paginate(15)
             ->withQueryString();
 
         // Thống kê số liệu KPI
         $tongHopDong = HopDong::count();
-        $soHopDongHieuLuc = HopDong::where('trangThaiHD', 'HIEU_LUC')->count();
-        $soHopDongDaKetThuc = HopDong::where('trangThaiHD', 'DA_KET_THUC')->count();
-        $tongTienCocDangGiu = HopDong::where('trangThaiHD', 'HIEU_LUC')->sum('tienDatCoc');
+        $soHopDongHieuLuc = HopDong::whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN])->count();
+        $soHopDongDaKetThuc = HopDong::where('trangThaiHD', HopDong::TRANG_THAI_DA_THANH_LY)->count();
+        $tongTienCocDangGiu = HopDong::whereIn('trangThaiHD', [
+            HopDong::TRANG_THAI_HIEU_LUC,
+            HopDong::TRANG_THAI_SAP_HET_HAN,
+            HopDong::TRANG_THAI_CHO_HIEU_LUC,
+        ])->sum('tienDatCoc');
 
-        // Lấy danh sách phòng trống kèm thể loại phòng để phục vụ modal tạo hợp đồng
-        $danhSachPhongTrong = PhongTro::with('loaiPhong')
-            ->where('dangHoatDong', 1)
-            ->where('trangThaiPhong', 'TRONG')
+        // Lấy danh sách phòng có thể lập hợp đồng (Trống hoặc Sắp trả, chưa có HĐ chờ hiệu lực)
+        $danhSachPhongTrong = PhongTro::with(['loaiPhong', 'hopDongHieuLuc'])
+            ->sanSangLapHopDong()
             ->orderBy('soPhong', 'asc')
             ->get();
 
-        // Bước 3 của quy trình: chỉ khách đã có hồ sơ và CHƯA ở phòng nào mới được đứng tên hợp đồng
-        $danhSachKhachThue = KhachThue::chuaOPhongNao()
+        // Danh sách khách khả dụng (chưa ở phòng nào) để làm người đại diện hợp đồng
+        $danhSachKhachThue = KhachThue::chuaDangO()
             ->orderBy('hoTen', 'asc')
             ->get(['maKhach', 'hoTen', 'soCCCD', 'soDienThoai']);
 
@@ -72,28 +81,47 @@ class HopDongController extends Controller
         ));
     }
 
-    // Tạo và lưu hợp đồng thuê phòng mới. Hợp đồng bắt đầu với 1 người (người đại diện);
-    // người ở cùng được bổ sung ở bước sau (Quản lý khách ở cùng).
+    // Tạo và lưu hợp đồng thuê phòng mới, đồng thời đồng bộ người đại diện vào LichSuCuTru.
     public function taoMoi(LuuHopDongRequest $yeuCau)
     {
         DB::beginTransaction();
         try {
+            $phong = PhongTro::findOrFail($yeuCau->input('maPhong'));
+            $laPhongSapTra = $phong->trangThaiPhong === PhongTro::TRANG_THAI_SAP_TRA;
+            $trangThaiMoi = $laPhongSapTra ? HopDong::TRANG_THAI_CHO_HIEU_LUC : HopDong::TRANG_THAI_HIEU_LUC;
+
             $hopDong = HopDong::create([
-                'maPhong'      => $yeuCau->input('maPhong'),
-                'maKhach'      => $yeuCau->input('maKhach'),
-                'soLuongNguoi' => 1,
-                'ngayBatDau'   => $yeuCau->input('ngayBatDau'),
-                'ngayKetThuc'  => $yeuCau->input('ngayKetThuc'),
-                'giaThueChot'  => $yeuCau->input('giaThueChot'),
-                'tienDatCoc'   => $yeuCau->input('tienDatCoc'),
-                'trangThaiHD'  => 'HIEU_LUC',
-                'ghiChu'       => $yeuCau->input('ghiChu'),
+                'maPhong' => $phong->maPhong,
+                'maKhach' => $yeuCau->input('maKhach'),
+                'soLuongNguoi' => 0,
+                'ngayBatDau' => $yeuCau->input('ngayBatDau'),
+                'ngayKetThuc' => $yeuCau->input('ngayKetThuc'),
+                'giaThueChot' => $yeuCau->input('giaThueChot'),
+                'tienDatCoc' => $yeuCau->input('tienDatCoc'),
+                'trangThaiHD' => $trangThaiMoi,
+                'ghiChu' => $yeuCau->input('ghiChu'),
             ]);
+
+            $daiDienVaoO = $yeuCau->has('daiDienVaoO') ? $yeuCau->boolean('daiDienVaoO') : true;
+            if ($trangThaiMoi === HopDong::TRANG_THAI_HIEU_LUC && $daiDienVaoO) {
+                LichSuCuTru::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'maKhach' => $hopDong->maKhach,
+                    'ngayVaoO' => $yeuCau->input('ngayBatDau'),
+                    'ngayRoiDi' => null,
+                    'quanHeVoiNguoiKy' => 'Người đại diện',
+                    'ghiChu' => 'Tự động ghi nhận khi lập hợp đồng',
+                ]);
+            }
 
             DB::commit();
 
+            $thongDiep = $laPhongSapTra
+                ? 'Đã lập hợp đồng đặt trước (chờ hiệu lực) cho phòng sắp trả.'
+                : 'Lập hợp đồng thuê phòng thành công. Bạn có thể bổ sung người ở cùng tại mục "Khách ở cùng".';
+
             return redirect()->route('hop-dong.chi-tiet', $hopDong->maHopDong)
-                ->with('thongBaoThanhCong', 'Lập hợp đồng thuê phòng thành công. Bạn có thể bổ sung người ở cùng ở mục "Khách ở cùng" bên dưới.');
+                ->with('thongBaoThanhCong', $thongDiep);
         } catch (\Throwable $loi) {
             DB::rollBack();
             return redirect()->back()
@@ -102,48 +130,54 @@ class HopDongController extends Controller
         }
     }
 
-    // Hiển thị chi tiết hợp đồng, thông tin người đại diện và lịch sử hóa đơn.
+    // Hiển thị chi tiết hợp đồng, người đại diện, lịch sử cư trú và phiếu thu.
     public function chiTiet($maHopDong)
     {
         $hopDong = HopDong::with([
             'phongTro.loaiPhong',
             'khachThue.nguoiDung',
-            'danhSachNguoiOCung.khachThue',
-            'hoaDon' => function ($truyVan) {
-                $truyVan->with('chiTietHoaDon.dichVu')->orderByDesc('thangNam');
-            }
+            'cuTruHienTai.khachThue',
+            'lichSuCuTru' => function ($truyVan) {
+                $truyVan->with('khachThue')
+                    ->orderByRaw('ngayRoiDi IS NULL DESC')
+                    ->orderByDesc('ngayVaoO');
+            },
+            'phieuThu' => function ($truyVan) {
+                $truyVan->orderByDesc('nam')->orderByDesc('thang');
+            },
         ])->findOrFail($maHopDong);
 
-        // Khách có thể bổ sung làm người ở cùng: đã có hồ sơ và chưa ở phòng nào
-        $danhSachKhachCoTheThem = $hopDong->trangThaiHD === 'HIEU_LUC'
-            ? KhachThue::chuaOPhongNao()->orderBy('hoTen')->get(['maKhach', 'hoTen', 'soCCCD', 'soDienThoai'])
+        $danhSachKhachCoTheThem = $hopDong->dangHieuLuc()
+            ? KhachThue::chuaDangO()->orderBy('hoTen')->get(['maKhach', 'hoTen', 'gioiTinh', 'ngaySinh', 'soCCCD', 'soDienThoai', 'diaChi', 'ngheNghiep'])
             : collect();
 
         return view('quan-ly-hop-dong.chi-tiet', compact('hopDong', 'danhSachKhachCoTheThem'));
     }
 
-    // Kết thúc / Thanh lý hợp đồng thuê phòng (đồng thời cho toàn bộ người ở cùng rời phòng).
+    // Thanh lý / kết thúc hợp đồng thuê phòng và chốt ngày rời đi cho toàn bộ cư dân đang ở.
     public function ketThuc(KetThucHopDongRequest $yeuCau, $maHopDong)
     {
         $hopDong = HopDong::findOrFail($maHopDong);
 
-        if ($hopDong->trangThaiHD === 'DA_KET_THUC') {
-            return redirect()->back()->with('thongBaoLoi', 'Hợp đồng này đã kết thúc trước đó.');
+        if ($hopDong->trangThaiHD === HopDong::TRANG_THAI_DA_THANH_LY) {
+            return redirect()->back()->with('thongBaoLoi', 'Hợp đồng này đã được thanh lý trước đó.');
         }
 
-        DB::transaction(function () use ($hopDong, $yeuCau) {
-            NguoiOCung::where('maHopDong', $hopDong->maHopDong)
-                ->where('dangHoatDong', 1)
-                ->update(['dangHoatDong' => 0]);
+        $ngayKetThuc = $yeuCau->input('ngayKetThuc');
+
+        DB::transaction(function () use ($hopDong, $yeuCau, $ngayKetThuc) {
+            LichSuCuTru::where('maHopDong', $hopDong->maHopDong)
+                ->whereNull('ngayRoiDi')
+                ->update(['ngayRoiDi' => $ngayKetThuc]);
 
             $hopDong->update([
-                'trangThaiHD' => 'DA_KET_THUC',
-                'ngayKetThuc' => $yeuCau->input('ngayKetThuc'),
+                'trangThaiHD' => HopDong::TRANG_THAI_DA_THANH_LY,
+                'ngayKetThuc' => $ngayKetThuc,
                 'tienHoanCoc' => $yeuCau->input('tienHoanCoc', 0),
             ]);
         });
 
         return redirect()->route('hop-dong.chi-tiet', $maHopDong)
-            ->with('thongBaoThanhCong', 'Đã kết thúc hợp đồng thành công. Trạng thái phòng đã tự động hoàn về Trống.');
+            ->with('thongBaoThanhCong', 'Đã thanh lý hợp đồng thành công và cập nhật trạng thái phòng.');
     }
 }

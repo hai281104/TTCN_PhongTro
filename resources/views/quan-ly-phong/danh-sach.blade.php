@@ -44,6 +44,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('dich-vu.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Dịch vụ
+                        </a>
                     </nav>
                 </div>
 
@@ -174,6 +178,8 @@
                             <option value="">Tất cả trạng thái</option>
                             <option value="TRONG" {{ request('trangThaiPhong') === 'TRONG' ? 'selected' : '' }}>Trống</option>
                             <option value="DANG_THUE" {{ request('trangThaiPhong') === 'DANG_THUE' ? 'selected' : '' }}>Đang thuê</option>
+                            <option value="SAP_TRA" {{ request('trangThaiPhong') === 'SAP_TRA' ? 'selected' : '' }}>Sắp trả</option>
+                            <option value="SAP_THUE" {{ request('trangThaiPhong') === 'SAP_THUE' ? 'selected' : '' }}>Sắp thuê</option>
                             <option value="DANG_SUA_CHUA" {{ request('trangThaiPhong') === 'DANG_SUA_CHUA' ? 'selected' : '' }}>Đang sửa chữa</option>
                         </select>
 
@@ -296,7 +302,7 @@
                                         </td>
 
                                         <td class="px-3 py-2 whitespace-nowrap text-center">
-                                            @if ($phong->trangThaiPhong === 'DANG_THUE' && $phong->hopDongHieuLuc)
+                                            @if (in_array($phong->trangThaiPhong, ['DANG_THUE', 'SAP_TRA'], true) && $phong->hopDongHieuLuc)
                                                 <span class="font-semibold text-sky-700 tabular-nums">
                                                     {{ $phong->hopDongHieuLuc->soLuongNguoi ?? 1 }}
                                                 </span>
@@ -316,6 +322,14 @@
                                             @elseif ($phong->trangThaiPhong === 'DANG_THUE')
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
                                                     Đang thuê
+                                                </span>
+                                            @elseif ($phong->trangThaiPhong === 'SAP_TRA')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-200">
+                                                    Sắp trả
+                                                </span>
+                                            @elseif ($phong->trangThaiPhong === 'SAP_THUE')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                                    Sắp thuê
                                                 </span>
                                             @else
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
@@ -350,7 +364,7 @@
 
                                         <td class="px-3.5 py-2 whitespace-nowrap text-right sticky right-0 bg-white group-hover:bg-zinc-50 z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)]">
                                             <div class="nhom-thao-tac">
-                                                @if ($phong->trangThaiPhong === 'TRONG')
+                                                @if (in_array($phong->trangThaiPhong, ['TRONG', 'SAP_TRA'], true))
                                                     <a href="{{ route('hop-dong.danh-sach', ['maPhongChon' => $phong->maPhong]) }}"
                                                         class="nut-thao-tac nut-thao-tac-chinh"
                                                         title="Lập hợp đồng cho thuê phòng này ngay">

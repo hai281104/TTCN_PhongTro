@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\HopDong;
 use App\Models\KhachThue;
+use App\Models\LichSuCuTru;
 use App\Models\NguoiDung;
 use App\Models\PhongTro;
 use Tests\TestCase;
@@ -69,6 +70,8 @@ class KhachThueTest extends TestCase
 
         $phanHoi = $this->actingAs($chuTro)->post('/khach-thue', [
             'hoTen' => 'Trần Văn Test',
+            'ngaySinh' => '2000-01-15',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $soCCCD,
             'soDienThoai' => '0987654321',
             'diaChi' => 'Thành phố Thủ Đức, TP. Hồ Chí Minh',
@@ -83,6 +86,27 @@ class KhachThueTest extends TestCase
         ]);
     }
 
+    public function test_them_khach_thue_khong_can_cccd_va_sdt_thanh_cong()
+    {
+        $chuTro = $this->layTaiKhoanChuTro();
+
+        $phanHoi = $this->actingAs($chuTro)->post('/khach-thue', [
+            'hoTen' => 'Khách Ở Cùng Chưa Có CCCD',
+            'ngaySinh' => '2002-05-10',
+            'gioiTinh' => 'NU',
+            'soCCCD' => '',
+            'soDienThoai' => '',
+        ]);
+
+        $phanHoi->assertRedirect('/khach-thue');
+        $this->assertDatabaseHas('KhachThue', [
+            'hoTen' => 'Khách Ở Cùng Chưa Có CCCD',
+            'soCCCD' => null,
+            'soDienThoai' => null,
+            'dangHoatDong' => 1,
+        ]);
+    }
+
     public function test_them_khach_thue_kem_tao_tai_khoan_thanh_cong()
     {
         $chuTro = $this->layTaiKhoanChuTro();
@@ -91,6 +115,8 @@ class KhachThueTest extends TestCase
 
         $phanHoi = $this->actingAs($chuTro)->post('/khach-thue', [
             'hoTen' => 'Lê Thị Tài Khoản',
+            'ngaySinh' => '1999-07-20',
+            'gioiTinh' => 'NU',
             'soCCCD' => $soCCCD,
             'soDienThoai' => '0912345678',
             'diaChi' => 'Quận 1, TP. Hồ Chí Minh',
@@ -110,17 +136,19 @@ class KhachThueTest extends TestCase
         ]);
     }
 
-    public function test_them_khach_that_bai_khi_thieu_ho_ten()
+    public function test_them_khach_that_bai_khi_thieu_ho_ten_hoac_ngay_sinh()
     {
         $chuTro = $this->layTaiKhoanChuTro();
 
         $phanHoi = $this->actingAs($chuTro)->post('/khach-thue', [
             'hoTen' => '',
+            'ngaySinh' => '',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0901234567',
         ]);
 
-        $phanHoi->assertSessionHasErrors(['hoTen']);
+        $phanHoi->assertSessionHasErrors(['hoTen', 'ngaySinh']);
     }
 
     public function test_them_khach_that_bai_khi_so_cccd_khong_du_12_so()
@@ -129,6 +157,8 @@ class KhachThueTest extends TestCase
 
         $phanHoi = $this->actingAs($chuTro)->post('/khach-thue', [
             'hoTen' => 'Nguyễn Sai CCCD',
+            'ngaySinh' => '2000-01-01',
+            'gioiTinh' => 'NAM',
             'soCCCD' => '123456789',
             'soDienThoai' => '0901234567',
         ]);
@@ -141,6 +171,8 @@ class KhachThueTest extends TestCase
         $chuTro = $this->layTaiKhoanChuTro();
         $khach = KhachThue::create([
             'hoTen' => 'Phạm Văn Cần Sửa',
+            'ngaySinh' => '1997-03-10',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0933333333',
             'diaChi' => 'Bình Thạnh',
@@ -149,6 +181,8 @@ class KhachThueTest extends TestCase
 
         $phanHoi = $this->actingAs($chuTro)->put("/khach-thue/{$khach->maKhach}", [
             'hoTen' => 'Phạm Văn Đã Sửa',
+            'ngaySinh' => '1997-03-10',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $khach->soCCCD,
             'soDienThoai' => '0944444444',
             'diaChi' => 'Gò Vấp',
@@ -168,6 +202,8 @@ class KhachThueTest extends TestCase
         $chuTro = $this->layTaiKhoanChuTro();
         $khach = KhachThue::create([
             'hoTen' => 'Hoàng Văn Chưa Có TK',
+            'ngaySinh' => '1996-08-22',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0955555555',
             'dangHoatDong' => 1,
@@ -194,6 +230,8 @@ class KhachThueTest extends TestCase
         $chuTro = $this->layTaiKhoanChuTro();
         $khach = KhachThue::create([
             'hoTen' => 'Đặng Văn Cần Xóa',
+            'ngaySinh' => '1995-11-12',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0966666666',
             'dangHoatDong' => 1,
@@ -248,6 +286,8 @@ class KhachThueTest extends TestCase
         $chuTro = $this->layTaiKhoanChuTro();
         $khach = KhachThue::create([
             'hoTen' => 'Vũ Thị Tạm Trú',
+            'ngaySinh' => '2001-02-14',
+            'gioiTinh' => 'NU',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0933887766',
             'daDangKyTamTru' => 0,
@@ -262,7 +302,6 @@ class KhachThueTest extends TestCase
             'daDangKyTamTru' => 1,
         ]);
 
-        // Đổi ngược lại về 0
         $this->actingAs($chuTro)->patch("/khach-thue/{$khach->maKhach}/tam-tru");
         $this->assertDatabaseHas('KhachThue', [
             'maKhach' => $khach->maKhach,
@@ -274,7 +313,6 @@ class KhachThueTest extends TestCase
     {
         $chuTro = $this->layTaiKhoanChuTro();
 
-        // Bước 1: Tạo phòng
         $phong = PhongTro::create([
             'soPhong' => 'P_OCUNG_' . substr(md5(uniqid()), 0, 5),
             'soNguoiToiDa' => 3,
@@ -282,9 +320,10 @@ class KhachThueTest extends TestCase
             'dangHoatDong' => 1,
         ]);
 
-        // Bước 2: Nhập hồ sơ khách đại diện và khách ở cùng trước
         $khachDaiDien = KhachThue::create([
             'hoTen' => 'Người Đại Diện ' . rand(100, 999),
+            'ngaySinh' => '1998-01-01',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0988111222',
             'dangHoatDong' => 1,
@@ -293,6 +332,8 @@ class KhachThueTest extends TestCase
         $soCCCDMoi = $this->taoSoCCCDNgauNhien();
         $this->actingAs($chuTro)->post('/khach-thue', [
             'hoTen' => 'Khách Ở Cùng Test',
+            'ngaySinh' => '2001-05-05',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $soCCCDMoi,
             'soDienThoai' => '0977222333',
             'diaChi' => 'Hà Nội',
@@ -300,31 +341,37 @@ class KhachThueTest extends TestCase
 
         $khachMoi = KhachThue::where('soCCCD', $soCCCDMoi)->firstOrFail();
 
-        // Bước 3: Ký hợp đồng cho người đại diện (khởi tạo 1 người)
         $hopDong = HopDong::create([
             'maPhong' => $phong->maPhong,
             'maKhach' => $khachDaiDien->maKhach,
-            'soLuongNguoi' => 1,
+            'soLuongNguoi' => 0,
             'ngayBatDau' => now()->toDateString(),
             'giaThueChot' => 3000000,
             'tienDatCoc' => 3000000,
             'trangThaiHD' => 'HIEU_LUC',
         ]);
 
-        // Bước 4: Thêm khách ở cùng tại mục Quản lý khách ở cùng
+        LichSuCuTru::create([
+            'maHopDong' => $hopDong->maHopDong,
+            'maKhach' => $khachDaiDien->maKhach,
+            'ngayVaoO' => now()->toDateString(),
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
+        ]);
+
         $phanHoi = $this->actingAs($chuTro)->post('/khach-o-cung', [
             'maHopDong' => $hopDong->maHopDong,
             'maKhach' => $khachMoi->maKhach,
-            'ghiChu' => 'Bạn cùng lớp',
+            'quanHeVoiNguoiKy' => 'Bạn cùng lớp',
         ]);
 
         $phanHoi->assertSessionHas('thongBaoThanhCong');
 
-        $this->assertDatabaseHas('NguoiOCung', [
+        $this->assertDatabaseHas('LichSuCuTru', [
             'maHopDong' => $hopDong->maHopDong,
             'maKhach' => $khachMoi->maKhach,
-            'ghiChu' => 'Bạn cùng lớp',
-            'dangHoatDong' => 1,
+            'quanHeVoiNguoiKy' => 'Bạn cùng lớp',
+            'ngayRoiDi' => null,
         ]);
 
         $hopDong->refresh();
@@ -337,13 +384,15 @@ class KhachThueTest extends TestCase
 
         $phong = PhongTro::create([
             'soPhong' => 'P_FULL_' . substr(md5(uniqid()), 0, 5),
-            'soNguoiToiDa' => 1, // Sức chứa tối đa 1 người
+            'soNguoiToiDa' => 1,
             'donGiaMacDinh' => 2500000,
             'dangHoatDong' => 1,
         ]);
 
         $khachDaiDien = KhachThue::create([
             'hoTen' => 'Đại Diện Phòng Đơn',
+            'ngaySinh' => '1999-03-12',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0988444555',
             'dangHoatDong' => 1,
@@ -351,6 +400,8 @@ class KhachThueTest extends TestCase
 
         $khachOCung = KhachThue::create([
             'hoTen' => 'Khách Bị Chặn Vì Đủ Chỗ',
+            'ngaySinh' => '2000-04-15',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0977666777',
             'dangHoatDong' => 1,
@@ -359,11 +410,19 @@ class KhachThueTest extends TestCase
         $hopDong = HopDong::create([
             'maPhong' => $phong->maPhong,
             'maKhach' => $khachDaiDien->maKhach,
-            'soLuongNguoi' => 1, // Đã đủ 1 người
+            'soLuongNguoi' => 0,
             'ngayBatDau' => now()->toDateString(),
             'giaThueChot' => 2500000,
             'tienDatCoc' => 2500000,
             'trangThaiHD' => 'HIEU_LUC',
+        ]);
+
+        LichSuCuTru::create([
+            'maHopDong' => $hopDong->maHopDong,
+            'maKhach' => $khachDaiDien->maKhach,
+            'ngayVaoO' => now()->toDateString(),
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
         ]);
 
         $phanHoi = $this->actingAs($chuTro)->post('/khach-o-cung', [
@@ -372,7 +431,7 @@ class KhachThueTest extends TestCase
         ]);
 
         $phanHoi->assertSessionHasErrors(['maHopDong']);
-        $this->assertDatabaseMissing('NguoiOCung', [
+        $this->assertDatabaseMissing('LichSuCuTru', [
             'maHopDong' => $hopDong->maHopDong,
             'maKhach' => $khachOCung->maKhach,
         ]);
@@ -391,6 +450,8 @@ class KhachThueTest extends TestCase
 
         $khachDaiDien = KhachThue::create([
             'hoTen' => 'Đại diện HĐ Rời',
+            'ngaySinh' => '1997-06-15',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0988777666',
             'dangHoatDong' => 1,
@@ -399,35 +460,46 @@ class KhachThueTest extends TestCase
         $hopDong = HopDong::create([
             'maPhong' => $phong->maPhong,
             'maKhach' => $khachDaiDien->maKhach,
-            'soLuongNguoi' => 2,
+            'soLuongNguoi' => 0,
             'ngayBatDau' => now()->toDateString(),
             'giaThueChot' => 3000000,
             'tienDatCoc' => 3000000,
             'trangThaiHD' => 'HIEU_LUC',
         ]);
 
+        LichSuCuTru::create([
+            'maHopDong' => $hopDong->maHopDong,
+            'maKhach' => $khachDaiDien->maKhach,
+            'ngayVaoO' => now()->toDateString(),
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
+        ]);
+
         $khachOCung = KhachThue::create([
             'hoTen' => 'Khách Sắp Rời Phòng',
+            'ngaySinh' => '2001-07-19',
+            'gioiTinh' => 'NAM',
             'soCCCD' => $this->taoSoCCCDNgauNhien(),
             'soDienThoai' => '0988999000',
             'dangHoatDong' => 1,
         ]);
 
-        $banOCung = \App\Models\NguoiOCung::create([
+        $banCuTru = LichSuCuTru::create([
             'maHopDong' => $hopDong->maHopDong,
             'maKhach' => $khachOCung->maKhach,
-            'dangHoatDong' => 1,
+            'ngayVaoO' => now()->toDateString(),
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
         ]);
 
-        // Cho khách ở cùng rời phòng tại mục Quản lý khách ở cùng
-        $phanHoi = $this->actingAs($chuTro)->patch("/khach-o-cung/{$banOCung->maNguoiOCung}/roi-phong");
+        $this->assertEquals(2, $hopDong->fresh()->soLuongNguoi);
+
+        $phanHoi = $this->actingAs($chuTro)->patch("/khach-o-cung/{$banCuTru->maCuTru}/roi-phong");
 
         $phanHoi->assertSessionHas('thongBaoThanhCong');
 
-        $this->assertDatabaseHas('NguoiOCung', [
-            'maNguoiOCung' => $banOCung->maNguoiOCung,
-            'dangHoatDong' => 0,
-        ]);
+        $banCuTruSau = $banCuTru->fresh();
+        $this->assertNotNull($banCuTruSau->ngayRoiDi);
 
         $hopDong->refresh();
         $this->assertEquals(1, $hopDong->soLuongNguoi);
@@ -440,13 +512,57 @@ class KhachThueTest extends TestCase
         $phong1 = PhongTro::create(['soPhong' => 'P1_' . rand(100, 999), 'soNguoiToiDa' => 2, 'donGiaMacDinh' => 3000000, 'dangHoatDong' => 1]);
         $phong2 = PhongTro::create(['soPhong' => 'P2_' . rand(100, 999), 'soNguoiToiDa' => 2, 'donGiaMacDinh' => 3000000, 'dangHoatDong' => 1]);
 
-        $khachDaiDien1 = KhachThue::create(['hoTen' => 'Đại Diện P1', 'soCCCD' => $this->taoSoCCCDNgauNhien(), 'soDienThoai' => '0911000111', 'dangHoatDong' => 1]);
-        $khachDaiDien2 = KhachThue::create(['hoTen' => 'Đại Diện P2', 'soCCCD' => $this->taoSoCCCDNgauNhien(), 'soDienThoai' => '0911000222', 'dangHoatDong' => 1]);
+        $khachDaiDien1 = KhachThue::create([
+            'hoTen' => 'Đại Diện P1',
+            'ngaySinh' => '1998-02-02',
+            'gioiTinh' => 'NAM',
+            'soCCCD' => $this->taoSoCCCDNgauNhien(),
+            'soDienThoai' => '0911000111',
+            'dangHoatDong' => 1,
+        ]);
+        $khachDaiDien2 = KhachThue::create([
+            'hoTen' => 'Đại Diện P2',
+            'ngaySinh' => '1998-03-03',
+            'gioiTinh' => 'NAM',
+            'soCCCD' => $this->taoSoCCCDNgauNhien(),
+            'soDienThoai' => '0911000222',
+            'dangHoatDong' => 1,
+        ]);
 
-        $hd1 = HopDong::create(['maPhong' => $phong1->maPhong, 'maKhach' => $khachDaiDien1->maKhach, 'soLuongNguoi' => 1, 'ngayBatDau' => now(), 'giaThueChot' => 3000000, 'tienDatCoc' => 3000000, 'trangThaiHD' => 'HIEU_LUC']);
-        $hd2 = HopDong::create(['maPhong' => $phong2->maPhong, 'maKhach' => $khachDaiDien2->maKhach, 'soLuongNguoi' => 1, 'ngayBatDau' => now(), 'giaThueChot' => 3000000, 'tienDatCoc' => 3000000, 'trangThaiHD' => 'HIEU_LUC']);
+        $hd1 = HopDong::create([
+            'maPhong' => $phong1->maPhong,
+            'maKhach' => $khachDaiDien1->maKhach,
+            'soLuongNguoi' => 0,
+            'ngayBatDau' => now()->toDateString(),
+            'giaThueChot' => 3000000,
+            'tienDatCoc' => 3000000,
+            'trangThaiHD' => 'HIEU_LUC',
+        ]);
+        LichSuCuTru::create([
+            'maHopDong' => $hd1->maHopDong,
+            'maKhach' => $khachDaiDien1->maKhach,
+            'ngayVaoO' => now()->toDateString(),
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
+        ]);
 
-        // Khách 1 đang là đại diện HĐ1, cố gán vào HĐ2 làm người ở cùng
+        $hd2 = HopDong::create([
+            'maPhong' => $phong2->maPhong,
+            'maKhach' => $khachDaiDien2->maKhach,
+            'soLuongNguoi' => 0,
+            'ngayBatDau' => now()->toDateString(),
+            'giaThueChot' => 3000000,
+            'tienDatCoc' => 3000000,
+            'trangThaiHD' => 'HIEU_LUC',
+        ]);
+        LichSuCuTru::create([
+            'maHopDong' => $hd2->maHopDong,
+            'maKhach' => $khachDaiDien2->maKhach,
+            'ngayVaoO' => now()->toDateString(),
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
+        ]);
+
         $phanHoi = $this->actingAs($chuTro)->post('/khach-o-cung', [
             'maHopDong' => $hd2->maHopDong,
             'maKhach' => $khachDaiDien1->maKhach,

@@ -44,6 +44,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('dich-vu.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Dịch vụ
+                        </a>
                     </nav>
                 </div>
 
@@ -254,9 +258,13 @@
                                         </td>
 
                                         <td class="px-3 py-2 whitespace-nowrap tabular-nums">
-                                            <span class="font-medium text-zinc-900">{{ $khach->soDienThoai }}</span>
+                                            <span class="font-medium {{ $khach->soDienThoai ? 'text-zinc-900' : 'text-zinc-400 italic' }}">
+                                                {{ $khach->soDienThoai ?: 'Chưa có SĐT' }}
+                                            </span>
                                             <span class="text-zinc-300 mx-1">|</span>
-                                            <span class="text-zinc-600 text-[11px]">CCCD: {{ $khach->soCCCD }}</span>
+                                            <span class="{{ $khach->soCCCD ? 'text-zinc-600' : 'text-zinc-400 italic' }} text-[11px]">
+                                                CCCD: {{ $khach->soCCCD ?: 'Chưa có' }}
+                                            </span>
                                         </td>
 
                                         <td class="px-3 py-2 whitespace-nowrap">
@@ -418,14 +426,14 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label for="ngaySinhThem" class="block font-medium text-zinc-700 mb-1">Ngày sinh</label>
-                                <input type="date" name="ngaySinh" id="ngaySinhThem"
+                                <label for="ngaySinhThem" class="block font-medium text-zinc-700 mb-1">Ngày sinh <span class="text-red-500">*</span></label>
+                                <input type="date" name="ngaySinh" id="ngaySinhThem" required
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
                             </div>
 
                             <div>
-                                <label for="soDienThoaiThem" class="block font-medium text-zinc-700 mb-1">Số điện thoại <span class="text-red-500">*</span></label>
-                                <input type="text" name="soDienThoai" id="soDienThoaiThem" required placeholder="0901234567"
+                                <label for="soDienThoaiThem" class="block font-medium text-zinc-700 mb-1">Số điện thoại</label>
+                                <input type="text" name="soDienThoai" id="soDienThoaiThem" placeholder="0901234567 (tùy chọn)"
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums">
                             </div>
 
@@ -438,8 +446,8 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-zinc-200/70">
                             <div>
-                                <label for="soCCCDThem" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 số) <span class="text-red-500">*</span></label>
-                                <input type="text" name="soCCCD" id="soCCCDThem" required maxlength="12" placeholder="079012345678"
+                                <label for="soCCCDThem" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 số)</label>
+                                <input type="text" name="soCCCD" id="soCCCDThem" maxlength="12" placeholder="079012345678 (tùy chọn)"
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums">
                             </div>
 
@@ -573,14 +581,14 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label for="ngaySinhSua" class="block font-medium text-zinc-700 mb-1">Ngày sinh</label>
-                                <input type="date" name="ngaySinh" id="ngaySinhSua"
+                                <label for="ngaySinhSua" class="block font-medium text-zinc-700 mb-1">Ngày sinh <span class="text-red-500">*</span></label>
+                                <input type="date" name="ngaySinh" id="ngaySinhSua" required
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
                             </div>
 
                             <div>
-                                <label for="soDienThoaiSua" class="block font-medium text-zinc-700 mb-1">Số điện thoại <span class="text-red-500">*</span></label>
-                                <input type="text" name="soDienThoai" id="soDienThoaiSua" required
+                                <label for="soDienThoaiSua" class="block font-medium text-zinc-700 mb-1">Số điện thoại</label>
+                                <input type="text" name="soDienThoai" id="soDienThoaiSua" placeholder="Bắt buộc nếu đứng tên hợp đồng"
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums">
                             </div>
 
@@ -593,8 +601,8 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-zinc-200/70">
                             <div>
-                                <label for="soCCCDSua" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 số) <span class="text-red-500">*</span></label>
-                                <input type="text" name="soCCCD" id="soCCCDSua" required maxlength="12"
+                                <label for="soCCCDSua" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 số)</label>
+                                <input type="text" name="soCCCD" id="soCCCDSua" maxlength="12" placeholder="Bắt buộc nếu đứng tên hợp đồng"
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums">
                             </div>
 

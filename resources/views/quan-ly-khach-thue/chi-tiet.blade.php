@@ -44,6 +44,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('dich-vu.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Dịch vụ
+                        </a>
                     </nav>
                 </div>
 
@@ -164,7 +168,7 @@
                                 <span>&bull;</span>
                                 <span>Ngày sinh: <strong class="text-zinc-800">{{ $khachThue->ngaySinh ? \Carbon\Carbon::parse($khachThue->ngaySinh)->format('d/m/Y') : 'Chưa cập nhật' }}</strong></span>
                                 <span>&bull;</span>
-                                <span>SĐT: <strong class="text-zinc-800 tabular-nums">{{ $khachThue->soDienThoai }}</strong></span>
+                                <span>SĐT: <strong class="text-zinc-800 tabular-nums">{{ $khachThue->soDienThoai ?: 'Chưa cập nhật' }}</strong></span>
                             </div>
                         </div>
                     </div>
@@ -187,7 +191,7 @@
                     <div class="p-3 bg-zinc-50 rounded-lg border border-zinc-200">
                         <span class="font-semibold text-zinc-700 block mb-2 uppercase text-[11px] tracking-wider">Giấy tờ tùy thân (CCCD)</span>
                         <div class="space-y-1 text-zinc-600">
-                            <div>Số CCCD: <strong class="text-zinc-900 tabular-nums">{{ $khachThue->soCCCD }}</strong></div>
+                            <div>Số CCCD: <strong class="text-zinc-900 tabular-nums">{{ $khachThue->soCCCD ?: 'Chưa cập nhật' }}</strong></div>
                             <div>Ngày cấp: <span class="text-zinc-800">{{ $khachThue->ngayCapCCCD ? \Carbon\Carbon::parse($khachThue->ngayCapCCCD)->format('d/m/Y') : 'Chưa rõ' }}</span></div>
                             <div>Nơi cấp: <span class="text-zinc-800">{{ $khachThue->noiCapCCCD ?: 'Cục CSQLHC về TTXH' }}</span></div>
                         </div>
@@ -264,26 +268,31 @@
 
                         @if ($thongTinPhong['laDaiDien'])
                             <!-- DANH SÁCH BẠN CÙNG PHÒNG -->
+                            @php
+                                $danhSachBanOCung = $hd->cuTruHienTai
+                                    ? $hd->cuTruHienTai->filter(fn ($ct) => (int) $ct->maKhach !== (int) $khachThue->maKhach)
+                                    : collect();
+                            @endphp
                             <div class="pt-3 border-t border-sky-200/60">
                                 <div class="text-xs font-semibold text-zinc-800 uppercase mb-2">
-                                    Danh sách người ở cùng phòng ({{ $hd->danhSachNguoiOCung ? $hd->danhSachNguoiOCung->count() : 0 }} người):
+                                    Danh sách người ở cùng phòng ({{ $danhSachBanOCung->count() }} người):
                                 </div>
 
-                                @if ($hd->danhSachNguoiOCung && $hd->danhSachNguoiOCung->isNotEmpty())
+                                @if ($danhSachBanOCung->isNotEmpty())
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                        @foreach ($hd->danhSachNguoiOCung as $noc)
+                                        @foreach ($danhSachBanOCung as $ct)
                                             <div class="p-2.5 bg-white rounded-lg border border-zinc-200 flex items-center justify-between shadow-2xs">
                                                 <div class="flex items-center gap-2.5">
                                                     <div class="w-7 h-7 rounded-full bg-zinc-800 text-white flex items-center justify-center font-bold text-xs">
-                                                        {{ mb_substr($noc->tenHienThi, 0, 1) }}
+                                                        {{ mb_substr($ct->tenHienThi, 0, 1) }}
                                                     </div>
                                                     <div>
                                                         <div class="font-semibold text-zinc-900 flex items-center gap-1.5">
-                                                            <span>{{ $noc->tenHienThi }}</span>
-                                                            <span class="text-[10px] text-zinc-500 font-normal">({{ $noc->ghiChu ?: 'Ở cùng' }})</span>
+                                                            <span>{{ $ct->tenHienThi }}</span>
+                                                            <span class="text-[10px] text-zinc-500 font-normal">({{ $ct->quanHeVoiNguoiKy ?: ($ct->ghiChu ?: 'Ở cùng') }})</span>
                                                         </div>
                                                         <div class="text-[11px] text-zinc-500 tabular-nums">
-                                                            SĐT: {{ $noc->sdtHienThi ?: '—' }} | CCCD: {{ $noc->cccdHienThi ?: '—' }}
+                                                            SĐT: {{ $ct->sdtHienThi ?: '—' }} | CCCD: {{ $ct->cccdHienThi ?: '—' }}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -347,9 +356,64 @@
                 @endif
             </div>
 
-            <!-- LỊCH SỬ THUÊ TRỌ -->
+            <!-- LỊCH SỬ CƯ TRÚ -->
+            <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
+                <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử cư trú (Các phòng đã & đang ở)</h3>
+
+                @if ($khachThue->lichSuCuTru && $khachThue->lichSuCuTru->count() > 0)
+                    <div class="overflow-hidden rounded-lg border border-zinc-200">
+                        <table class="min-w-full divide-y divide-zinc-200 text-xs">
+                            <thead class="bg-zinc-50 text-zinc-500 text-left font-medium">
+                                <tr>
+                                    <th class="px-4 py-2.5">Phòng</th>
+                                    <th class="px-4 py-2.5">Hợp đồng & Đại diện</th>
+                                    <th class="px-4 py-2.5">Vai trò / Quan hệ</th>
+                                    <th class="px-4 py-2.5">Từ ngày</th>
+                                    <th class="px-4 py-2.5">Đến ngày</th>
+                                    <th class="px-4 py-2.5 text-center">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-zinc-200 bg-white">
+                                @foreach ($khachThue->lichSuCuTru as $ct)
+                                    <tr>
+                                        <td class="px-4 py-2.5 font-semibold text-zinc-900">
+                                            Phòng {{ optional(optional($ct->hopDong)->phongTro)->soPhong ?? '?' }}
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-700">
+                                            <a href="{{ route('hop-dong.chi-tiet', $ct->maHopDong) }}" class="font-medium text-sky-700 hover:underline">
+                                                #HD-{{ str_pad($ct->maHopDong, 4, '0', STR_PAD_LEFT) }}
+                                            </a>
+                                            <span class="text-zinc-500">({{ optional(optional($ct->hopDong)->khachThue)->hoTen ?? 'N/A' }})</span>
+                                        </td>
+                                        <td class="px-4 py-2.5 text-zinc-700">{{ $ct->quanHeVoiNguoiKy ?: ($ct->ghiChu ?: 'Cư trú') }}</td>
+                                        <td class="px-4 py-2.5 text-zinc-600 tabular-nums">{{ \Carbon\Carbon::parse($ct->ngayVaoO)->format('d/m/Y') }}</td>
+                                        <td class="px-4 py-2.5 text-zinc-600 tabular-nums">{{ $ct->ngayRoiDi ? \Carbon\Carbon::parse($ct->ngayRoiDi)->format('d/m/Y') : 'Đang ở' }}</td>
+                                        <td class="px-4 py-2.5 text-center">
+                                            @if ($ct->ngayRoiDi === null)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                    Đang cư trú
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                                                    Đã rời đi
+                                                </span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div class="p-6 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg border border-zinc-200">
+                        Chưa có dữ liệu lịch sử cư trú nào của khách thuê này.
+                    </div>
+                @endif
+            </div>
+
+            <!-- LỊCH SỬ THUÊ TRỌ (HỢP ĐỒNG ĐẠI DIỆN) -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
-                <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử các hợp đồng thuê</h3>
+                <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử các hợp đồng đại diện ký</h3>
 
                 @if ($khachThue->hopDong && $khachThue->hopDong->count() > 0)
                     <div class="overflow-hidden rounded-lg border border-zinc-200">
@@ -380,9 +444,17 @@
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                     Hiệu lực
                                                 </span>
+                                            @elseif ($hd->trangThaiHD === 'SAP_HET_HAN')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                    Sắp hết hạn
+                                                </span>
+                                            @elseif ($hd->trangThaiHD === 'CHO_HIEU_LUC')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
+                                                    Chờ hiệu lực
+                                                </span>
                                             @else
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                                    Đã kết thúc
+                                                    Đã thanh lý
                                                 </span>
                                             @endif
                                         </td>
@@ -445,14 +517,14 @@
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label for="ngaySinhSua" class="block font-medium text-zinc-700 mb-1">Ngày sinh</label>
-                                <input type="date" name="ngaySinh" id="ngaySinhSua"
+                                <label for="ngaySinhSua" class="block font-medium text-zinc-700 mb-1">Ngày sinh <span class="text-red-500">*</span></label>
+                                <input type="date" name="ngaySinh" id="ngaySinhSua" required
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
                             </div>
 
                             <div>
-                                <label for="soDienThoaiSua" class="block font-medium text-zinc-700 mb-1">Số điện thoại <span class="text-red-500">*</span></label>
-                                <input type="text" name="soDienThoai" id="soDienThoaiSua" required
+                                <label for="soDienThoaiSua" class="block font-medium text-zinc-700 mb-1">Số điện thoại</label>
+                                <input type="text" name="soDienThoai" id="soDienThoaiSua"
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums">
                             </div>
                         </div>
@@ -473,8 +545,8 @@
 
                         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-200">
                             <div>
-                                <label for="soCCCDSua" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 số) <span class="text-red-500">*</span></label>
-                                <input type="text" name="soCCCD" id="soCCCDSua" required maxlength="12"
+                                <label for="soCCCDSua" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 số)</label>
+                                <input type="text" name="soCCCD" id="soCCCDSua" maxlength="12"
                                     class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 tabular-nums">
                             </div>
 

@@ -9,6 +9,12 @@ class PhongTro extends Model
 {
     use HasFactory;
 
+    public const TRANG_THAI_TRONG = 'TRONG';
+    public const TRANG_THAI_DANG_THUE = 'DANG_THUE';
+    public const TRANG_THAI_SAP_TRA = 'SAP_TRA';
+    public const TRANG_THAI_SAP_THUE = 'SAP_THUE';
+    public const TRANG_THAI_DANG_SUA_CHUA = 'DANG_SUA_CHUA';
+
     /**
      * Bảng cơ sở dữ liệu tương ứng.
      *
@@ -127,22 +133,71 @@ class PhongTro extends Model
     }
 
     /**
-     * Hợp đồng đang có hiệu lực hiện tại của phòng trọ.
+     * Hợp đồng đang có hiệu lực hoặc sắp hết hạn hiện tại của phòng trọ.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
     public function hopDongHieuLuc()
     {
-        return $this->hasOne(HopDong::class, 'maPhong', 'maPhong')->where('trangThaiHD', 'HIEU_LUC');
+        return $this->hasOne(HopDong::class, 'maPhong', 'maPhong')
+            ->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
     }
 
     /**
-     * Danh sách ghi nhận chỉ số điện nước của phòng.
+     * Hợp đồng đang chờ hiệu lực kế tiếp của phòng trọ (ký nối tiếp phòng sắp trả).
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
-    public function chiSoDienNuoc()
+    public function hopDongChoHieuLuc()
     {
-        return $this->hasMany(ChiSoDienNuoc::class, 'maPhong', 'maPhong');
+        return $this->hasOne(HopDong::class, 'maPhong', 'maPhong')
+            ->where('trangThaiHD', HopDong::TRANG_THAI_CHO_HIEU_LUC);
+    }
+
+    /**
+     * Toàn bộ lịch sử cư trú tại phòng trọ thông qua các hợp đồng.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasManyThrough
+     */
+    public function lichSuCuTru()
+    {
+        return $this->hasManyThrough(
+            LichSuCuTru::class,
+            HopDong::class,
+            'maPhong',
+            'maHopDong',
+            'maPhong',
+            'maHopDong'
+        );
+    }
+
+    /**
+     * Lịch sử sử dụng dịch vụ của phòng thông qua các hợp đồng.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasManyThrough
+     */
+    public function suDungDichVu()
+    {
+        return $this->hasManyThrough(
+            SuDungDichVu::class,
+            HopDong::class,
+            'maPhong',
+            'maHopDong',
+            'maPhong',
+            'maHopDong'
+        );
+    }
+
+    /**
+     * Phạm vi truy vấn: các phòng sẵn sàng lập hợp đồng (Trống hoặc Sắp trả và chưa có hợp đồng chờ hiệu lực).
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $truyVan
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeSanSangLapHopDong($truyVan)
+    {
+        return $truyVan->where('dangHoatDong', 1)
+            ->whereIn('trangThaiPhong', [self::TRANG_THAI_TRONG, self::TRANG_THAI_SAP_TRA])
+            ->whereDoesntHave('hopDongChoHieuLuc');
     }
 }

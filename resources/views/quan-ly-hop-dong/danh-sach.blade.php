@@ -45,6 +45,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('dich-vu.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Dịch vụ
+                        </a>
                     </nav>
                 </div>
 
@@ -158,7 +162,9 @@
                             class="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
                             <option value="">-- Tất cả trạng thái --</option>
                             <option value="HIEU_LUC" {{ request('trangThaiHD') === 'HIEU_LUC' ? 'selected' : '' }}>Đang hiệu lực</option>
-                            <option value="DA_KET_THUC" {{ request('trangThaiHD') === 'DA_KET_THUC' ? 'selected' : '' }}>Đã kết thúc</option>
+                            <option value="SAP_HET_HAN" {{ request('trangThaiHD') === 'SAP_HET_HAN' ? 'selected' : '' }}>Sắp hết hạn</option>
+                            <option value="CHO_HIEU_LUC" {{ request('trangThaiHD') === 'CHO_HIEU_LUC' ? 'selected' : '' }}>Chờ hiệu lực</option>
+                            <option value="DA_THANH_LY" {{ request('trangThaiHD') === 'DA_THANH_LY' ? 'selected' : '' }}>Đã thanh lý</option>
                         </select>
                     </div>
 
@@ -242,9 +248,17 @@
                                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 Hiệu lực
                                             </span>
+                                        @elseif ($hd->trangThaiHD === 'SAP_HET_HAN')
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                Sắp hết hạn
+                                            </span>
+                                        @elseif ($hd->trangThaiHD === 'CHO_HIEU_LUC')
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
+                                                Chờ hiệu lực
+                                            </span>
                                         @else
                                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                                Đã kết thúc
+                                                Đã thanh lý
                                             </span>
                                         @endif
                                     </td>
@@ -255,7 +269,7 @@
                                                 <span>Chi tiết</span>
                                             </a>
 
-                                            @if ($hd->trangThaiHD === 'HIEU_LUC')
+                                            @if (in_array($hd->trangThaiHD, ['HIEU_LUC', 'SAP_HET_HAN'], true))
                                                 <button type="button"
                                                     data-hanh-dong="mo-modal-ket-thuc"
                                                     data-ma-hop-dong="{{ $hd->maHopDong }}"
@@ -329,15 +343,25 @@
                                 </div>
                                 <div class="danh-sach-muc overflow-y-auto max-h-48 divide-y divide-zinc-50 text-xs">
                                     @foreach ($danhSachPhongTrong as $p)
+                                        @php
+                                            $ngayTraDuKien = ($p->trangThaiPhong === 'SAP_TRA' && $p->hopDongHieuLuc && $p->hopDongHieuLuc->ngayKetThuc)
+                                                ? \Carbon\Carbon::parse($p->hopDongHieuLuc->ngayKetThuc)->format('d/m/Y')
+                                                : null;
+                                        @endphp
                                         <div class="muc-lua-chon px-3 py-2 cursor-pointer hover:bg-zinc-100 transition-colors flex items-center justify-between"
                                             data-gia-tri="{{ $p->maPhong }}"
-                                            data-nhan="Phòng {{ $p->soPhong }} ({{ $p->loaiPhong->tenLoaiPhong ?? 'Phòng' }} - {{ number_format($p->donGiaMacDinh, 0, ',', '.') }} đ)"
+                                            data-nhan="Phòng {{ $p->soPhong }} ({{ $p->trangThaiPhong === 'SAP_TRA' ? 'Sắp trả ' . $ngayTraDuKien : ($p->loaiPhong->tenLoaiPhong ?? 'Phòng') }} - {{ number_format($p->donGiaMacDinh, 0, ',', '.') }} đ)"
                                             data-don-gia="{{ $p->donGiaMacDinh }}"
                                             data-tien-coc-mac-dinh="{{ ($p->tienCocMacDinh ?? 0) > 0 ? $p->tienCocMacDinh : $p->donGiaMacDinh }}"
                                             data-so-nguoi-toi-da="{{ $p->soNguoiToiDa }}"
-                                            data-tim-kiem="Phòng {{ $p->soPhong }} {{ $p->soPhong }} {{ optional($p->loaiPhong)->tenLoaiPhong }} {{ $p->donGiaMacDinh }}">
+                                            data-tim-kiem="Phòng {{ $p->soPhong }} {{ $p->soPhong }} {{ optional($p->loaiPhong)->tenLoaiPhong }} {{ $p->donGiaMacDinh }} {{ $p->trangThaiPhong }}">
                                             <div>
                                                 <span class="font-bold text-zinc-900">Phòng {{ $p->soPhong }}</span>
+                                                @if ($p->trangThaiPhong === 'SAP_TRA')
+                                                    <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                                        Sắp trả{{ $ngayTraDuKien ? ' (' . $ngayTraDuKien . ')' : '' }}
+                                                    </span>
+                                                @endif
                                                 <span class="text-zinc-500 text-[11px] block">{{ optional($p->loaiPhong)->tenLoaiPhong ?? 'Tiêu chuẩn' }} (Tối đa {{ $p->soNguoiToiDa }} người)</span>
                                             </div>
                                             <span class="text-zinc-700 font-medium tabular-nums">{{ number_format($p->donGiaMacDinh, 0, ',', '.') }} đ</span>
@@ -378,13 +402,13 @@
                                     @foreach ($danhSachKhachThue as $k)
                                         <div class="muc-lua-chon px-3 py-2 cursor-pointer hover:bg-zinc-100 transition-colors"
                                             data-gia-tri="{{ $k->maKhach }}"
-                                            data-nhan="{{ $k->hoTen }} ({{ $k->soDienThoai }} - CCCD: {{ $k->soCCCD }})"
+                                            data-nhan="{{ $k->hoTen }} ({{ $k->soDienThoai ?: 'Chưa có SĐT' }} - CCCD: {{ $k->soCCCD ?: 'Chưa có' }})"
                                             data-tim-kiem="{{ $k->hoTen }} {{ $k->soDienThoai }} {{ $k->soCCCD }}">
                                             <div class="font-semibold text-zinc-900">{{ $k->hoTen }}</div>
                                             <div class="text-[11px] text-zinc-500 flex items-center gap-2">
-                                                <span>SĐT: <strong class="text-zinc-700">{{ $k->soDienThoai }}</strong></span>
+                                                <span>SĐT: <strong class="text-zinc-700">{{ $k->soDienThoai ?: 'Thiếu' }}</strong></span>
                                                 <span>&bull;</span>
-                                                <span>CCCD: {{ $k->soCCCD }}</span>
+                                                <span>CCCD: {{ $k->soCCCD ?: 'Thiếu' }}</span>
                                             </div>
                                         </div>
                                     @endforeach
@@ -397,14 +421,19 @@
                     </div>
 
                     <!-- Quy tắc số lượng người ở theo từng bước nghiệp vụ -->
-                    <div class="p-3 bg-zinc-50 rounded-lg border border-zinc-200">
+                    <div class="p-3 bg-zinc-50 rounded-lg border border-zinc-200 space-y-2">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                             <div>
-                                <div class="font-medium text-zinc-800">Số người khởi tạo hợp đồng: <strong>01 người (Người đại diện)</strong></div>
+                                <div class="font-medium text-zinc-800">Đồng bộ cư trú tự động từ Lịch sử cư trú</div>
                                 <span class="text-[11px] text-zinc-500">Nếu phòng có thêm bạn ở cùng, sau khi ký hợp đồng hãy sang mục <strong>Khách ở cùng</strong> để thêm từng người.</span>
                             </div>
                             <span id="nhanSucChuaPhong" class="text-xs text-zinc-600 font-medium shrink-0"></span>
                         </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
+                            <input type="checkbox" name="daiDienVaoO" value="1" checked
+                                class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900">
+                            <span class="text-xs font-medium text-zinc-800">Người đại diện trực tiếp vào ở phòng (bỏ chọn nếu ký thuê hộ)</span>
+                        </label>
                     </div>
 
                     <!-- Thời gian thuê & Giá thuê/tiền cọc trên 1 hàng 4 cột -->

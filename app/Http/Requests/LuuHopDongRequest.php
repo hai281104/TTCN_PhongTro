@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
-use App\Models\PhongTro;
+use App\Models\HopDong;
 use App\Models\KhachThue;
+use App\Models\PhongTro;
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -59,6 +61,7 @@ class LuuHopDongRequest extends FormRequest
             'ngayKetThuc' => ['nullable', 'date', 'after_or_equal:ngayBatDau'],
             'giaThueChot' => ['required', 'numeric', 'min:0'],
             'tienDatCoc' => ['required', 'numeric', 'min:0'],
+            'daiDienVaoO' => ['nullable', 'boolean'],
             'ghiChu' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -70,21 +73,47 @@ class LuuHopDongRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             if ($this->filled('maPhong')) {
-                $phong = PhongTro::find($this->input('maPhong'));
+                $phong = PhongTro::with(['hopDongHieuLuc', 'hopDongChoHieuLuc'])->find($this->input('maPhong'));
                 if ($phong) {
-                    if ($phong->trangThaiPhong === 'DANG_SUA_CHUA') {
+                    if ($phong->trangThaiPhong === PhongTro::TRANG_THAI_DANG_SUA_CHUA) {
                         $validator->errors()->add('maPhong', 'Phòng này đang sửa chữa, không thể lập hợp đồng mới.');
-                    } elseif ($phong->trangThaiPhong === 'DANG_THUE' || $phong->hopDongHieuLuc) {
+                    } elseif ($phong->trangThaiPhong === PhongTro::TRANG_THAI_DANG_THUE) {
                         $validator->errors()->add('maPhong', 'Phòng này đang có người thuê, không thể lập hợp đồng mới.');
+                    } elseif ($phong->trangThaiPhong === PhongTro::TRANG_THAI_SAP_THUE || $phong->hopDongChoHieuLuc) {
+                        $validator->errors()->add('maPhong', 'Phòng này đã có hợp đồng đặt chỗ chờ hiệu lực.');
+                    } elseif ($phong->trangThaiPhong === PhongTro::TRANG_THAI_SAP_TRA && $phong->hopDongHieuLuc) {
+                        $hdCu = $phong->hopDongHieuLuc;
+                        if (!$hdCu->ngayKetThuc) {
+                            $validator->errors()->add('maPhong', 'Hợp đồng hiện tại của phòng sắp trả chưa xác định ngày kết thúc.');
+                        } elseif ($this->filled('ngayBatDau')) {
+                            $ngayMoi = Carbon::parse($this->input('ngayBatDau'))->startOfDay();
+                            $ngayKetThucCu = Carbon::parse($hdCu->ngayKetThuc)->startOfDay();
+                            if ($ngayMoi->lessThanOrEqualTo($ngayKetThucCu)) {
+                                $validator->errors()->add(
+                                    'ngayBatDau',
+                                    'Phòng đang chờ trả vào ngày ' . $ngayKetThucCu->format('d/m/Y') . '. Ngày bắt đầu hợp đồng mới phải lớn hơn ngày này.'
+                                );
+                            }
+                        }
                     }
                 }
             }
 
-            // Người đại diện phải là khách chưa ở phòng nào (không đứng tên HĐ khác, không là người ở cùng)
             if ($this->filled('maKhach')) {
                 $khach = KhachThue::find($this->input('maKhach'));
-                if ($khach && $khach->dangOPhong()) {
-                    $validator->errors()->add('maKhach', "Khách {$khach->hoTen} hiện đang ở một phòng khác (đại diện hoặc ở cùng), không thể đứng tên hợp đồng mới.");
+                if ($khach) {
+                    if (!$khach->coDuThongTinKyHopDong()) {
+                        $validator->errors()->add(
+                            'maKhach',
+                            "Khách {$khach->hoTen} chưa có đầy đủ Số điện thoại và CCCD. Vui lòng cập nhật bổ sung trước khi lập hợp đồng."
+                        );
+                    }
+                    if ($khach->dangOPhong()) {
+                        $validator->errors()->add(
+                            'maKhach',
+                            "Khách {$khach->hoTen} hiện đang ở một phòng khác (đại diện hoặc ở cùng), không thể đứng tên hợp đồng mới."
+                        );
+                    }
                 }
             }
         });

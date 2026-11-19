@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\HopDong;
 use App\Models\KhachThue;
+use App\Models\LichSuCuTru;
 use App\Models\LoaiPhong;
 use App\Models\NguoiDung;
 use App\Models\PhongTro;
@@ -39,6 +40,8 @@ class HopDongTest extends TestCase
     {
         return KhachThue::create([
             'hoTen' => 'Khách Test Hợp Đồng ' . rand(1000, 9999),
+            'ngaySinh' => '1999-05-15',
+            'gioiTinh' => 'NAM',
             'soCCCD' => '079' . rand(100000000, 999999999),
             'soDienThoai' => '09' . rand(10000000, 99999999),
             'diaChi' => 'TP. Hồ Chí Minh',
@@ -106,6 +109,13 @@ class HopDongTest extends TestCase
 
         $hopDongMoi = HopDong::where('maPhong', $phong->maPhong)->first();
         $phanHoi->assertRedirect("/hop-dong/{$hopDongMoi->maHopDong}");
+
+        // Kiểm tra tự động ghi nhận người đại diện vào LichSuCuTru
+        $this->assertDatabaseHas('LichSuCuTru', [
+            'maHopDong' => $hopDongMoi->maHopDong,
+            'maKhach' => $khach->maKhach,
+            'ngayRoiDi' => null,
+        ]);
 
         // Kiểm tra trigger CSDL tự động chuyển trạng thái phòng sang DANG_THUE
         $phongCapNhat = $phong->fresh();
@@ -228,11 +238,19 @@ class HopDongTest extends TestCase
         $hopDong = HopDong::create([
             'maPhong' => $phong->maPhong,
             'maKhach' => $khach->maKhach,
-            'soLuongNguoi' => 2,
+            'soLuongNguoi' => 0,
             'ngayBatDau' => '2026-11-01',
             'giaThueChot' => 3000000,
             'tienDatCoc' => 3000000,
             'trangThaiHD' => 'HIEU_LUC',
+        ]);
+
+        LichSuCuTru::create([
+            'maHopDong' => $hopDong->maHopDong,
+            'maKhach' => $khach->maKhach,
+            'ngayVaoO' => '2026-11-01',
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
         ]);
 
         $this->assertEquals('DANG_THUE', $phong->fresh()->trangThaiPhong);
@@ -245,8 +263,13 @@ class HopDongTest extends TestCase
         $phanHoi->assertRedirect("/hop-dong/{$hopDong->maHopDong}");
         $this->assertDatabaseHas('HopDong', [
             'maHopDong' => $hopDong->maHopDong,
-            'trangThaiHD' => 'DA_KET_THUC',
+            'trangThaiHD' => 'DA_THANH_LY',
             'tienHoanCoc' => 3000000,
+        ]);
+        $this->assertDatabaseHas('LichSuCuTru', [
+            'maHopDong' => $hopDong->maHopDong,
+            'maKhach' => $khach->maKhach,
+            'ngayRoiDi' => '2026-11-30',
         ]);
 
         // Kiểm tra trigger CSDL tự động chuyển trạng thái phòng về TRONG

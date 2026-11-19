@@ -16,21 +16,21 @@ Tuyệt đối không pha trộn tiếng Anh và tiếng Việt trong định da
   - Ví dụ: `layDanhSachPhong()`, `taoHopDongMoi()`, `tinhTienDienNuoc()`, `capNhatTrangThaiThanhToan()`, `xuatHoaDonPDF()`.
 
 ### 1.2. Model, Controller & Component (`PascalCase`)
-- **Thực thể (Models):** `NguoiDung`, `PhongTro`, `KhachThue`, `HopDong`, `NguoiOCung`, `DichVu`, `ChiSoDienNuoc`, `HoaDon`, `ChiTietHoaDon`.
-- **Controllers & Services:** `NguoiDungController`, `PhongTroController`, `KhachThueController`, `HopDongController`, `DichVuController`, `ChiSoDienNuocController`, `HoaDonController`, `ThongKeController`.
-- **Components:** `BangDanhSachPhong`, `BieuMauHopDong`, `ModalChiTietHoaDon`.
+- **Thực thể (Models):** `NguoiDung`, `LoaiPhong`, `PhongTro`, `KhachThue`, `HopDong`, `LichSuCuTru`, `DichVu`, `SuDungDichVu`, `PhieuThu`.
+- **Controllers & Services:** `DangNhapController`, `TongQuanController`, `PhongTroController`, `KhachThueController`, `HopDongController`, `LichSuCuTruController`, `DichVuController`, `SuDungDichVuController`, `PhieuThuController`.
+- **Components:** `BangDanhSachPhong`, `BieuMauHopDong`, `ModalChiTietPhieuThu`.
 
 ### 1.3. Hằng số & Enum (`UPPER_SNAKE_CASE`)
 - Vai trò: `CHU_TRO`, `KHACH_THUE`
-- Trạng thái phòng: `TRONG`, `DANG_THUE`, `DANG_SUA_CHUA`
-- Trạng thái hợp đồng: `HIEU_LUC`, `DA_KET_THUC`
-- Trạng thái thanh toán: `CON_NO`, `DA_THANH_TOAN`
-- Cách tính dịch vụ: `THEO_CHI_SO`, `CO_DINH_PHONG`, `THEO_DAU_NGUOI`
+- Trạng thái phòng: `TRONG`, `DANG_THUE`, `SAP_TRA`, `SAP_THUE`, `DANG_SUA_CHUA`
+- Trạng thái hợp đồng: `CHO_HIEU_LUC`, `HIEU_LUC`, `SAP_HET_HAN`, `DA_THANH_LY`
+- Trạng thái thanh toán: `CHUA_THANH_TOAN`, `DA_THANH_TOAN`
+- Loại tính phí dịch vụ: `THEO_CHI_SO`, `THEO_SO_LUONG`, `CO_DINH`
 
 ### 1.4. File View, Thư mục, Route (`kebab-case`)
-- **Route Web:** `/phong-tro`, `/khach-thue`, `/hop-dong`, `/chi-so-dien-nuoc`, `/hoa-don`, `/thong-ke`
-- **Route API:** `/api/phong-tro`, `/api/khach-thue`, `/api/hop-dong`, `/api/hoa-don`...
-- **View Blade:** `resources/views/quan-ly-phong/danh-sach.blade.php`, `resources/views/quan-ly-hop-dong/tao-moi.blade.php`...
+- **Route Web:** `/phong-tro`, `/khach-thue`, `/hop-dong`, `/khach-o-cung`, `/dich-vu`, `/su-dung-dich-vu`, `/phieu-thu`
+- **Route API:** `/api/phong-tro`, `/api/khach-thue`, `/api/hop-dong`, `/api/phieu-thu`...
+- **View Blade:** `resources/views/quan-ly-phong/danh-sach.blade.php`, `resources/views/quan-ly-hop-dong/chi-tiet.blade.php`...
 
 ---
 
@@ -69,20 +69,25 @@ Phong cách chủ đạo: **Tối giản (Minimalist), Sang trọng, Hiện đ�
 ---
 
 ## 3. QUY TẮC NGHIỆP VỤ & RÀNG BUỘC CSDL
-1. **Xóa mềm (Soft Delete):** Không xóa cứng `PhongTro`, `KhachThue`, `NguoiDung`. Khi xóa chỉ cập nhật `dangHoatDong = 0`.
-2. **Hợp đồng & Phòng:**
-   - Mỗi phòng chỉ có tối đa 1 hợp đồng đang hiệu lực (`HIEU_LUC`).
-   - Phòng `DANG_SUA_CHUA` hoặc `dangHoatDong = 0` không được phép tạo hợp đồng mới (được trigger chặn).
-   - Cột `phongDangThue` trong bảng `HopDong` là `GENERATED ALWAYS`, không thêm vào `$fillable`.
-3. **Chỉ số điện nước:**
-   - Cột `soDienTieuThu` và `soNuocTieuThu` là `GENERATED ALWAYS`, không thêm vào `$fillable`.
-   - Mỗi phòng duy nhất 1 bản ghi mỗi tháng (`thangGhiNhan` là ngày 01 của tháng).
-4. **Hóa đơn & Chi tiết hóa đơn:**
-   - Cột `thanhTien` trong `ChiTietHoaDon` là `GENERATED ALWAYS`, không thêm vào `$fillable`.
-   - `tongTien` trong `HoaDon` tự động tính từ trigger CSDL.
-5. **Phân quyền (RBAC):**
+1. **Xóa mềm (Soft Delete):** Không xóa cứng `PhongTro`, `KhachThue`, `NguoiDung` (`dangHoatDong = 0`) và `DichVu` (`dangApDung = 0`).
+2. **Khách thuê:**
+   - `hoTen`, `gioiTinh`, `ngaySinh` là `NOT NULL`; `soCCCD` (`UNIQUE`) và `soDienThoai` cho phép `NULL` khi thêm hồ sơ.
+   - Bắt buộc kiểm tra khách đại diện có đủ `soDienThoai` và `soCCCD` trước khi lập hợp đồng (cả tại FormRequest và trigger CSDL).
+3. **Hợp đồng & Phòng:**
+   - Mỗi phòng chỉ có tối đa 1 hợp đồng đang hiệu lực/sắp hết hạn (`phongDangThue` `GENERATED ALWAYS`) và tối đa 1 hợp đồng chờ hiệu lực kế tiếp (`phongChoThue` `GENERATED ALWAYS`). Không thêm 2 cột này vào `$fillable`.
+   - Phòng `DANG_SUA_CHUA` hoặc `dangHoatDong = 0` không được phép tạo hợp đồng mới.
+   - Hợp đồng chờ hiệu lực (`CHO_HIEU_LUC`) ký trên phòng `SAP_TRA` bắt buộc có `ngayBatDau > ngayKetThuc` của hợp đồng cũ.
+4. **Lịch sử cư trú (`LichSuCuTru`):**
+   - `ngayRoiDi IS NULL` biểu thị đang ở hiện tại; khi rời đi chỉ cập nhật `ngayRoiDi`, không xóa dòng.
+   - Cột `khachDangO` là `GENERATED ALWAYS`, không thêm vào `$fillable`, đảm bảo 1 khách chỉ đang cư trú ở tối đa 1 hợp đồng tại một thời điểm.
+   - `HopDong.soLuongNguoi` tự đồng bộ từ `LichSuCuTru` thông qua trigger và không vượt quá `PhongTro.soNguoiToiDa`.
+5. **Sử dụng dịch vụ (`SuDungDichVu`) & Phiếu thu (`PhieuThu`):**
+   - Cột `thanhTien` trong `SuDungDichVu` và `tongTienPhaiTra` trong `PhieuThu` là `GENERATED ALWAYS`, không thêm vào `$fillable`.
+   - Dịch vụ `THEO_CHI_SO` tự tính `soLuong = chiSoMoi - chiSoCu` qua trigger; lưu snapshot `donGiaApDung` tại kỳ chốt.
+   - `PhieuThu.tongTienDichVu` tự động đồng bộ từ `SuDungDichVu` khi phiếu thu đang `CHUA_THANH_TOAN`; dữ liệu `SuDungDichVu` bị khóa sửa/xóa khi `PhieuThu` đã `DA_THANH_TOAN`.
+6. **Phân quyền (RBAC):**
    - `CHU_TRO`: Quản lý toàn bộ hệ thống.
-   - `KHACH_THUE`: Chỉ xem dữ liệu phòng mình đang thuê.
+   - `KHACH_THUE`: Chỉ xem dữ liệu phòng mình đang cư trú/thuê.
 
 ---
 

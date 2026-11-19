@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Models\DichVu;
 use App\Models\HopDong;
 use App\Models\KhachThue;
+use App\Models\LichSuCuTru;
 use App\Models\LoaiPhong;
 use App\Models\NguoiDung;
-use App\Models\NguoiOCung;
+use App\Models\PhieuThu;
 use App\Models\PhongTro;
+use App\Models\SuDungDichVu;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -16,30 +19,28 @@ use Illuminate\Support\Facades\Hash;
 class DuLieuMauThucTeSeeder extends Seeder
 {
     /**
-     * Chạy Seeder xóa sạch dữ liệu cũ và tạo hơn 10 bản ghi phòng, khách, hợp đồng thực tế.
+     * Chạy Seeder dọn sạch dữ liệu cũ và tạo bộ dữ liệu mẫu thực tế theo schema mới.
      *
      * @return void
      */
     public function run()
     {
-        // Tắt tạm thời kiểm tra khóa ngoại để dọn dẹp sạch sẽ
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
 
-        DB::table('chitiethoadon')->truncate();
-        DB::table('hoadon')->truncate();
-        DB::table('chisodiennuoc')->truncate();
-        DB::table('nguoiocung')->truncate();
-        DB::table('hopdong')->truncate();
-        DB::table('khachthue')->truncate();
-        DB::table('phongtro')->truncate();
+        DB::table('PhieuThu')->truncate();
+        DB::table('SuDungDichVu')->truncate();
+        DB::table('DichVu')->truncate();
+        DB::table('LichSuCuTru')->truncate();
+        DB::table('HopDong')->truncate();
+        DB::table('KhachThue')->truncate();
+        DB::table('PhongTro')->truncate();
 
-        // Xóa tài khoản khách thuê, chỉ giữ lại chủ trọ
         NguoiDung::where('vaiTro', 'KHACH_THUE')->delete();
 
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
         // 1. TÀI KHOẢN CHỦ TRỌ VÀ TÀI KHOẢN TEST HỆ THỐNG
-        $chuTro = NguoiDung::updateOrCreate(
+        NguoiDung::updateOrCreate(
             ['email' => 'chutro@example.com'],
             [
                 'matKhau' => Hash::make('123456'),
@@ -57,143 +58,189 @@ class DuLieuMauThucTeSeeder extends Seeder
             ]
         );
 
-        // 2. TẠO 11 PHÒNG TRỌ THỰC TẾ TRẢI DÀI 3 TẦNG
+        // Đảm bảo có danh mục Loại phòng chuẩn
+        $loaiPhongMacDinh = [
+            ['maLoaiPhong' => 1, 'tenLoaiPhong' => 'Phòng đơn tiêu chuẩn', 'soNguoiToiDa' => 1, 'dienTich' => 15.00, 'donGiaGoiY' => 2000000, 'moTa' => 'Phòng khép kín dành cho 1 người ở, đầy đủ tiện nghi cơ bản'],
+            ['maLoaiPhong' => 2, 'tenLoaiPhong' => 'Phòng đôi có gác lửng', 'soNguoiToiDa' => 2, 'dienTich' => 22.00, 'donGiaGoiY' => 2500000, 'moTa' => 'Phòng có gác lửng đúc kiên cố, ban công thoáng mát'],
+            ['maLoaiPhong' => 3, 'tenLoaiPhong' => 'Phòng gia đình / nhóm', 'soNguoiToiDa' => 4, 'dienTich' => 32.00, 'donGiaGoiY' => 3500000, 'moTa' => 'Phòng diện tích lớn, sức chứa tối đa 4 người ở thoải mái'],
+            ['maLoaiPhong' => 4, 'tenLoaiPhong' => 'Căn hộ Studio mini', 'soNguoiToiDa' => 3, 'dienTich' => 28.00, 'donGiaGoiY' => 4000000, 'moTa' => 'Căn hộ dịch vụ mini full nội thất: máy lạnh, tủ lạnh, giường nệm'],
+        ];
+        foreach ($loaiPhongMacDinh as $lp) {
+            LoaiPhong::updateOrCreate(
+                ['maLoaiPhong' => $lp['maLoaiPhong']],
+                array_merge($lp, ['dangHoatDong' => 1])
+            );
+        }
+
+        // 2. DANH MỤC 5 DỊCH VỤ ĐẦY ĐỦ 3 LOẠI TÍNH PHÍ
+        $dichVuDien = DichVu::create([
+            'tenDichVu' => 'Điện',
+            'donGia' => 3500,
+            'donViTinh' => 'kWh',
+            'loaiTinhPhi' => DichVu::LOAI_THEO_CHI_SO,
+            'dangApDung' => 1,
+        ]);
+        $dichVuNuoc = DichVu::create([
+            'tenDichVu' => 'Nước',
+            'donGia' => 15000,
+            'donViTinh' => 'm3',
+            'loaiTinhPhi' => DichVu::LOAI_THEO_CHI_SO,
+            'dangApDung' => 1,
+        ]);
+        $dichVuWifi = DichVu::create([
+            'tenDichVu' => 'Wi-Fi',
+            'donGia' => 100000,
+            'donViTinh' => 'phòng/tháng',
+            'loaiTinhPhi' => DichVu::LOAI_CO_DINH,
+            'dangApDung' => 1,
+        ]);
+        $dichVuRac = DichVu::create([
+            'tenDichVu' => 'Rác',
+            'donGia' => 30000,
+            'donViTinh' => 'phòng/tháng',
+            'loaiTinhPhi' => DichVu::LOAI_CO_DINH,
+            'dangApDung' => 1,
+        ]);
+        $dichVuGiuXe = DichVu::create([
+            'tenDichVu' => 'Giữ xe máy',
+            'donGia' => 100000,
+            'donViTinh' => 'chiếc/tháng',
+            'loaiTinhPhi' => DichVu::LOAI_THEO_SO_LUONG,
+            'dangApDung' => 1,
+        ]);
+
+        // 3. TẠO 11 PHÒNG TRỌ THỰC TẾ (khởi tạo TRONG để trigger hợp đồng tự chuyển sang DANG_THUE / SAP_TRA)
         $danhSachPhongData = [
-            // --- TẦNG 1 ---
             [
                 'soPhong' => 'P101',
-                'maLoaiPhong' => 4, // Studio
+                'maLoaiPhong' => 4,
                 'tang' => 'Tầng 1',
                 'dienTich' => 28.00,
                 'soNguoiToiDa' => 3,
                 'donGiaMacDinh' => 4200000,
                 'tienCocMacDinh' => 4200000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'tu_lanh', 'may_giat', 'ke_bep', 'giuong_nem', 'ban_ghe'],
-                'trangThaiPhong' => 'DANG_THUE',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Căn góc tầng trệt thoáng mát, view sân vườn nhỏ phía trước.',
             ],
             [
                 'soPhong' => 'P102',
-                'maLoaiPhong' => 2, // Gác lửng
+                'maLoaiPhong' => 2,
                 'tang' => 'Tầng 1',
                 'dienTich' => 22.00,
                 'soNguoiToiDa' => 2,
                 'donGiaMacDinh' => 3200000,
                 'tienCocMacDinh' => 3200000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'gac_lung', 'ke_bep', 'giuong_nem'],
-                'trangThaiPhong' => 'DANG_THUE',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Gác lửng đúc bê tông cao 2.1m đứng thẳng người, cầu thang ốp gỗ.',
             ],
             [
                 'soPhong' => 'P103',
-                'maLoaiPhong' => 1, // Đơn tiêu chuẩn
+                'maLoaiPhong' => 1,
                 'tang' => 'Tầng 1',
                 'dienTich' => 16.00,
                 'soNguoiToiDa' => 1,
                 'donGiaMacDinh' => 2200000,
                 'tienCocMacDinh' => 2200000,
                 'tienNghi' => ['nong_lanh', 'giuong_nem', 'tu_quan_ao'],
-                'trangThaiPhong' => 'TRONG',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Phòng nhỏ gọn cạnh nhà để xe, đi lại nhanh chóng tiện lợi.',
             ],
             [
                 'soPhong' => 'P104',
-                'maLoaiPhong' => 3, // Gia đình / Nhóm
+                'maLoaiPhong' => 3,
                 'tang' => 'Tầng 1',
                 'dienTich' => 36.00,
                 'soNguoiToiDa' => 4,
                 'donGiaMacDinh' => 5200000,
                 'tienCocMacDinh' => 5200000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'tu_lanh', 'ke_bep', 'ban_ghe', 'giuong_nem', 'tu_quan_ao'],
-                'trangThaiPhong' => 'DANG_THUE',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Căn hộ 2 gian rộng rãi, thích hợp gia đình nhỏ có con.',
             ],
-
-            // --- TẦNG 2 ---
             [
                 'soPhong' => 'P201',
-                'maLoaiPhong' => 4, // Studio
+                'maLoaiPhong' => 4,
                 'tang' => 'Tầng 2',
                 'dienTich' => 26.00,
                 'soNguoiToiDa' => 2,
                 'donGiaMacDinh' => 3900000,
                 'tienCocMacDinh' => 3900000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'tu_lanh', 'ke_bep', 'giuong_nem', 'ban_cong'],
-                'trangThaiPhong' => 'DANG_THUE',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Ban công hướng Đông đón gió và ánh nắng sớm, phơi đồ riêng.',
             ],
             [
                 'soPhong' => 'P202',
-                'maLoaiPhong' => 2, // Gác lửng
+                'maLoaiPhong' => 2,
                 'tang' => 'Tầng 2',
                 'dienTich' => 24.00,
                 'soNguoiToiDa' => 2,
                 'donGiaMacDinh' => 3300000,
                 'tienCocMacDinh' => 3300000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'gac_lung', 'ke_bep'],
-                'trangThaiPhong' => 'TRONG',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Vừa sơn mới màu trắng kem, vệ sinh công nghiệp sẵn đón khách.',
             ],
             [
                 'soPhong' => 'P203',
-                'maLoaiPhong' => 1, // Đơn tiêu chuẩn
+                'maLoaiPhong' => 1,
                 'tang' => 'Tầng 2',
                 'dienTich' => 18.00,
                 'soNguoiToiDa' => 2,
                 'donGiaMacDinh' => 2500000,
                 'tienCocMacDinh' => 2500000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'giuong_nem'],
-                'trangThaiPhong' => 'DANG_THUE',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Phòng yên tĩnh, cửa sổ cách âm tốt, hợp người làm việc online.',
             ],
             [
                 'soPhong' => 'P204',
-                'maLoaiPhong' => 1, // Đơn tiêu chuẩn
+                'maLoaiPhong' => 1,
                 'tang' => 'Tầng 2',
                 'dienTich' => 17.00,
                 'soNguoiToiDa' => 2,
                 'donGiaMacDinh' => 2300000,
                 'tienCocMacDinh' => 2300000,
                 'tienNghi' => ['nong_lanh', 'ke_bep'],
-                'trangThaiPhong' => 'DANG_SUA_CHUA',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_DANG_SUA_CHUA,
                 'ghiChu' => 'Đang thay gạch men nhà tắm và vòi nước, dự kiến xong ngày 15.',
             ],
-
-            // --- TẦNG 3 ---
             [
                 'soPhong' => 'P301',
-                'maLoaiPhong' => 4, // Studio
+                'maLoaiPhong' => 4,
                 'tang' => 'Tầng 3',
                 'dienTich' => 30.00,
                 'soNguoiToiDa' => 2,
                 'donGiaMacDinh' => 4500000,
                 'tienCocMacDinh' => 4500000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'may_giat', 'tu_lanh', 'ke_bep', 'giuong_nem', 'ban_ghe'],
-                'trangThaiPhong' => 'DANG_THUE',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Căn áp mái view sân thượng lộng gió, trang bị máy giặt riêng.',
             ],
             [
                 'soPhong' => 'P302',
-                'maLoaiPhong' => 2, // Gác lửng
+                'maLoaiPhong' => 2,
                 'tang' => 'Tầng 3',
                 'dienTich' => 25.00,
                 'soNguoiToiDa' => 3,
                 'donGiaMacDinh' => 3100000,
                 'tienCocMacDinh' => 3100000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'gac_lung', 'ke_bep', 'giuong_nem'],
-                'trangThaiPhong' => 'TRONG',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Cửa thông ra sân phơi chung rộng rãi trên tầng thượng.',
             ],
             [
                 'soPhong' => 'P303',
-                'maLoaiPhong' => 1, // Đơn tiêu chuẩn
+                'maLoaiPhong' => 1,
                 'tang' => 'Tầng 3',
                 'dienTich' => 16.00,
                 'soNguoiToiDa' => 1,
                 'donGiaMacDinh' => 2300000,
                 'tienCocMacDinh' => 2300000,
                 'tienNghi' => ['dieu_hoa', 'nong_lanh', 'giuong_nem'],
-                'trangThaiPhong' => 'TRONG',
+                'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
                 'ghiChu' => 'Phòng nhỏ gọn, giá rẻ phù hợp với sinh viên độc thân.',
             ],
         ];
@@ -204,9 +251,8 @@ class DuLieuMauThucTeSeeder extends Seeder
             $phongMap[$pData['soPhong']] = $phong;
         }
 
-        // 3. TẠO 12 KHÁCH THUÊ THỰC TẾ
+        // 4. TẠO 14 KHÁCH THUÊ THỰC TẾ (bao gồm cả khách thiếu CCCD/SĐT để test nghiệp vụ)
         $danhSachKhachData = [
-            // Khách thuê 1: Đại diện P101
             [
                 'email' => 'nguyenvana@example.com',
                 'hoTen' => 'Nguyễn Văn A',
@@ -224,7 +270,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 2: Người ở cùng P101
             [
                 'email' => null,
                 'hoTen' => 'Lê Quốc Bảo',
@@ -242,7 +287,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Anh trai',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 3: Đại diện P102
             [
                 'email' => 'tranthimai@gmail.com',
                 'hoTen' => 'Trần Thị Mai',
@@ -260,7 +304,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 4: Đại diện P104 (Gia đình)
             [
                 'email' => 'lehoangnam@gmail.com',
                 'hoTen' => 'Lê Hoàng Nam',
@@ -278,7 +321,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 5: Vợ anh Nam, ở cùng P104
             [
                 'email' => null,
                 'hoTen' => 'Phạm Thúy Nga',
@@ -296,7 +338,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Chồng',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 6: Đại diện P201
             [
                 'email' => 'vuthihuong@gmail.com',
                 'hoTen' => 'Vũ Thị Hương',
@@ -314,7 +355,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 7: Em họ ở cùng P201
             [
                 'email' => null,
                 'hoTen' => 'Hoàng Diệu Linh',
@@ -332,7 +372,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 8: Đại diện P203
             [
                 'email' => 'dominhtuan@gmail.com',
                 'hoTen' => 'Đỗ Minh Tuấn',
@@ -350,7 +389,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Anh ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 9: Đại diện P301
             [
                 'email' => 'buianhkhoa@gmail.com',
                 'hoTen' => 'Bùi Anh Khoa',
@@ -368,7 +406,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách thuê 10: Khách tự do chưa thuê phòng
             [
                 'email' => 'nguyenvanquang@gmail.com',
                 'hoTen' => 'Nguyễn Văn Quang',
@@ -386,7 +423,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố',
                 'daDangKyTamTru' => 0,
             ],
-            // Khách thuê 11: Khách tự do
             [
                 'email' => null,
                 'hoTen' => 'Đặng Thu Hằng',
@@ -404,7 +440,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Bố ruột',
                 'daDangKyTamTru' => 0,
             ],
-            // Khách thuê 12: Khách cũ đã từng thuê
             [
                 'email' => null,
                 'hoTen' => 'Phan Văn Hậu',
@@ -421,6 +456,42 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'sdtKhanCap' => '0981888999',
                 'quanHeKhanCap' => 'Anh trai',
                 'daDangKyTamTru' => 1,
+            ],
+            // Khách chưa có cả CCCD và SĐT (hợp lệ theo schema mới khi thêm nhanh/ở cùng)
+            [
+                'email' => null,
+                'hoTen' => 'Trần Minh Tâm',
+                'ngaySinh' => '2004-04-12',
+                'gioiTinh' => 'NAM',
+                'soCCCD' => null,
+                'ngayCapCCCD' => null,
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => null,
+                'diaChi' => null,
+                'ngheNghiep' => 'Sinh viên năm 2',
+                'bienSoXe' => null,
+                'nguoiLienHeKhanCap' => null,
+                'sdtKhanCap' => null,
+                'quanHeKhanCap' => null,
+                'daDangKyTamTru' => 0,
+            ],
+            // Khách có SĐT nhưng thiếu CCCD (test cảnh báo bổ sung khi ký hợp đồng)
+            [
+                'email' => null,
+                'hoTen' => 'Phạm Thị Hoa',
+                'ngaySinh' => '2002-09-18',
+                'gioiTinh' => 'NU',
+                'soCCCD' => null,
+                'ngayCapCCCD' => null,
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0909123000',
+                'diaChi' => 'TP. Biên Hòa, Đồng Nai',
+                'ngheNghiep' => 'Nhân viên bán hàng',
+                'bienSoXe' => null,
+                'nguoiLienHeKhanCap' => null,
+                'sdtKhanCap' => null,
+                'quanHeKhanCap' => null,
+                'daDangKyTamTru' => 0,
             ],
         ];
 
@@ -445,113 +516,130 @@ class DuLieuMauThucTeSeeder extends Seeder
             $khachMap[$khach->hoTen] = $khach;
         }
 
-        // 4. TẠO CÁC HỢP ĐỒNG ĐANG THUÊ HIỆU LỰC & ĐÃ THANH LÝ
+        // 5. TẠO CÁC HỢP ĐỒNG + LỊCH SỬ CƯ TRÚ
+        $ngayCuoiThangNay = Carbon::now()->endOfMonth()->format('Y-m-d');
         $danhSachHopDongData = [
-            // HĐ 1: Phòng P101
+            // HĐ 1: P101 - HIEU_LUC (có lịch sử 1 người đã rời đi trước đó)
             [
                 'soPhong' => 'P101',
                 'tenKhach' => 'Nguyễn Văn A',
-                'soLuongNguoi' => 2, // An + Bảo
                 'ngayBatDau' => '2026-01-01',
                 'ngayKetThuc' => '2026-12-31',
                 'giaThueChot' => 4200000,
                 'tienDatCoc' => 4200000,
                 'tienHoanCoc' => null,
-                'trangThaiHD' => 'HIEU_LUC',
+                'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
                 'ghiChu' => 'Hợp đồng thuê 1 năm, đóng tiền ngày mùng 5 hàng tháng.',
-                'nguoiOCung' => [
-                    ['tenKhach' => 'Lê Quốc Bảo', 'ngayVaoO' => '2026-01-01', 'ghiChu' => 'Bạn cùng phòng / Đồng nghiệp'],
+                'soXe' => 2,
+                'cuTru' => [
+                    ['tenKhach' => 'Nguyễn Văn A', 'ngayVaoO' => '2026-01-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => 'Người đứng tên hợp đồng'],
+                    ['tenKhach' => 'Đặng Thu Hằng', 'ngayVaoO' => '2026-01-15', 'ngayRoiDi' => '2026-06-30', 'quanHe' => 'Bạn cùng phòng', 'ghiChu' => 'Đã chuyển công tác đi nơi khác'],
+                    ['tenKhach' => 'Lê Quốc Bảo', 'ngayVaoO' => '2026-07-01', 'ngayRoiDi' => null, 'quanHe' => 'Bạn cùng phòng / Đồng nghiệp', 'ghiChu' => 'Vào ở thay chỗ Đặng Thu Hằng'],
                 ],
             ],
-            // HĐ 2: Phòng P102
+            // HĐ 2: P102 - HIEU_LUC
             [
                 'soPhong' => 'P102',
                 'tenKhach' => 'Trần Thị Mai',
-                'soLuongNguoi' => 1,
                 'ngayBatDau' => '2026-02-15',
                 'ngayKetThuc' => '2027-02-14',
                 'giaThueChot' => 3200000,
                 'tienDatCoc' => 3200000,
                 'tienHoanCoc' => null,
-                'trangThaiHD' => 'HIEU_LUC',
+                'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
                 'ghiChu' => 'Khách nữ ở 1 mình, giữ gìn phòng rất sạch sẽ.',
-                'nguoiOCung' => [],
+                'soXe' => 1,
+                'cuTru' => [
+                    ['tenKhach' => 'Trần Thị Mai', 'ngayVaoO' => '2026-02-15', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
+                ],
             ],
-            // HĐ 3: Phòng P104 (Gia đình)
+            // HĐ 3: P104 - HIEU_LUC (Gia đình)
             [
                 'soPhong' => 'P104',
                 'tenKhach' => 'Lê Hoàng Nam',
-                'soLuongNguoi' => 2, // Nam + Nga
                 'ngayBatDau' => '2025-10-01',
-                'ngayKetThuc' => '2026-10-01',
+                'ngayKetThuc' => '2027-10-01',
                 'giaThueChot' => 5200000,
                 'tienDatCoc' => 5200000,
                 'tienHoanCoc' => null,
-                'trangThaiHD' => 'HIEU_LUC',
+                'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
                 'ghiChu' => 'Hộ gia đình thuê dài hạn.',
-                'nguoiOCung' => [
-                    ['tenKhach' => 'Phạm Thúy Nga', 'ngayVaoO' => '2025-10-01', 'ghiChu' => 'Vợ của người đại diện'],
+                'soXe' => 2,
+                'cuTru' => [
+                    ['tenKhach' => 'Lê Hoàng Nam', 'ngayVaoO' => '2025-10-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
+                    ['tenKhach' => 'Phạm Thúy Nga', 'ngayVaoO' => '2025-10-01', 'ngayRoiDi' => null, 'quanHe' => 'Vợ của người đại diện', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 4: Phòng P201
+            // HĐ 4: P201 - HIEU_LUC
             [
                 'soPhong' => 'P201',
                 'tenKhach' => 'Vũ Thị Hương',
-                'soLuongNguoi' => 2, // Hương + Linh
                 'ngayBatDau' => '2026-03-01',
                 'ngayKetThuc' => '2027-02-28',
                 'giaThueChot' => 3900000,
                 'tienDatCoc' => 3900000,
                 'tienHoanCoc' => null,
-                'trangThaiHD' => 'HIEU_LUC',
+                'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
                 'ghiChu' => 'Khách thuê 2 chị em, có xe máy gửi dưới hầm.',
-                'nguoiOCung' => [
-                    ['tenKhach' => 'Hoàng Diệu Linh', 'ngayVaoO' => '2026-03-01', 'ghiChu' => 'Em họ ở cùng học đại học'],
+                'soXe' => 2,
+                'cuTru' => [
+                    ['tenKhach' => 'Vũ Thị Hương', 'ngayVaoO' => '2026-03-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
+                    ['tenKhach' => 'Hoàng Diệu Linh', 'ngayVaoO' => '2026-03-01', 'ngayRoiDi' => null, 'quanHe' => 'Em họ ở cùng học đại học', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 5: Phòng P203
+            // HĐ 5: P203 - SAP_HET_HAN -> trigger tự chuyển P203 sang SAP_TRA
             [
                 'soPhong' => 'P203',
                 'tenKhach' => 'Đỗ Minh Tuấn',
-                'soLuongNguoi' => 1,
                 'ngayBatDau' => '2026-04-01',
-                'ngayKetThuc' => '2027-03-31',
+                'ngayKetThuc' => $ngayCuoiThangNay,
                 'giaThueChot' => 2500000,
                 'tienDatCoc' => 2500000,
                 'tienHoanCoc' => null,
-                'trangThaiHD' => 'HIEU_LUC',
-                'ghiChu' => 'Hợp đồng 1 năm, đóng tiền đúng hạn.',
-                'nguoiOCung' => [],
+                'trangThaiHD' => HopDong::TRANG_THAI_SAP_HET_HAN,
+                'ghiChu' => 'Khách đã báo trả phòng vào cuối tháng này.',
+                'soXe' => 1,
+                'cuTru' => [
+                    ['tenKhach' => 'Đỗ Minh Tuấn', 'ngayVaoO' => '2026-04-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
+                ],
             ],
-            // HĐ 6: Phòng P301
+            // HĐ 6: P301 - HIEU_LUC
             [
                 'soPhong' => 'P301',
                 'tenKhach' => 'Bùi Anh Khoa',
-                'soLuongNguoi' => 1,
                 'ngayBatDau' => '2026-05-01',
                 'ngayKetThuc' => '2027-04-30',
                 'giaThueChot' => 4500000,
                 'tienDatCoc' => 4500000,
                 'tienHoanCoc' => null,
-                'trangThaiHD' => 'HIEU_LUC',
+                'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
                 'ghiChu' => 'Bác sĩ trực viện thường xuyên, phòng dùng nghỉ ngơi.',
-                'nguoiOCung' => [],
+                'soXe' => 1,
+                'cuTru' => [
+                    ['tenKhach' => 'Bùi Anh Khoa', 'ngayVaoO' => '2026-05-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
+                ],
             ],
-            // HĐ 7: Hợp đồng cũ đã thanh lý kết thúc (Phòng P202)
+            // HĐ 7: P202 - Hợp đồng cũ DA_THANH_LY
             [
                 'soPhong' => 'P202',
                 'tenKhach' => 'Phan Văn Hậu',
-                'soLuongNguoi' => 1,
                 'ngayBatDau' => '2025-01-01',
                 'ngayKetThuc' => '2025-12-31',
                 'giaThueChot' => 3300000,
                 'tienDatCoc' => 3300000,
                 'tienHoanCoc' => 3300000,
-                'trangThaiHD' => 'DA_KET_THUC',
+                'trangThaiHD' => HopDong::TRANG_THAI_DA_THANH_LY,
                 'ghiChu' => 'Đã hết hạn hợp đồng, bàn giao phòng nguyên vẹn và hoàn cọc đầy đủ.',
-                'nguoiOCung' => [],
+                'soXe' => 0,
+                'cuTru' => [
+                    ['tenKhach' => 'Phan Văn Hậu', 'ngayVaoO' => '2025-01-01', 'ngayRoiDi' => '2025-12-31', 'quanHe' => 'Người đại diện', 'ghiChu' => 'Đã trả phòng đúng hạn'],
+                    ['tenKhach' => 'Trần Minh Tâm', 'ngayVaoO' => '2025-02-01', 'ngayRoiDi' => '2025-10-15', 'quanHe' => 'Em họ', 'ghiChu' => 'Chuyển ký túc xá'],
+                ],
             ],
         ];
+
+        $kyTruoc = Carbon::now()->subMonthNoOverflow();
+        $kyHienTai = Carbon::now();
 
         foreach ($danhSachHopDongData as $hdData) {
             $phong = $phongMap[$hdData['soPhong']] ?? null;
@@ -564,7 +652,7 @@ class DuLieuMauThucTeSeeder extends Seeder
             $hopDong = HopDong::create([
                 'maPhong' => $phong->maPhong,
                 'maKhach' => $khach->maKhach,
-                'soLuongNguoi' => $hdData['soLuongNguoi'],
+                'soLuongNguoi' => 0,
                 'ngayBatDau' => $hdData['ngayBatDau'],
                 'ngayKetThuc' => $hdData['ngayKetThuc'],
                 'giaThueChot' => $hdData['giaThueChot'],
@@ -574,102 +662,170 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'ghiChu' => $hdData['ghiChu'],
             ]);
 
-            // Thêm người ở cùng nếu có
-            foreach ($hdData['nguoiOCung'] as $noc) {
-                $khachOCung = $khachMap[$noc['tenKhach']] ?? null;
-                if ($khachOCung) {
-                    NguoiOCung::create([
+            // Ghi nhận toàn bộ lịch sử cư trú
+            foreach ($hdData['cuTru'] as $ct) {
+                $khachCuTru = $khachMap[$ct['tenKhach']] ?? null;
+                if ($khachCuTru) {
+                    LichSuCuTru::create([
                         'maHopDong' => $hopDong->maHopDong,
-                        'maKhach' => $khachOCung->maKhach,
-                        'ngayVaoO' => $noc['ngayVaoO'],
-                        'ghiChu' => $noc['ghiChu'],
-                        'dangHoatDong' => 1,
+                        'maKhach' => $khachCuTru->maKhach,
+                        'ngayVaoO' => $ct['ngayVaoO'],
+                        'ngayRoiDi' => $ct['ngayRoiDi'],
+                        'quanHeVoiNguoiKy' => $ct['quanHe'],
+                        'ghiChu' => $ct['ghiChu'],
                     ]);
                 }
             }
 
-            // Tạo chỉ số điện nước & hóa đơn mẫu cho các hợp đồng đang hiệu lực
-            if ($hdData['trangThaiHD'] === 'HIEU_LUC') {
-                $thangDauThang = Carbon::now()->startOfMonth()->format('Y-m-d');
-                $ngayGhi = Carbon::now()->startOfMonth()->addDays(4)->format('Y-m-d');
+            // Tạo dữ liệu SuDungDichVu & PhieuThu cho 2 kỳ gần nhất đối với HĐ còn hiệu lực/sắp hết hạn
+            if (in_array($hdData['trangThaiHD'], [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN], true)) {
+                $dienCuKy1 = rand(100, 250);
+                $dienMoiKy1 = $dienCuKy1 + rand(60, 140);
+                $nuocCuKy1 = rand(20, 40);
+                $nuocMoiKy1 = $nuocCuKy1 + rand(5, 12);
+                $soXe = $hdData['soXe'];
 
-                $dienCu = rand(100, 300);
-                $dienMoi = $dienCu + rand(80, 180);
-                $nuocCu = rand(20, 50);
-                $nuocMoi = $nuocCu + rand(6, 15);
+                $tongDvKy1 = $this->taoSuDungDichVuKy(
+                    $hopDong->maHopDong,
+                    (int) $kyTruoc->month,
+                    (int) $kyTruoc->year,
+                    $dichVuDien,
+                    $dichVuNuoc,
+                    $dichVuWifi,
+                    $dichVuRac,
+                    $dichVuGiuXe,
+                    $dienCuKy1,
+                    $dienMoiKy1,
+                    $nuocCuKy1,
+                    $nuocMoiKy1,
+                    $soXe
+                );
 
-                $maChiSo = DB::table('chisodiennuoc')->insertGetId([
-                    'maPhong' => $phong->maPhong,
-                    'thangGhiNhan' => $thangDauThang,
-                    'chiSoDienCu' => $dienCu,
-                    'chiSoDienMoi' => $dienMoi,
-                    'chiSoNuocCu' => $nuocCu,
-                    'chiSoNuocMoi' => $nuocMoi,
-                    'ngayGhi' => $ngayGhi,
-                ]);
-
-                // Tính tiền điện nước dịch vụ
-                $tienPhong = $hdData['giaThueChot'];
-                $tienDien = ($dienMoi - $dienCu) * 3500;
-                $tienNuoc = ($nuocMoi - $nuocCu) * 25000;
-                $tienWifi = 100000;
-                $tienRac = 50000;
-                $tongTien = $tienPhong + $tienDien + $tienNuoc + $tienWifi + $tienRac;
-
-                // Các phòng P101, P102, P104, P201 đã thanh toán; P203, P301 còn nợ
-                $daThanhToan = in_array($hdData['soPhong'], ['P101', 'P102', 'P104', 'P201']);
-
-                $maHoaDon = DB::table('hoadon')->insertGetId([
+                PhieuThu::create([
                     'maHopDong' => $hopDong->maHopDong,
-                    'maChiSo' => $maChiSo,
-                    'thangNam' => $thangDauThang,
-                    'ngayLap' => $ngayGhi,
-                    'hanThanhToan' => Carbon::now()->startOfMonth()->addDays(10)->format('Y-m-d'),
-                    'tongTien' => $tongTien,
-                    'trangThaiThanhToan' => $daThanhToan ? 'DA_THANH_TOAN' : 'CON_NO',
-                    'ngayThanhToan' => $daThanhToan ? Carbon::now()->startOfMonth()->addDays(6)->format('Y-m-d') : null,
-                    'ghiChu' => 'Tiền phòng và dịch vụ tháng ' . Carbon::now()->format('m/Y'),
+                    'thang' => (int) $kyTruoc->month,
+                    'nam' => (int) $kyTruoc->year,
+                    'ngayLap' => $kyTruoc->copy()->endOfMonth()->format('Y-m-d'),
+                    'hanThanhToan' => $kyHienTai->copy()->startOfMonth()->addDays(4)->format('Y-m-d'),
+                    'tienPhong' => $hdData['giaThueChot'],
+                    'tongTienDichVu' => $tongDvKy1,
+                    'trangThai' => PhieuThu::TRANG_THAI_DA_THANH_TOAN,
+                    'ngayThanhToan' => $kyHienTai->copy()->startOfMonth()->addDays(2)->format('Y-m-d'),
+                    'phuongThucThanhToan' => 'CHUYEN_KHOAN',
+                    'ghiChu' => 'Đã thanh toán đầy đủ kỳ ' . $kyTruoc->format('m/Y'),
                 ]);
 
-                // Chi tiết hóa đơn
-                DB::table('chitiethoadon')->insert([
-                    [
-                        'maHoaDon' => $maHoaDon,
-                        'maDichVu' => null,
-                        'noiDung' => 'Tiền thuê phòng ' . $phong->soPhong,
-                        'soLuong' => 1,
-                        'donGia' => $tienPhong,
-                    ],
-                    [
-                        'maHoaDon' => $maHoaDon,
-                        'maDichVu' => 1, // Điện
-                        'noiDung' => 'Tiền điện (' . ($dienMoi - $dienCu) . ' kWh x 3.500đ)',
-                        'soLuong' => $dienMoi - $dienCu,
-                        'donGia' => 3500,
-                    ],
-                    [
-                        'maHoaDon' => $maHoaDon,
-                        'maDichVu' => 2, // Nước
-                        'noiDung' => 'Tiền nước (' . ($nuocMoi - $nuocCu) . ' m3 x 25.000đ)',
-                        'soLuong' => $nuocMoi - $nuocCu,
-                        'donGia' => 25000,
-                    ],
-                    [
-                        'maHoaDon' => $maHoaDon,
-                        'maDichVu' => 4, // Wifi
-                        'noiDung' => 'Cước Internet Wifi tốc độ cao',
-                        'soLuong' => 1,
-                        'donGia' => 100000,
-                    ],
-                    [
-                        'maHoaDon' => $maHoaDon,
-                        'maDichVu' => 3, // Rác
-                        'noiDung' => 'Phí vệ sinh rác sinh hoạt',
-                        'soLuong' => 1,
-                        'donGia' => 50000,
-                    ],
+                // Kỳ hiện tại: chỉ số cũ nối tiếp chỉ số mới của kỳ trước
+                $dienMoiKy2 = $dienMoiKy1 + rand(70, 160);
+                $nuocMoiKy2 = $nuocMoiKy1 + rand(6, 14);
+
+                $tongDvKy2 = $this->taoSuDungDichVuKy(
+                    $hopDong->maHopDong,
+                    (int) $kyHienTai->month,
+                    (int) $kyHienTai->year,
+                    $dichVuDien,
+                    $dichVuNuoc,
+                    $dichVuWifi,
+                    $dichVuRac,
+                    $dichVuGiuXe,
+                    $dienMoiKy1,
+                    $dienMoiKy2,
+                    $nuocMoiKy1,
+                    $nuocMoiKy2,
+                    $soXe
+                );
+
+                $daThanhToan = in_array($hdData['soPhong'], ['P101', 'P102', 'P104', 'P201'], true);
+                PhieuThu::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'thang' => (int) $kyHienTai->month,
+                    'nam' => (int) $kyHienTai->year,
+                    'ngayLap' => $kyHienTai->copy()->startOfMonth()->addDays(4)->format('Y-m-d'),
+                    'hanThanhToan' => $kyHienTai->copy()->startOfMonth()->addDays(10)->format('Y-m-d'),
+                    'tienPhong' => $hdData['giaThueChot'],
+                    'tongTienDichVu' => $tongDvKy2,
+                    'trangThai' => $daThanhToan ? PhieuThu::TRANG_THAI_DA_THANH_TOAN : PhieuThu::TRANG_THAI_CHUA_THANH_TOAN,
+                    'ngayThanhToan' => $daThanhToan ? $kyHienTai->copy()->startOfMonth()->addDays(6)->format('Y-m-d') : null,
+                    'phuongThucThanhToan' => $daThanhToan ? 'CHUYEN_KHOAN' : null,
+                    'ghiChu' => 'Tiền phòng và dịch vụ tháng ' . $kyHienTai->format('m/Y'),
                 ]);
             }
         }
+    }
+
+    /**
+     * Ghi nhận 5 dịch vụ cho 1 hợp đồng trong 1 kỳ và trả về tổng tiền dịch vụ.
+     */
+    private function taoSuDungDichVuKy(
+        int $maHopDong,
+        int $thang,
+        int $nam,
+        DichVu $dien,
+        DichVu $nuoc,
+        DichVu $wifi,
+        DichVu $rac,
+        DichVu $giuXe,
+        int $dienCu,
+        int $dienMoi,
+        int $nuocCu,
+        int $nuocMoi,
+        int $soXe
+    ) {
+        SuDungDichVu::create([
+            'maHopDong' => $maHopDong,
+            'maDichVu' => $dien->maDichVu,
+            'thang' => $thang,
+            'nam' => $nam,
+            'chiSoCu' => $dienCu,
+            'chiSoMoi' => $dienMoi,
+            'soLuong' => $dienMoi - $dienCu,
+            'donGiaApDung' => $dien->donGia,
+        ]);
+
+        SuDungDichVu::create([
+            'maHopDong' => $maHopDong,
+            'maDichVu' => $nuoc->maDichVu,
+            'thang' => $thang,
+            'nam' => $nam,
+            'chiSoCu' => $nuocCu,
+            'chiSoMoi' => $nuocMoi,
+            'soLuong' => $nuocMoi - $nuocCu,
+            'donGiaApDung' => $nuoc->donGia,
+        ]);
+
+        SuDungDichVu::create([
+            'maHopDong' => $maHopDong,
+            'maDichVu' => $wifi->maDichVu,
+            'thang' => $thang,
+            'nam' => $nam,
+            'soLuong' => 1,
+            'donGiaApDung' => $wifi->donGia,
+        ]);
+
+        SuDungDichVu::create([
+            'maHopDong' => $maHopDong,
+            'maDichVu' => $rac->maDichVu,
+            'thang' => $thang,
+            'nam' => $nam,
+            'soLuong' => 1,
+            'donGiaApDung' => $rac->donGia,
+        ]);
+
+        if ($soXe > 0) {
+            SuDungDichVu::create([
+                'maHopDong' => $maHopDong,
+                'maDichVu' => $giuXe->maDichVu,
+                'thang' => $thang,
+                'nam' => $nam,
+                'soLuong' => $soXe,
+                'donGiaApDung' => $giuXe->donGia,
+            ]);
+        }
+
+        return (($dienMoi - $dienCu) * (int) $dien->donGia)
+            + (($nuocMoi - $nuocCu) * (int) $nuoc->donGia)
+            + (int) $wifi->donGia
+            + (int) $rac->donGia
+            + ($soXe * (int) $giuXe->donGia);
     }
 }
