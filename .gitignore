@@ -12,4 +12,9 @@ npm-debug.log
 yarn-error.log
 composer.phar
 *.bat
+/.agent
+/.agents
+/.hallmark
+/GEMINI.md
+
 
