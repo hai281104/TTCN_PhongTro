@@ -9,6 +9,10 @@ class DichVu extends Model
 {
     use HasFactory;
 
+    public const LOAI_THEO_CHI_SO = 'THEO_CHI_SO';
+    public const LOAI_THEO_SO_LUONG = 'THEO_SO_LUONG';
+    public const LOAI_CO_DINH = 'CO_DINH';
+
     /**
      * Bảng cơ sở dữ liệu tương ứng.
      *
@@ -37,10 +41,9 @@ class DichVu extends Model
      */
     protected $fillable = [
         'tenDichVu',
-        'loaiDichVu',
         'donGia',
         'donViTinh',
-        'cachTinh',
+        'loaiTinhPhi',
         'dangApDung',
     ];
 
@@ -55,12 +58,31 @@ class DichVu extends Model
     ];
 
     /**
-     * Danh sách các dòng chi tiết hóa đơn sử dụng dịch vụ này.
+     * Danh sách loại tính phí được hỗ trợ.
+     *
+     * @return array<string, string>
+     */
+    public static function layDanhSachLoaiTinhPhi()
+    {
+        return [
+            self::LOAI_THEO_CHI_SO => 'Theo chỉ số đồng hồ (điện, nước...)',
+            self::LOAI_THEO_SO_LUONG => 'Theo số lượng (xe, đầu người...)',
+            self::LOAI_CO_DINH => 'Cố định hàng tháng (Wi-Fi, rác...)',
+        ];
+    }
+
+    /**
+     * Danh sách các kỳ sử dụng dịch vụ này.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
-    public function chiTietHoaDon()
+    public function suDungDichVu()
     {
-        return $this->hasMany(ChiTietHoaDon::class, 'maDichVu', 'maDichVu');
+        return $this->hasMany(SuDungDichVu::class, 'maDichVu', 'maDichVu');
+    }
+
+    public function dangKyDichVu()
+    {
+        return $this->hasMany(DangKyDichVu::class, 'maDichVu', 'maDichVu');
     }
 }

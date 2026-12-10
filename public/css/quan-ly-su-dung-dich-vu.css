@@ -1,0 +1,16 @@
+/* Định dạng giao diện hệ thống quản lý nhà trọ */
+@import url("./giao-dien-he-thong.css?v=8");
+
+.khung-bieu-mau-dep input:focus,
+.khung-bieu-mau-dep select:focus,
+.khung-bieu-mau-dep textarea:focus {
+    border-color: var(--color-accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--color-accent-wash) !important;
+}
+
+.khung-bieu-mau-dep input.loi-chi-so {
+    border-color: var(--color-error) !important;
+    background-color: color-mix(in oklab, var(--color-error) 6%, white) !important;
+}
+
