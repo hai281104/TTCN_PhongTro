@@ -55,14 +55,21 @@ class LuuNguoiOCungRequest extends FormRequest
                 'string',
                 'max:100',
             ],
+            'ngaySinh' => [
+                'nullable',
+                'date',
+                'before:today',
+            ],
+            'gioiTinh' => [
+                'nullable',
+                'in:NAM,NU,KHAC',
+            ],
             'soDienThoai' => [
-                'required_without:maKhach',
                 'nullable',
                 'string',
                 'max:15',
             ],
             'soCCCD' => [
-                'required_without:maKhach',
                 'nullable',
                 'string',
                 'digits:12',
@@ -75,7 +82,8 @@ class LuuNguoiOCungRequest extends FormRequest
     }
 
     /**
-     * Kiểm tra nghiệp vụ: phòng còn chỗ trống, khách đủ SĐT & CCCD và chưa cư trú ở phòng nào.
+     * Kiểm tra nghiệp vụ: phòng còn chỗ trống và khách chưa cư trú ở phòng nào.
+     * Người ở cùng không bắt buộc phải có SĐT hoặc CCCD (trường hợp trẻ nhỏ chưa cấp định danh).
      */
     public function withValidator($validator)
     {
@@ -89,17 +97,9 @@ class LuuNguoiOCungRequest extends FormRequest
             if ($this->filled('maKhach')) {
                 $khach = KhachThue::find($this->input('maKhach'));
                 if ($khach) {
-                    if (!$khach->coDuThongTinCuTru()) {
-                        $thieuSdt = trim((string) $khach->soDienThoai) === '';
-                        $thieuCccd = trim((string) $khach->soCCCD) === '';
-                        if ($thieuSdt && $thieuCccd) {
-                            $phanThieu = 'Số điện thoại và Số CCCD';
-                        } elseif ($thieuSdt) {
-                            $phanThieu = 'Số điện thoại';
-                        } else {
-                            $phanThieu = 'Số CCCD';
-                        }
-                        $validator->errors()->add('maKhach', "Khách {$khach->hoTen} chưa có đầy đủ {$phanThieu}. Vui lòng cập nhật trước khi thêm vào ở ghép.");
+                    $laDaiDienHopDong = $hopDong && (int) $khach->maKhach === (int) $hopDong->maKhach;
+                    if ($laDaiDienHopDong && !$khach->coDuThongTinKyHopDong()) {
+                        $validator->errors()->add('maKhach', "Người đại diện {$khach->hoTen} phải có đầy đủ Số điện thoại và Số CCCD.");
                     }
 
                     if ($khach->dangOPhong()) {

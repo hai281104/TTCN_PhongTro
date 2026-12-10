@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (bieuMauLoaiPhong) {
                 bieuMauLoaiPhong.action = '/phong-tro/loai-phong/' + maLoai;
                 if (phuongThucLoaiPhong) phuongThucLoaiPhong.value = 'PUT';
-                if (tieuDeFormLoaiPhong) tieuDeFormLoaiPhong.textContent = '✎ Đang sửa loại phòng: ' + tenLoai;
+                if (tieuDeFormLoaiPhong) tieuDeFormLoaiPhong.textContent = 'Đang sửa loại phòng: ' + tenLoai;
                 if (nutLuuLoaiPhong) nutLuuLoaiPhong.textContent = 'Cập nhật loại phòng';
                 if (nutHuySuaLoaiPhong) nutHuySuaLoaiPhong.classList.remove('hidden');
 
@@ -335,7 +335,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const donGiaDinhDang = new Intl.NumberFormat('vi-VN').format(p.donGiaMacDinh) + ' đ';
                 const tienCocDinhDang = new Intl.NumberFormat('vi-VN').format(p.tienCocMacDinh || p.donGiaMacDinh) + ' đ';
                 const tenLoaiPhong = (p.loai_phong && p.loai_phong.tenLoaiPhong) ? p.loai_phong.tenLoaiPhong : 'Chưa phân loại';
-                const dienTichHienThi = p.dienTich ? (p.dienTich + ' m²') : ((p.loai_phong && p.loai_phong.dienTich) ? (p.loai_phong.dienTich + ' m²') : '—');
+                const dienTichHienThi = p.dienTich ? (p.dienTich + ' m²') : ((p.loai_phong && p.loai_phong.dienTich) ? (p.loai_phong.dienTich + ' m²') : '-');
                 const sucChua = (p.soNguoiToiDa || 2) + ' người';
                 const viTriTang = p.tang || 'Tầng 1';
 

@@ -1,6 +1,6 @@
 /**
- * Thành phần tái sử dụng: Modal thêm nhanh hồ sơ khách thuê qua AJAX
- * và tự động cập nhật danh sách chọn ở màn hình chính.
+ * Thành phần tái sử dụng: Modal thêm nhanh hồ sơ khách thuê qua AJAX (hỗ trợ ảnh và gắn mối quan hệ)
+ * và thông báo để màn hình chính tự chọn khách vừa tạo mà không tải toàn bộ bảng.
  */
 document.addEventListener('DOMContentLoaded', function () {
     const modalPhu = document.getElementById('modalThemNhanhKhach');
@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const oCccdNhanh = document.getElementById('soCCCDNhanh');
     const cacDauSaoDinhDanh = document.querySelectorAll('.dau-bat-buoc-dinh-danh');
     const nhanTrangThaiDinhDanh = document.getElementById('nhanTrangThaiDinhDanhNhanh');
+    const boTimLienKet = document.getElementById('boTimKhachLienKetNhanh');
+    const oLoaiQuanHeNhanh = document.getElementById('loaiQuanHeNhanh');
 
     if (!modalPhu || !bieuMau) {
         return;
@@ -41,7 +43,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const danhSach = Array.isArray(cacThongBao) ? cacThongBao : [cacThongBao];
         khungLoi.innerHTML = danhSach
             .map(function (tb) {
-                return '<div>&bull; ' + thoatMaHtml(tb) + '</div>';
+                return '<div>- ' + thoatMaHtml(tb) + '</div>';
             })
             .join('');
         khungLoi.classList.remove('hidden');
@@ -49,30 +51,44 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function apDungCheDoDinhDanh(batBuoc) {
         const coBatBuoc = Boolean(batBuoc);
-        if (oBatBuocDinhDanh) {
-            oBatBuocDinhDanh.value = coBatBuoc ? '1' : '0';
-        }
-        if (oSdtNhanh) {
-            oSdtNhanh.required = coBatBuoc;
-        }
-        if (oCccdNhanh) {
-            oCccdNhanh.required = coBatBuoc;
-        }
+        if (oBatBuocDinhDanh) oBatBuocDinhDanh.value = coBatBuoc ? '1' : '0';
+        if (oSdtNhanh) oSdtNhanh.required = coBatBuoc;
+        if (oCccdNhanh) oCccdNhanh.required = coBatBuoc;
         cacDauSaoDinhDanh.forEach(function (el) {
             el.classList.toggle('hidden', !coBatBuoc);
         });
         if (nhanTrangThaiDinhDanh) {
-            nhanTrangThaiDinhDanh.textContent = coBatBuoc ? 'Bắt buộc SĐT & CCCD khi ở ghép' : 'Không bắt buộc';
+            nhanTrangThaiDinhDanh.textContent = coBatBuoc ? 'Bắt buộc SĐT & CCCD' : 'Không bắt buộc';
             nhanTrangThaiDinhDanh.className = coBatBuoc
                 ? 'text-[11px] font-medium text-amber-700'
                 : 'text-[11px] text-zinc-500';
         }
     }
 
-    function moModalPhu(selectId, batBuocDinhDanh) {
+    function datLienKetMacDinh(maKhachMacDinh, tenKhachMacDinh) {
+        if (boTimLienKet && typeof window.TimKhachApi !== 'undefined') {
+            window.TimKhachApi.khoiTaoOChonKhachDon(boTimLienKet);
+        }
+        if (boTimLienKet && typeof boTimLienKet.datKhachChon === 'function') {
+            if (maKhachMacDinh) {
+                boTimLienKet.datKhachChon(maKhachMacDinh, tenKhachMacDinh || 'Khách thuê #' + maKhachMacDinh, null);
+                if (oLoaiQuanHeNhanh && !oLoaiQuanHeNhanh.value) {
+                    oLoaiQuanHeNhanh.value = 'Con';
+                }
+            } else {
+                boTimLienKet.datKhachChon('', '', null);
+            }
+        }
+    }
+
+    function moModalPhu(selectId, batBuocDinhDanh, maKhachLienKet, tenKhachLienKet) {
         idSelectDich = selectId;
         bieuMau.reset();
+        if (typeof window.datLaiXemTruocAnh === 'function') {
+            window.datLaiXemTruocAnh(bieuMau);
+        }
         apDungCheDoDinhDanh(batBuocDinhDanh);
+        datLienKetMacDinh(maKhachLienKet, tenKhachLienKet);
         anLoi();
         modalPhu.classList.remove('modal-an');
         modalPhu.classList.add('modal-hien');
@@ -93,7 +109,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (nutMo) {
             suKien.preventDefault();
             const batBuoc = nutMo.getAttribute('data-bat-buoc-dinh-danh') === '1';
-            moModalPhu(nutMo.getAttribute('data-mo-them-nhanh-khach'), batBuoc);
+            const maLienKet = nutMo.getAttribute('data-ma-khach-lien-ket') || '';
+            const tenLienKet = nutMo.getAttribute('data-ten-khach-lien-ket') || '';
+            moModalPhu(nutMo.getAttribute('data-mo-them-nhanh-khach'), batBuoc, maLienKet, tenLienKet);
             return;
         }
 
@@ -104,7 +122,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Chặn ở pha capture để Escape chỉ đóng modal phụ khi nó đang mở
     document.addEventListener(
         'keydown',
         function (suKien) {
@@ -118,51 +135,36 @@ document.addEventListener('DOMContentLoaded', function () {
         true
     );
 
-    function capNhatSelectKhach(selectEl, danhSachKhach, maKhachChon) {
-        if (!selectEl) return;
+    function chenVaChonTrongSelect(selectEl, khachMoi) {
+        if (!selectEl || !khachMoi || !khachMoi.maKhach) return;
 
-        // Hỗ trợ trường hợp đích là input ẩn của hộp chọn tìm kiếm tùy chỉnh
         if (selectEl.tagName !== 'SELECT') {
-            selectEl.value = maKhachChon ? String(maKhachChon) : '';
+            selectEl.value = String(khachMoi.maKhach);
             return;
         }
 
-        const optionMacDinh = selectEl.querySelector('option[value=""]');
-        const nhanMacDinh = optionMacDinh ? optionMacDinh.textContent : '-- Chọn khách thuê --';
-
-        selectEl.innerHTML = '';
-        const optTrong = document.createElement('option');
-        optTrong.value = '';
-        optTrong.textContent = nhanMacDinh;
-        selectEl.appendChild(optTrong);
-
-        danhSachKhach.forEach(function (k) {
-            const opt = document.createElement('option');
-            opt.value = String(k.maKhach);
-
-            let nhan = k.hoTen || '';
-            const coSdt = Boolean(k.soDienThoai && String(k.soDienThoai).trim());
-            const coCccd = Boolean(k.soCCCD && String(k.soCCCD).trim());
-            if (coSdt) {
-                nhan += ' (' + k.soDienThoai + ')';
-            }
-            if (coCccd) {
-                nhan += ' - CCCD: ' + k.soCCCD;
-            }
-            if (!coSdt && !coCccd) {
-                nhan += ' [Thiếu SĐT & CCCD]';
-            } else if (!coCccd) {
-                nhan += ' [Thiếu CCCD]';
-            } else if (!coSdt) {
-                nhan += ' [Thiếu SĐT]';
-            }
-            opt.textContent = nhan;
+        let opt = selectEl.querySelector('option[value="' + khachMoi.maKhach + '"]');
+        if (!opt) {
+            opt = document.createElement('option');
+            opt.value = String(khachMoi.maKhach);
             selectEl.appendChild(opt);
-        });
-
-        if (maKhachChon) {
-            selectEl.value = String(maKhachChon);
         }
+
+        let nhan = khachMoi.hoTen || '';
+        if (khachMoi.quanHeVoiNguoiChinh) {
+            nhan += ' — ' + khachMoi.quanHeVoiNguoiChinh;
+        }
+        if (khachMoi.soDienThoai && String(khachMoi.soDienThoai).trim()) {
+            nhan += ' (' + khachMoi.soDienThoai + ')';
+        }
+        if (!khachMoi.soCCCD || !String(khachMoi.soCCCD).trim()) {
+            nhan += ' [Chưa có CCCD]';
+        }
+        opt.textContent = nhan;
+        if (khachMoi.quanHeVoiNguoiChinh) {
+            opt.setAttribute('data-quan-he', khachMoi.quanHeVoiNguoiChinh);
+        }
+        selectEl.value = String(khachMoi.maKhach);
     }
 
     function hienThiThongBaoTaiSelect(selectId, tenKhach) {
@@ -182,7 +184,6 @@ document.addEventListener('DOMContentLoaded', function () {
         anLoi();
 
         const urlTao = bieuMau.getAttribute('data-url-tao');
-        const urlDanhSach = bieuMau.getAttribute('data-url-danh-sach');
         const metaCsrf = document.querySelector('meta[name="csrf-token"]');
         const csrfToken = metaCsrf ? metaCsrf.getAttribute('content') : '';
 
@@ -220,41 +221,28 @@ document.addEventListener('DOMContentLoaded', function () {
                     } else {
                         hienThiLoi((ketQua.duLieu && (ketQua.duLieu.thongBao || ketQua.duLieu.message)) || 'Không thể lưu hồ sơ khách thuê.');
                     }
-                    return null;
+                    return;
                 }
 
                 const khachMoi = ketQua.duLieu.duLieu;
-                return fetch(urlDanhSach, {
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                })
-                    .then(function (resDs) {
-                        return resDs.json();
+                const selectDich = idSelectDich ? document.getElementById(idSelectDich) : null;
+
+                document.dispatchEvent(
+                    new CustomEvent('khach-thue:da-tao-nhanh', {
+                        detail: {
+                            selectId: idSelectDich,
+                            khachMoi: khachMoi,
+                        },
                     })
-                    .then(function (dsKetQua) {
-                        const danhSachKhach = dsKetQua && Array.isArray(dsKetQua.duLieu) ? dsKetQua.duLieu : [khachMoi];
-                        const selectDich = idSelectDich ? document.getElementById(idSelectDich) : null;
+                );
 
-                        document.dispatchEvent(
-                            new CustomEvent('khach-thue:da-tao-nhanh', {
-                                detail: {
-                                    selectId: idSelectDich,
-                                    khachMoi: khachMoi,
-                                    danhSachKhach: danhSachKhach,
-                                },
-                            })
-                        );
+                if (selectDich) {
+                    chenVaChonTrongSelect(selectDich, khachMoi);
+                    selectDich.dispatchEvent(new Event('change'));
+                }
 
-                        if (selectDich) {
-                            capNhatSelectKhach(selectDich, danhSachKhach, khachMoi.maKhach);
-                            selectDich.dispatchEvent(new Event('change'));
-                        }
-
-                        hienThiThongBaoTaiSelect(idSelectDich, khachMoi.hoTen);
-                        dongModalPhu();
-                    });
+                hienThiThongBaoTaiSelect(idSelectDich, khachMoi.hoTen);
+                dongModalPhu();
             })
             .catch(function () {
                 hienThiLoi('Lỗi kết nối khi lưu hồ sơ khách thuê. Vui lòng thử lại.');
@@ -266,5 +254,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
     });
-});
 
+    window.moModalThemNhanhKhach = moModalPhu;
+});

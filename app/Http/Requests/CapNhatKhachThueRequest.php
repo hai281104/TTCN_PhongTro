@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\HopDong;
 use App\Models\KhachThue;
+use App\Support\LuuTruAnhHoSo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -112,11 +113,12 @@ class CapNhatKhachThueRequest extends FormRequest
                 'nullable',
                 'boolean',
             ],
-        ];
+        ] + LuuTruAnhHoSo::layQuyTacXacThuc();
     }
 
     /**
-     * Không cho phép xóa trống SĐT/CCCD nếu khách đang là đại diện hợp đồng hoặc đang cư trú trong phòng.
+     * Chỉ bắt buộc giữ SĐT/CCCD nếu khách đang là người đại diện đứng tên hợp đồng;
+     * người ở cùng (vd: trẻ nhỏ) được phép để trống CCCD và SĐT.
      */
     public function withValidator($validator)
     {
@@ -135,18 +137,12 @@ class CapNhatKhachThueRequest extends FormRequest
                 ])
                 ->exists();
 
-            $dangCuTru = $khach->cuTruHienTai()->exists();
-
-            if ($dangLaDaiDien || $dangCuTru) {
-                $vaiTroThongBao = $dangLaDaiDien
-                    ? 'Khách đang là người đại diện hợp đồng hiệu lực'
-                    : 'Khách đang cư trú / ở ghép trong phòng';
-
+            if ($dangLaDaiDien) {
                 if (trim((string) $this->input('soDienThoai')) === '') {
-                    $validator->errors()->add('soDienThoai', "{$vaiTroThongBao}, không được để trống số điện thoại.");
+                    $validator->errors()->add('soDienThoai', 'Khách đang là người đại diện hợp đồng hiệu lực, không được để trống số điện thoại.');
                 }
                 if (trim((string) $this->input('soCCCD')) === '') {
-                    $validator->errors()->add('soCCCD', "{$vaiTroThongBao}, không được để trống số CCCD.");
+                    $validator->errors()->add('soCCCD', 'Khách đang là người đại diện hợp đồng hiệu lực, không được để trống số CCCD.');
                 }
             }
         });
@@ -180,6 +176,6 @@ class CapNhatKhachThueRequest extends FormRequest
             'nguoiLienHeKhanCap.max' => 'Tên người liên hệ khẩn cấp không được vượt quá 100 ký tự.',
             'sdtKhanCap.max' => 'Số điện thoại khẩn cấp không được vượt quá 15 ký tự.',
             'quanHeKhanCap.max' => 'Mối quan hệ khẩn cấp không được vượt quá 50 ký tự.',
-        ];
+        ] + LuuTruAnhHoSo::layThongBaoXacThuc();
     }
 }

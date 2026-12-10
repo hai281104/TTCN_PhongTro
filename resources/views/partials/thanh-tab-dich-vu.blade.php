@@ -11,9 +11,6 @@
         </span>
         <div class="min-w-0">
             <div class="text-xs font-semibold leading-tight">1. Danh mục dịch vụ</div>
-            <div class="text-[11px] mt-0.5 truncate {{ $tabHienTai === 'danh-muc' ? 'text-zinc-300' : 'text-zinc-500' }}">
-                Khai báo Điện, Nước, Wi-Fi, Xe &amp; Đơn giá
-            </div>
         </div>
     </a>
 
@@ -24,9 +21,6 @@
         </span>
         <div class="min-w-0">
             <div class="text-xs font-semibold leading-tight">2. Sử dụng dịch vụ</div>
-            <div class="text-[11px] mt-0.5 truncate {{ $tabHienTai === 'su-dung' ? 'text-zinc-300' : 'text-zinc-500' }}">
-                Chốt chỉ số &amp; số lượng theo tháng
-            </div>
         </div>
     </a>
 
@@ -37,9 +31,6 @@
         </span>
         <div class="min-w-0">
             <div class="text-xs font-semibold leading-tight">3. Phiếu thu &amp; Hóa đơn</div>
-            <div class="text-[11px] mt-0.5 truncate {{ $tabHienTai === 'phieu-thu' ? 'text-zinc-300' : 'text-zinc-500' }}">
-                Lập phiếu báo tiền, thu tiền &amp; xuất hóa đơn
-            </div>
         </div>
     </a>
 </nav>

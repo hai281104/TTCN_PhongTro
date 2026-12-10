@@ -1,5 +1,2 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Cobalt (by request) · redesign: restyle
- * nav: top bar · signature: landlord overview metrics · states: default, hover, focus-visible, active, disabled, empty, error
- * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P9 H9 E9 S9 R9 V9 · weakest: S, unified Cobalt surfaces and keycaps */
-@import url("./hallmark-app.css");
+/* Định dạng giao diện hệ thống quản lý nhà trọ */
+@import url("./giao-dien-he-thong.css?v=8");

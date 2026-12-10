@@ -110,6 +110,26 @@ class HopDong extends Model
     }
 
     /**
+     * Danh sách cấu hình đăng ký dịch vụ của phòng theo hợp đồng này.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function dangKyDichVu()
+    {
+        return $this->hasMany(DangKyDichVu::class, 'maHopDong', 'maHopDong');
+    }
+
+    /**
+     * Danh sách dịch vụ phòng hiện đang đăng ký sử dụng xuyên suốt các tháng.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function dangKyDichVuHienTai()
+    {
+        return $this->hasMany(DangKyDichVu::class, 'maHopDong', 'maHopDong')->where('dangSuDung', 1);
+    }
+
+    /**
      * Danh sách sử dụng dịch vụ theo kỳ của hợp đồng này.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
@@ -127,6 +147,27 @@ class HopDong extends Model
     public function phieuThu()
     {
         return $this->hasMany(PhieuThu::class, 'maHopDong', 'maHopDong');
+    }
+
+    /**
+     * Danh sách yêu cầu khai báo người ở cùng gắn với hợp đồng này.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function khaiBaoNguoiOCung()
+    {
+        return $this->hasMany(KhaiBaoNguoiOCung::class, 'maHopDong', 'maHopDong');
+    }
+
+    /**
+     * Danh sách yêu cầu khai báo người ở cùng đang chờ chủ trọ duyệt.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function khaiBaoChoDuyet()
+    {
+        return $this->hasMany(KhaiBaoNguoiOCung::class, 'maHopDong', 'maHopDong')
+            ->where('trangThaiDuyet', KhaiBaoNguoiOCung::TRANG_THAI_CHO_DUYET);
     }
 
     /**

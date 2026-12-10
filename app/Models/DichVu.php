@@ -80,4 +80,9 @@ class DichVu extends Model
     {
         return $this->hasMany(SuDungDichVu::class, 'maDichVu', 'maDichVu');
     }
+
+    public function dangKyDichVu()
+    {
+        return $this->hasMany(DangKyDichVu::class, 'maDichVu', 'maDichVu');
+    }
 }

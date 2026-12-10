@@ -1,5 +1,7 @@
 /**
- * Tương tác giao diện màn hình Quản lý khách ở cùng
+ * Tương tác giao diện màn hình Quản lý khách ở cùng.
+ * Tối ưu hộp chọn khách thuê: chỉ tải những người có mối quan hệ liên kết với người thuê chính,
+ * và tìm kiếm người ngoài theo từ khóa (tối đa 20 kết quả/lần) thay vì tải toàn bộ bảng.
  */
 document.addEventListener('DOMContentLoaded', function () {
     const modalThem = document.getElementById('modalThemNguoiOCung');
@@ -14,15 +16,34 @@ document.addEventListener('DOMContentLoaded', function () {
     const inputHopDong = document.getElementById('maHopDongOCung');
     const inputKhach = document.getElementById('maKhachOCungThem');
     const demKhachCoTheThem = document.getElementById('demKhachCoTheThem');
+    const soLuongKhachLienKetEl = document.getElementById('soLuongKhachLienKet');
+    const noiDungTrongKhach = document.getElementById('noiDungTrongKhachOCung');
+    const nutChuyenTimNguoiNgoai = document.getElementById('nutChuyenTimNguoiNgoai');
+    const ghiChuGioiHan = document.getElementById('ghiChuGioiHanKetQua');
+    const cacNutPhamVi = khungHopChonKhach ? khungHopChonKhach.querySelectorAll('[data-pham-vi-khach]') : [];
+    const cacNutMoThemNhanh = document.querySelectorAll('[data-mo-them-nhanh-khach="maKhachOCungThem"]');
     const khungPhong = document.getElementById('khungThongTinPhongChon');
     const khungKhach = document.getElementById('khungThongTinKhachChon');
 
     const inputQuanHe = document.getElementById('quanHeOCung');
     const cacChipQuanHe = document.querySelectorAll('[data-goi-y-quan-he]');
-    const nutLuuKhach = document.getElementById('nutLuuKhachOCung');
     const nutMoModal = document.getElementById('nutMoModalThemOCung');
-    const cacNutThemTheoHopDong = document.querySelectorAll('[data-them-o-cung-hop-dong]');
     const cacNutDong = document.querySelectorAll('[data-dong-modal]');
+
+    let duLieuPhong = {};
+    let duLieuKhach = {};
+    let maHopDongHienTai = '';
+    let phamViHienTai = 'lien_ket';
+    let boHenGioTim = null;
+    let maLuotTai = 0;
+
+    if (inputHopDong && inputHopDong.dataset.duLieuPhong) {
+        try {
+            duLieuPhong = JSON.parse(inputHopDong.dataset.duLieuPhong) || {};
+        } catch (e) {
+            duLieuPhong = {};
+        }
+    }
 
     function thoatHtml(giaTri) {
         if (giaTri === null || giaTri === undefined) return '';
@@ -49,31 +70,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function layChuCaiDau(hoTen) {
-        const cacTu = String(hoTen || '')
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean);
+        const cacTu = String(hoTen || '').trim().split(/\s+/).filter(Boolean);
         const tuCuoi = cacTu.length ? cacTu[cacTu.length - 1] : '?';
         return tuCuoi.charAt(0).toUpperCase();
     }
 
-    let duLieuPhong = {};
-    let duLieuKhach = {};
-
-    if (inputHopDong && inputHopDong.dataset.duLieuPhong) {
-        try {
-            duLieuPhong = JSON.parse(inputHopDong.dataset.duLieuPhong) || {};
-        } catch (e) {
-            duLieuPhong = {};
+    function taoAvatarHtml(khach, kichThuoc) {
+        const lopKt = kichThuoc || 'anh-dai-dien-chu';
+        if (khach && khach.urlAnhChanDung) {
+            return '<img src="' + thoatHtml(khach.urlAnhChanDung) + '" alt="' + thoatHtml(khach.hoTen || '') +
+                '" class="w-8 h-8 rounded-full object-cover border border-zinc-200 shrink-0">';
         }
-    }
-
-    if (inputKhach && inputKhach.dataset.duLieuKhach) {
-        try {
-            duLieuKhach = JSON.parse(inputKhach.dataset.duLieuKhach) || {};
-        } catch (e) {
-            duLieuKhach = {};
-        }
+        return '<span class="' + lopKt + '">' + thoatHtml(layChuCaiDau(khach ? khach.hoTen : '?')) + '</span>';
     }
 
     function anLoiThem() {
@@ -86,7 +94,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!khungLoiThem) return;
         khungLoiThem.innerHTML = danhSachThongBao
             .map(function (tb) {
-                return '<div>&bull; ' + thoatHtml(tb) + '</div>';
+                return '<div>- ' + thoatHtml(tb) + '</div>';
             })
             .join('');
         khungLoiThem.classList.remove('hidden');
@@ -95,151 +103,231 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function hienThiThongTinPhong(maHopDong) {
-        if (!khungPhong) return;
-        const p = maHopDong ? duLieuPhong[String(maHopDong)] : null;
-        if (!p) {
-            khungPhong.innerHTML = '';
-            khungPhong.classList.add('hidden');
+    function dongBoChipQuanHe(giaTri) {
+        const giaTriThuong = String(giaTri || '').trim();
+        cacChipQuanHe.forEach(function (chip) {
+            chip.classList.toggle('dang-chon', chip.getAttribute('data-goi-y-quan-he') === giaTriThuong);
+        });
+    }
+
+    function capNhatNutThemNhanhTheoPhong(phongObj) {
+        const maChinh = phongObj && phongObj.nguoiDaiDien && phongObj.nguoiDaiDien.maKhach ? String(phongObj.nguoiDaiDien.maKhach) : '';
+        const tenChinh = phongObj && phongObj.nguoiDaiDien && phongObj.nguoiDaiDien.hoTen ? String(phongObj.nguoiDaiDien.hoTen) : '';
+        cacNutMoThemNhanh.forEach(function (nut) {
+            nut.setAttribute('data-ma-khach-lien-ket', maChinh);
+            nut.setAttribute('data-ten-khach-lien-ket', tenChinh);
+            nut.setAttribute('data-bat-buoc-dinh-danh', '0');
+        });
+    }
+
+    function capNhatGiaoDienTabPhamVi() {
+        cacNutPhamVi.forEach(function (nut) {
+            const dangChon = nut.getAttribute('data-pham-vi-khach') === phamViHienTai;
+            nut.className = dangChon
+                ? 'nut-pham-vi-khach px-2.5 py-1 rounded-md font-semibold bg-white text-zinc-900 shadow-2xs transition-colors'
+                : 'nut-pham-vi-khach px-2.5 py-1 rounded-md font-medium text-zinc-600 hover:text-zinc-900 transition-colors';
+        });
+
+        const oTim = khungHopChonKhach ? khungHopChonKhach.querySelector('.o-nhap-tim-kiem') : null;
+        if (oTim) {
+            oTim.placeholder = phamViHienTai === 'lien_ket'
+                ? 'Lọc người có quan hệ theo tên, SĐT, CCCD...'
+                : 'Gõ tên, SĐT hoặc CCCD để tìm người ngoài...';
+        }
+    }
+
+    function dungLaiDanhSachKhach(danhSachMang, coThemKetQua) {
+        if (!khungHopChonKhach) return;
+        const vungMuc = khungHopChonKhach.querySelector('.danh-sach-muc');
+        const thongBaoTrong = khungHopChonKhach.querySelector('.thong-bao-khong-tim-thay');
+        if (!vungMuc) return;
+
+        danhSachMang.forEach(function (k) {
+            duLieuKhach[String(k.maKhach)] = k;
+        });
+
+        if (danhSachMang.length === 0) {
+            vungMuc.innerHTML = '';
+            if (thongBaoTrong) {
+                thongBaoTrong.classList.remove('hidden');
+            }
+            if (noiDungTrongKhach) {
+                if (!maHopDongHienTai) {
+                    noiDungTrongKhach.textContent = 'Vui lòng chọn phòng ở Bước 1 trước.';
+                } else if (phamViHienTai === 'lien_ket') {
+                    noiDungTrongKhach.textContent = 'Không tìm thấy người có mối quan hệ sẵn (chưa ở phòng) với khách thuê chính.';
+                } else {
+                    noiDungTrongKhach.textContent = 'Không tìm thấy khách ngoài hệ thống phù hợp với từ khóa.';
+                }
+            }
+            if (nutChuyenTimNguoiNgoai) {
+                nutChuyenTimNguoiNgoai.classList.toggle('hidden', !maHopDongHienTai || phamViHienTai !== 'lien_ket');
+            }
+            if (ghiChuGioiHan) ghiChuGioiHan.classList.add('hidden');
             return;
         }
 
-        const dienTich = p.dienTich ? Number(p.dienTich) + ' m²' : '—';
-        const tenDaiDien = p.nguoiDaiDien && p.nguoiDaiDien.hoTen ? p.nguoiDaiDien.hoTen : '—';
+        if (thongBaoTrong) thongBaoTrong.classList.add('hidden');
+        if (ghiChuGioiHan) ghiChuGioiHan.classList.toggle('hidden', !coThemKetQua);
+
+        vungMuc.innerHTML = danhSachMang
+            .map(function (k) {
+                const hoTen = k.hoTen || '';
+                const sdt = String(k.soDienThoai || '').trim();
+                const cccd = String(k.soCCCD || '').trim();
+                const gioiTinh = k.gioiTinhHienThi || 'Nam';
+                const ngaySinh = k.ngaySinhHienThi || 'Chưa rõ';
+                const nhan = hoTen + (k.quanHeVoiNguoiChinh ? ' (' + k.quanHeVoiNguoiChinh + ')' : '') + (sdt ? ' - ' + sdt : '');
+
+                const badgeQh = k.quanHeVoiNguoiChinh
+                    ? '<span class="px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[10px] font-medium shrink-0">' + thoatHtml(k.quanHeVoiNguoiChinh) + '</span>'
+                    : '';
+                const badgeTre = k.laTreNho
+                    ? '<span class="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200 text-[10px] shrink-0">Trẻ nhỏ</span>'
+                    : '';
+
+                const dongSdt = sdt
+                    ? '<div class="text-[11px] font-medium text-zinc-800 tabular-nums">' + thoatHtml(sdt) + '</div>'
+                    : '<div class="text-[10px] text-zinc-400">Chưa có SĐT</div>';
+                const dongCccd = cccd
+                    ? '<div class="text-[10px] text-zinc-500 tabular-nums">CCCD: ' + thoatHtml(cccd) + '</div>'
+                    : '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 border border-zinc-200 text-[10px]">Chưa có CCCD</span>';
+
+                const dangChon = inputKhach && String(inputKhach.value) === String(k.maKhach) ? ' dang-chon' : '';
+
+                return (
+                    '<div class="muc-lua-chon cursor-pointer flex items-center justify-between gap-3' + dangChon + '"' +
+                    ' data-gia-tri="' + thoatHtml(k.maKhach) + '"' +
+                    ' data-nhan="' + thoatHtml(nhan) + '">' +
+                    '<div class="flex items-center gap-2.5 min-w-0">' +
+                    taoAvatarHtml(k) +
+                    '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-1.5 flex-wrap">' +
+                    '<span class="font-semibold text-zinc-900 truncate">' + thoatHtml(hoTen) + '</span>' +
+                    badgeQh + badgeTre +
+                    '</div>' +
+                    '<div class="text-[11px] text-zinc-500">' + thoatHtml(gioiTinh) + ' - ' + thoatHtml(ngaySinh) + '</div>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="text-right shrink-0">' + dongSdt + dongCccd + '</div>' +
+                    '</div>'
+                );
+            })
+            .join('');
+    }
+
+    function taiDanhSachKhachTheoHopDong(tuKhoa) {
+        const vungMuc = khungHopChonKhach ? khungHopChonKhach.querySelector('.danh-sach-muc') : null;
+        const thongBaoTrong = khungHopChonKhach ? khungHopChonKhach.querySelector('.thong-bao-khong-tim-thay') : null;
+
+        if (!maHopDongHienTai) {
+            if (soLuongKhachLienKetEl) soLuongKhachLienKetEl.textContent = '0';
+            if (demKhachCoTheThem) demKhachCoTheThem.textContent = 'Chọn phòng trước để lọc người liên kết';
+            dungLaiDanhSachKhach([], false);
+            return;
+        }
+
+        const luotNay = ++maLuotTai;
+        if (vungMuc) {
+            vungMuc.innerHTML = '<div class="p-4 text-center text-xs text-zinc-400">Đang tải danh sách phù hợp...</div>';
+        }
+        if (thongBaoTrong) thongBaoTrong.classList.add('hidden');
+        if (ghiChuGioiHan) ghiChuGioiHan.classList.add('hidden');
+
+        const params = new URLSearchParams({
+            maHopDong: maHopDongHienTai,
+            phamVi: phamViHienTai,
+            tuKhoa: String(tuKhoa || '').trim(),
+            gioiHan: '20',
+        });
+
+        fetch('/khach-thue/danh-sach-chon?' + params.toString(), {
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(function (phanHoi) {
+                return phanHoi.json();
+            })
+            .then(function (ketQua) {
+                if (luotNay !== maLuotTai) return;
+                const ds = ketQua && Array.isArray(ketQua.duLieu) ? ketQua.duLieu : [];
+                const tongLienKet = Number((ketQua && ketQua.tongLienKet) || 0);
+                if (soLuongKhachLienKetEl) soLuongKhachLienKetEl.textContent = String(tongLienKet);
+                if (demKhachCoTheThem) {
+                    demKhachCoTheThem.textContent = phamViHienTai === 'lien_ket'
+                        ? tongLienKet + ' người có quan hệ sẵn'
+                        : ds.length + (ketQua && ketQua.coThemKetQua ? '+' : '') + ' người ngoài phù hợp';
+                }
+                dungLaiDanhSachKhach(ds, Boolean(ketQua && ketQua.coThemKetQua));
+            })
+            .catch(function () {
+                if (luotNay !== maLuotTai) return;
+                if (vungMuc) {
+                    vungMuc.innerHTML = '<div class="p-4 text-center text-xs text-red-600">Lỗi kết nối khi tải danh sách khách.</div>';
+                }
+            });
+    }
+
+    function hienThiThongTinPhong(maHopDong) {
+        maHopDongHienTai = maHopDong ? String(maHopDong) : '';
+        const p = maHopDongHienTai ? duLieuPhong[maHopDongHienTai] : null;
+        capNhatNutThemNhanhTheoPhong(p);
+
+        if (!khungPhong) return;
+        if (!p) {
+            khungPhong.innerHTML = '';
+            khungPhong.classList.add('hidden');
+            if (hopChonKhach) hopChonKhach.datLai(true);
+            taiDanhSachKhachTheoHopDong('');
+            return;
+        }
+
+        const dienTich = p.dienTich ? Number(p.dienTich) + ' m²' : '-';
+        const tenDaiDien = p.nguoiDaiDien && p.nguoiDaiDien.hoTen ? p.nguoiDaiDien.hoTen : '-';
         const sdtDaiDien = p.nguoiDaiDien && p.nguoiDaiDien.soDienThoai ? p.nguoiDaiDien.soDienThoai : '';
 
         let htmlCuDan = '';
         if (Array.isArray(p.danhSachDangO) && p.danhSachDangO.length > 0) {
-            htmlCuDan = '<div class="flex flex-wrap gap-1.5">';
-            p.danhSachDangO.forEach(function (cd) {
-                const nhanVaiTro = cd.laDaiDien ? 'Đại diện' : cd.quanHe || 'Ở cùng';
-                const lopPill = cd.laDaiDien
-                    ? 'bg-sky-50 border-sky-200 text-sky-900'
-                    : 'bg-zinc-50 border-zinc-200 text-zinc-800';
-                htmlCuDan +=
-                    '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] ' +
-                    lopPill +
-                    '">' +
-                    '<strong class="font-semibold">' +
-                    thoatHtml(cd.hoTen) +
-                    '</strong>' +
-                    '<span class="opacity-70">(' +
-                    thoatHtml(nhanVaiTro) +
-                    ')</span>' +
-                    '</span>';
-            });
-            htmlCuDan += '</div>';
-        }
-
-        let htmlTienNghi = '';
-        if (Array.isArray(p.tienNghi) && p.tienNghi.length > 0) {
-            htmlTienNghi = '<div class="flex flex-wrap gap-1.5">';
-            p.tienNghi.forEach(function (tn) {
-                htmlTienNghi +=
-                    '<span class="px-2 py-0.5 rounded-md bg-zinc-50 border border-zinc-200 text-[10px] text-zinc-700">' +
-                    thoatHtml(tn) +
-                    '</span>';
-            });
-            htmlTienNghi += '</div>';
+            htmlCuDan = '<div class="flex flex-wrap gap-1.5">' +
+                p.danhSachDangO.map(function (cd) {
+                    const nhanVaiTro = cd.laDaiDien ? 'Đại diện' : (cd.quanHe || 'Ở cùng');
+                    const lopPill = cd.laDaiDien
+                        ? 'bg-sky-50 border-sky-200 text-sky-900'
+                        : 'bg-zinc-50 border-zinc-200 text-zinc-800';
+                    return '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] ' + lopPill + '">' +
+                        '<strong class="font-semibold">' + thoatHtml(cd.hoTen) + '</strong>' +
+                        '<span class="opacity-70">(' + thoatHtml(nhanVaiTro) + ')</span></span>';
+                }).join('') +
+                '</div>';
         }
 
         khungPhong.innerHTML =
             '<div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-zinc-100">' +
             '<div>' +
             '<div class="flex items-center gap-2 flex-wrap">' +
-            '<span class="font-bold text-zinc-900 text-xs">Phòng ' +
-            thoatHtml(p.soPhong) +
-            '</span>' +
+            '<span class="font-bold text-zinc-900 text-xs">Phòng ' + thoatHtml(p.soPhong) + '</span>' +
             '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">' +
-            'Còn trống ' +
-            thoatHtml(p.soChoConTrong) +
-            ' chỗ (' +
-            thoatHtml(p.soNguoiHienTai) +
-            '/' +
-            thoatHtml(p.soNguoiToiDa) +
-            ' người)' +
-            '</span>' +
+            'Còn trống ' + thoatHtml(p.soChoConTrong) + ' chỗ (' + thoatHtml(p.soNguoiHienTai) + '/' + thoatHtml(p.soNguoiToiDa) + ' người)</span>' +
             '</div>' +
-            '<div class="text-[11px] text-zinc-500 mt-0.5">' +
-            thoatHtml(p.tang) +
-            ' &middot; ' +
-            thoatHtml(p.tenLoaiPhong) +
-            ' &middot; ' +
-            thoatHtml(dienTich) +
+            '<div class="text-[11px] text-zinc-500 mt-0.5">' + thoatHtml(p.tang + ' - ' + p.tenLoaiPhong + ' - ' + dienTich) + '</div>' +
             '</div>' +
+            '<div class="text-[11px] text-zinc-700 font-medium tabular-nums">' + thoatHtml(dinhDangTien(p.giaThueChot)) + '/tháng</div>' +
             '</div>' +
-            '<div class="flex items-center gap-2 text-[11px] font-medium shrink-0">' +
-            '<a href="' +
-            thoatHtml(p.urlChiTietPhong) +
-            '" target="_blank" rel="noopener noreferrer" class="text-sky-700 hover:underline">Chi tiết phòng &#8599;</a>' +
-            '<span class="text-zinc-300">|</span>' +
-            '<a href="' +
-            thoatHtml(p.urlChiTietHopDong) +
-            '" target="_blank" rel="noopener noreferrer" class="text-zinc-700 hover:underline">Hợp đồng &#8599;</a>' +
-            '</div>' +
-            '</div>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">' +
-            '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
-            '<div class="text-zinc-500 text-[10px]">Giá thuê chốt</div>' +
-            '<div class="font-semibold text-zinc-900 tabular-nums mt-0.5">' +
-            thoatHtml(dinhDangTien(p.giaThueChot)) +
-            '/tháng</div>' +
-            '</div>' +
-            '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
-            '<div class="text-zinc-500 text-[10px]">Đại diện hợp đồng</div>' +
-            '<div class="font-semibold text-zinc-900 mt-0.5 truncate">' +
-            thoatHtml(tenDaiDien) +
-            (sdtDaiDien ? ' <span class="font-normal text-zinc-500 tabular-nums">(' + thoatHtml(sdtDaiDien) + ')</span>' : '') +
-            '</div>' +
-            '</div>' +
-            '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
-            '<div class="text-zinc-500 text-[10px]">Sức chứa hiện tại</div>' +
-            '<div class="font-semibold text-zinc-900 tabular-nums mt-0.5">' +
-            thoatHtml(p.soNguoiHienTai) +
-            ' / ' +
-            thoatHtml(p.soNguoiToiDa) +
-            ' người</div>' +
-            '</div>' +
-            '</div>' +
-            (htmlCuDan ? '<div><div class="text-[11px] font-medium text-zinc-500 mb-1.5">Đang cư trú trong phòng</div>' + htmlCuDan + '</div>' : '') +
-            (htmlTienNghi ? '<div><div class="text-[11px] font-medium text-zinc-500 mb-1.5">Tiện nghi sẵn có</div>' + htmlTienNghi + '</div>' : '') +
-            (p.ghiChu ? '<div class="text-[11px] text-zinc-600 pt-1 border-t border-zinc-100"><span class="text-zinc-500">Ghi chú:</span> ' + thoatHtml(p.ghiChu) + '</div>' : '');
+            '<div class="text-[11px] text-zinc-600">Người đại diện: <strong class="text-zinc-900">' + thoatHtml(tenDaiDien) + '</strong>' +
+            (sdtDaiDien ? ' <span class="tabular-nums text-zinc-500">(' + thoatHtml(sdtDaiDien) + ')</span>' : '') + '</div>' +
+            (htmlCuDan ? '<div><div class="text-[11px] font-medium text-zinc-500 mb-1">Đang cư trú trong phòng</div>' + htmlCuDan + '</div>' : '');
 
         khungPhong.classList.remove('hidden');
-    }
 
-    function kiemTraDuDinhDanh(khach) {
-        if (!khach) return false;
-        return Boolean(
-            String(khach.soDienThoai || '').trim() !== '' &&
-                String(khach.soCCCD || '').trim() !== ''
-        );
-    }
-
-    function layPhanThieuDinhDanh(khach) {
-        const thieuSdt = !khach || String(khach.soDienThoai || '').trim() === '';
-        const thieuCccd = !khach || String(khach.soCCCD || '').trim() === '';
-        if (thieuSdt && thieuCccd) return 'Số điện thoại và Số CCCD';
-        if (thieuSdt) return 'Số điện thoại';
-        if (thieuCccd) return 'Số CCCD';
-        return '';
-    }
-
-    function capNhatTrangThaiNutLuu(maKhach) {
-        if (!nutLuuKhach) return;
-        if (!maKhach) {
-            nutLuuKhach.disabled = false;
-            nutLuuKhach.removeAttribute('title');
-            return;
-        }
-        const khach = duLieuKhach[String(maKhach)];
-        const duDieuKien = kiemTraDuDinhDanh(khach);
-        nutLuuKhach.disabled = !duDieuKien;
-        if (duDieuKien) {
-            nutLuuKhach.removeAttribute('title');
-        } else {
-            nutLuuKhach.setAttribute('title', 'Khách thuê phải có đủ SĐT và CCCD mới có thể ở ghép.');
-        }
+        // Reset người chọn trước đó và mặc định lọc đúng những người có quan hệ với chủ hợp đồng
+        phamViHienTai = 'lien_ket';
+        capNhatGiaoDienTabPhamVi();
+        const oTim = khungHopChonKhach ? khungHopChonKhach.querySelector('.o-nhap-tim-kiem') : null;
+        if (oTim) oTim.value = '';
+        if (hopChonKhach) hopChonKhach.datLai(true);
+        taiDanhSachKhachTheoHopDong('');
     }
 
     function hienThiThongBaoThemNhanhKhach(thongDiep) {
@@ -254,8 +342,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function hienThiThongTinKhach(maKhach) {
         if (!khungKhach) return;
-        capNhatTrangThaiNutLuu(maKhach);
-
         const k = maKhach ? duLieuKhach[String(maKhach)] : null;
         if (!k) {
             khungKhach.innerHTML = '';
@@ -263,114 +349,59 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        const duDinhDanh = kiemTraDuDinhDanh(k);
-        const sdt = k.soDienThoai ? thoatHtml(k.soDienThoai) : '<span class="text-amber-700 italic font-medium">Chưa cập nhật</span>';
-        const cccd = k.soCCCD ? thoatHtml(k.soCCCD) : '<span class="text-amber-700 italic font-medium">Chưa cập nhật</span>';
-        const ngaySinh = k.ngaySinhHienThi ? thoatHtml(k.ngaySinhHienThi) : 'Chưa cập nhật';
-        const gioiTinh = k.gioiTinhHienThi ? thoatHtml(k.gioiTinhHienThi) : '—';
-        const diaChi = k.diaChi ? thoatHtml(k.diaChi) : 'Chưa cập nhật';
-        const ngheNghiep = k.ngheNghiep ? thoatHtml(k.ngheNghiep) : 'Chưa cập nhật';
+        if (k.quanHeVoiNguoiChinh && inputQuanHe) {
+            inputQuanHe.value = k.quanHeVoiNguoiChinh;
+            dongBoChipQuanHe(k.quanHeVoiNguoiChinh);
+        }
 
-        const badgeDieuKien = duDinhDanh
-            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Đủ điều kiện ở ghép</span>'
-            : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">Chưa đủ SĐT / CCCD</span>';
+        const coSdt = String(k.soDienThoai || '').trim() !== '';
+        const coCccd = String(k.soCCCD || '').trim() !== '';
+        const sdt = coSdt ? thoatHtml(k.soDienThoai) : '<span class="text-zinc-400 italic font-normal">Chưa có</span>';
+        const cccd = coCccd ? thoatHtml(k.soCCCD) : '<span class="text-zinc-400 italic font-normal">Chưa có CCCD (vẫn được ở cùng)</span>';
 
-        const khungCapNhatDinhDanhHtml = duDinhDanh
-            ? ''
-            : '<div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2.5">' +
-              '<div class="flex items-start gap-2 text-[11px] text-amber-900">' +
-              '<svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-              '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86l-8.17 14.15A2 2 0 003.85 21h16.3a2 2 0 001.73-2.99L13.71 3.86a2 2 0 00-3.42 0z"></path>' +
-              '</svg>' +
-              '<div>' +
-              '<span class="font-semibold">Người ở ghép bắt buộc phải có đầy đủ Số điện thoại và Số CCCD.</span> ' +
-              'Vui lòng bổ sung nhanh bên dưới (thiếu: <strong>' +
-              thoatHtml(layPhanThieuDinhDanh(k)) +
-              '</strong>).' +
-              '</div>' +
-              '</div>' +
-              '<div id="loiCapNhatDinhDanhNhanh" class="hidden p-2 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[11px] space-y-0.5"></div>' +
-              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">' +
-              '<div>' +
-              '<label for="oCapNhatSdtNhanh" class="block font-medium text-zinc-700 mb-1">Số điện thoại <span class="text-red-500">*</span></label>' +
-              '<input type="text" id="oCapNhatSdtNhanh" maxlength="15" value="' +
-              thoatHtml(k.soDienThoai || '') +
-              '" placeholder="Nhập 9-15 chữ số" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-zinc-900 tabular-nums">' +
-              '</div>' +
-              '<div>' +
-              '<label for="oCapNhatCccdNhanh" class="block font-medium text-zinc-700 mb-1">Số CCCD (12 chữ số) <span class="text-red-500">*</span></label>' +
-              '<input type="text" id="oCapNhatCccdNhanh" maxlength="12" value="' +
-              thoatHtml(k.soCCCD || '') +
-              '" placeholder="Nhập đúng 12 chữ số" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-zinc-900 tabular-nums">' +
-              '</div>' +
-              '</div>' +
-              '<div class="flex items-center justify-end">' +
-              '<button type="button" id="nutLuuDinhDanhNhanh" data-ma-khach="' +
-              thoatHtml(k.maKhach) +
-              '" data-url="' +
-              thoatHtml(k.urlCapNhatDinhDanh || '/khach-thue/' + k.maKhach + '/dinh-danh') +
-              '" class="nut-cap-nhat-dinh-danh px-3 py-1.5 text-[11px]">' +
-              'Lưu SĐT &amp; CCCD ngay' +
-              '</button>' +
-              '</div>' +
-              '</div>';
+        const badgeDieuKien = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Có thể thêm ở cùng</span>';
+        const badgeQh = k.quanHeVoiNguoiChinh
+            ? '<span class="px-2 py-0.5 rounded-full bg-zinc-900 text-white text-[10px] font-medium">' + thoatHtml(k.quanHeVoiNguoiChinh) + '</span>'
+            : '';
+
+        let htmlAnhPhu = '';
+        if (k.urlAnhCCCDMatTruoc || k.urlAnhCCCDMatSau) {
+            htmlAnhPhu = '<div class="flex items-center gap-2 pt-1">' +
+                (k.urlAnhCCCDMatTruoc ? '<button type="button" data-phong-to-anh="' + thoatHtml(k.urlAnhCCCDMatTruoc) + '" data-tieu-de-anh="CCCD mặt trước - ' + thoatHtml(k.hoTen) + '" class="px-2 py-1 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-[11px] font-medium text-zinc-700">Xem CCCD mặt trước</button>' : '') +
+                (k.urlAnhCCCDMatSau ? '<button type="button" data-phong-to-anh="' + thoatHtml(k.urlAnhCCCDMatSau) + '" data-tieu-de-anh="CCCD mặt sau - ' + thoatHtml(k.hoTen) + '" class="px-2 py-1 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-[11px] font-medium text-zinc-700">Xem CCCD mặt sau</button>' : '') +
+                '</div>';
+        }
 
         khungKhach.innerHTML =
             '<div class="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-100">' +
             '<div class="flex items-center gap-2.5 min-w-0">' +
-            '<span class="anh-dai-dien-chu">' +
-            thoatHtml(layChuCaiDau(k.hoTen)) +
-            '</span>' +
+            taoAvatarHtml(k) +
             '<div class="min-w-0">' +
-            '<div class="flex items-center gap-2 flex-wrap">' +
-            '<span class="font-bold text-zinc-900 truncate">' +
-            thoatHtml(k.hoTen) +
-            '</span>' +
-            badgeDieuKien +
+            '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<span class="font-bold text-zinc-900 truncate">' + thoatHtml(k.hoTen) + '</span>' +
+            badgeQh + badgeDieuKien +
             '</div>' +
-            '<div class="text-[11px] text-zinc-500">' +
-            gioiTinh +
-            ' &middot; ' +
-            ngaySinh +
+            '<div class="text-[11px] text-zinc-500">' + thoatHtml((k.gioiTinhHienThi || 'Nam') + ' - ' + (k.ngaySinhHienThi || 'Chưa rõ')) + '</div>' +
             '</div>' +
             '</div>' +
-            '</div>' +
-            (k.urlChiTiet
-                ? '<a href="' + thoatHtml(k.urlChiTiet) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-sky-700 hover:underline shrink-0">Mở hồ sơ khách &#8599;</a>'
-                : '') +
+            (k.urlChiTiet ? '<a href="' + thoatHtml(k.urlChiTiet) + '" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-sky-700 hover:underline shrink-0">Hồ sơ</a>' : '') +
             '</div>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">' +
             '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
             '<div class="text-zinc-500 text-[10px]">Số điện thoại</div>' +
-            '<div class="font-semibold text-zinc-900 tabular-nums mt-0.5">' +
-            sdt +
-            '</div>' +
+            '<div class="font-semibold text-zinc-900 tabular-nums mt-0.5">' + sdt + '</div>' +
             '</div>' +
             '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
             '<div class="text-zinc-500 text-[10px]">Số CCCD</div>' +
-            '<div class="font-semibold text-zinc-900 tabular-nums mt-0.5">' +
-            cccd +
+            '<div class="font-semibold text-zinc-900 tabular-nums mt-0.5">' + cccd + '</div>' +
             '</div>' +
             '</div>' +
-            '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
-            '<div class="text-zinc-500 text-[10px]">Nghề nghiệp</div>' +
-            '<div class="text-zinc-800 font-medium mt-0.5">' +
-            ngheNghiep +
-            '</div>' +
-            '</div>' +
-            '<div class="bg-zinc-50 rounded-lg border border-zinc-200 px-3 py-2">' +
-            '<div class="text-zinc-500 text-[10px]">Quê quán / Địa chỉ</div>' +
-            '<div class="text-zinc-800 font-medium mt-0.5">' +
-            diaChi +
-            '</div>' +
-            '</div>' +
-            '</div>' +
-            khungCapNhatDinhDanhHtml;
+            htmlAnhPhu;
 
         khungKhach.classList.remove('hidden');
     }
 
-    function khoiTaoHopChonTimKiem(khungHopChon, cauHinh) {
+    function khoiTaoHopChon(khungHopChon, cauHinh) {
         if (!khungHopChon) return null;
 
         const oAn = khungHopChon.querySelector('input[type="hidden"]');
@@ -391,28 +422,22 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        function locDanhSach(tuKhoa) {
-            if (!danhSachMuc) return;
-            const tuKhoaChuan = boDauTiengViet(tuKhoa);
-            let soKetQua = 0;
-
-            danhSachMuc.querySelectorAll('.muc-lua-chon').forEach(function (muc) {
-                const nguonTim = boDauTiengViet(muc.getAttribute('data-tim-kiem') || muc.textContent);
-                const khop = !tuKhoaChuan || nguonTim.indexOf(tuKhoaChuan) !== -1;
-                muc.classList.toggle('hidden', !khop);
-                if (khop) {
-                    soKetQua += 1;
-                }
-            });
-
-            if (thongBaoTrong) {
-                thongBaoTrong.classList.toggle('hidden', soKetQua > 0);
-            }
-        }
-
         function dongBang() {
             if (bangChon) bangChon.classList.add('hidden');
             if (nutMo) nutMo.classList.remove('dang-mo');
+        }
+
+        function locCucBo(tuKhoa) {
+            if (!danhSachMuc) return;
+            const chuan = boDauTiengViet(tuKhoa);
+            let soKhop = 0;
+            danhSachMuc.querySelectorAll('.muc-lua-chon').forEach(function (muc) {
+                const nguon = boDauTiengViet(muc.getAttribute('data-tim-kiem') || muc.textContent);
+                const khop = !chuan || nguon.indexOf(chuan) !== -1;
+                muc.classList.toggle('hidden', !khop);
+                if (khop) soKhop += 1;
+            });
+            if (thongBaoTrong) thongBaoTrong.classList.toggle('hidden', soKhop > 0);
         }
 
         function moBang() {
@@ -420,35 +445,17 @@ document.addEventListener('DOMContentLoaded', function () {
             dongTatCaBangKhac();
             bangChon.classList.remove('hidden');
             if (nutMo) nutMo.classList.add('dang-mo');
-
-            if (oTimKiem) {
+            if (typeof cauHinh.khiMo === 'function') {
+                cauHinh.khiMo();
+            } else if (oTimKiem) {
                 oTimKiem.value = '';
-                locDanhSach('');
-                oTimKiem.focus();
+                locCucBo('');
             }
-
-            // Tự cuộn phần thân modal nếu bảng chọn xổ xuống chạm mép dưới
-            if (noiDungModalThem) {
-                requestAnimationFrame(function () {
-                    const viTriBang = bangChon.getBoundingClientRect();
-                    const viTriKhung = noiDungModalThem.getBoundingClientRect();
-                    if (viTriBang.bottom > viTriKhung.bottom - 8) {
-                        noiDungModalThem.scrollBy({
-                            top: viTriBang.bottom - viTriKhung.bottom + 16,
-                            behavior: 'smooth',
-                        });
-                    }
-                });
-            }
-        }
-
-        function dangMo() {
-            return Boolean(bangChon && !bangChon.classList.contains('hidden'));
+            if (oTimKiem) oTimKiem.focus();
         }
 
         function datLoi(coLoi) {
-            if (!nutMo) return;
-            nutMo.classList.toggle('loi-hop-chon', Boolean(coLoi));
+            if (nutMo) nutMo.classList.toggle('loi-hop-chon', Boolean(coLoi));
         }
 
         function datLai(coGoiCallback) {
@@ -465,46 +472,45 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             datLoi(false);
             dongBang();
-
-            if (coGoiCallback !== false && typeof cauHinh.onChange === 'function') {
-                cauHinh.onChange('');
+            if (coGoiCallback !== false && typeof cauHinh.khiDoi === 'function') {
+                cauHinh.khiDoi('');
             }
         }
 
-        function chonGiaTri(giaTri) {
-            const giaTriChuoi = giaTri !== null && giaTri !== undefined ? String(giaTri) : '';
-            if (!giaTriChuoi || !danhSachMuc) {
+        function chonGiaTri(giaTri, nhanTuyChon) {
+            const chuoi = giaTri !== null && giaTri !== undefined ? String(giaTri) : '';
+            if (!chuoi) {
                 datLai(true);
                 return;
             }
 
-            let mucTimThay = null;
-            danhSachMuc.querySelectorAll('.muc-lua-chon').forEach(function (muc) {
-                const khop = muc.getAttribute('data-gia-tri') === giaTriChuoi;
-                muc.classList.toggle('dang-chon', khop);
-                if (khop) {
-                    mucTimThay = muc;
-                }
-            });
+            let nhanChon = nhanTuyChon || '';
+            if (danhSachMuc) {
+                danhSachMuc.querySelectorAll('.muc-lua-chon').forEach(function (muc) {
+                    const khop = muc.getAttribute('data-gia-tri') === chuoi;
+                    muc.classList.toggle('dang-chon', khop);
+                    if (khop && !nhanChon) {
+                        nhanChon = muc.getAttribute('data-nhan') || chuoi;
+                    }
+                });
+            }
 
-            if (!mucTimThay) {
+            if (!nhanChon) {
                 datLai(true);
                 return;
             }
 
-            if (oAn) oAn.value = giaTriChuoi;
+            if (oAn) oAn.value = chuoi;
             if (nhanHienThi) {
-                nhanHienThi.textContent = mucTimThay.getAttribute('data-nhan') || giaTriChuoi;
+                nhanHienThi.textContent = nhanChon;
                 nhanHienThi.classList.remove('text-zinc-400');
                 nhanHienThi.classList.add('text-zinc-900', 'font-medium');
             }
-
             datLoi(false);
             anLoiThem();
             dongBang();
-
-            if (typeof cauHinh.onChange === 'function') {
-                cauHinh.onChange(giaTriChuoi);
+            if (typeof cauHinh.khiDoi === 'function') {
+                cauHinh.khiDoi(chuoi);
             }
         }
 
@@ -512,7 +518,7 @@ document.addEventListener('DOMContentLoaded', function () {
             nutMo.addEventListener('click', function (suKien) {
                 suKien.preventDefault();
                 suKien.stopPropagation();
-                if (dangMo()) {
+                if (bangChon && !bangChon.classList.contains('hidden')) {
                     dongBang();
                 } else {
                     moBang();
@@ -522,7 +528,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (oTimKiem) {
             oTimKiem.addEventListener('input', function () {
-                locDanhSach(this.value);
+                if (typeof cauHinh.khiTim === 'function') {
+                    cauHinh.khiTim(this.value);
+                } else {
+                    locCucBo(this.value);
+                }
             });
             oTimKiem.addEventListener('click', function (suKien) {
                 suKien.stopPropagation();
@@ -535,11 +545,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!muc) return;
                 suKien.preventDefault();
                 suKien.stopPropagation();
-                chonGiaTri(muc.getAttribute('data-gia-tri') || '');
+                chonGiaTri(muc.getAttribute('data-gia-tri') || '', muc.getAttribute('data-nhan') || '');
             });
         }
 
-        // Đóng bảng chọn nếu nhấn nút mở modal thêm nhanh khách ngay bên trong dropdown
         if (bangChon) {
             bangChon.addEventListener('click', function (suKien) {
                 if (suKien.target.closest('[data-mo-them-nhanh-khach]')) {
@@ -553,114 +562,62 @@ document.addEventListener('DOMContentLoaded', function () {
             datLai: datLai,
             dongBang: dongBang,
             datLoi: datLoi,
-            dangMo: dangMo,
-            danhSachMuc: danhSachMuc,
-            oAn: oAn,
+            dangMo: function () {
+                return Boolean(bangChon && !bangChon.classList.contains('hidden'));
+            },
         };
     }
 
-    const hopChonPhong = khoiTaoHopChonTimKiem(khungHopChonPhong, {
+    const hopChonPhong = khoiTaoHopChon(khungHopChonPhong, {
         nhanMacDinh: 'Chọn phòng đang thuê còn chỗ trống...',
-        onChange: function (maHopDong) {
+        khiDoi: function (maHopDong) {
             hienThiThongTinPhong(maHopDong);
         },
     });
 
-    const hopChonKhach = khoiTaoHopChonTimKiem(khungHopChonKhach, {
-        nhanMacDinh: 'Chọn khách thuê chưa ở phòng nào...',
-        onChange: function (maKhach) {
+    const hopChonKhach = khoiTaoHopChon(khungHopChonKhach, {
+        nhanMacDinh: 'Chọn người có mối quan hệ với khách chính...',
+        khiDoi: function (maKhach) {
             hienThiThongTinKhach(maKhach);
+        },
+        khiMo: function () {
+            const oTim = khungHopChonKhach ? khungHopChonKhach.querySelector('.o-nhap-tim-kiem') : null;
+            taiDanhSachKhachTheoHopDong(oTim ? oTim.value : '');
+        },
+        khiTim: function (tuKhoa) {
+            clearTimeout(boHenGioTim);
+            boHenGioTim = setTimeout(function () {
+                taiDanhSachKhachTheoHopDong(tuKhoa);
+            }, 220);
         },
     });
 
-    function dungLaiDanhSachKhach(danhSachMang) {
-        if (!hopChonKhach || !hopChonKhach.danhSachMuc) return;
-        const vungMuc = hopChonKhach.danhSachMuc;
+    cacNutPhamVi.forEach(function (nut) {
+        nut.addEventListener('click', function (suKien) {
+            suKien.preventDefault();
+            suKien.stopPropagation();
+            const phamViMoi = this.getAttribute('data-pham-vi-khach') || 'lien_ket';
+            if (phamViMoi === phamViHienTai) return;
+            phamViHienTai = phamViMoi;
+            capNhatGiaoDienTabPhamVi();
+            const oTim = khungHopChonKhach ? khungHopChonKhach.querySelector('.o-nhap-tim-kiem') : null;
+            if (oTim) {
+                oTim.value = '';
+                oTim.focus();
+            }
+            taiDanhSachKhachTheoHopDong('');
+        });
+    });
 
-        vungMuc.innerHTML = danhSachMang
-            .map(function (k) {
-                const hoTen = k.hoTen || '';
-                const sdt = k.soDienThoai || '';
-                const cccd = k.soCCCD || '';
-                const gioiTinh = k.gioiTinhHienThi || 'Nam';
-                const ngaySinh = k.ngaySinhHienThi || 'Chưa rõ';
-                const nhan = hoTen + (sdt ? ' · ' + sdt : '');
-                const tuKhoaTim = [hoTen, sdt, cccd].filter(Boolean).join(' ');
-
-                let cotPhaiHtml = '';
-                const coSdt = String(sdt).trim() !== '';
-                const coCccd = String(cccd).trim() !== '';
-                if (coSdt && coCccd) {
-                    cotPhaiHtml =
-                        '<div class="text-[11px] font-medium text-zinc-800 tabular-nums">' +
-                        thoatHtml(sdt) +
-                        '</div>' +
-                        '<div class="text-[10px] text-zinc-500 tabular-nums">CCCD: ' +
-                        thoatHtml(cccd) +
-                        '</div>';
-                } else if (coSdt && !coCccd) {
-                    cotPhaiHtml =
-                        '<div class="text-[11px] font-medium text-zinc-800 tabular-nums">' +
-                        thoatHtml(sdt) +
-                        '</div>' +
-                        '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-medium">Thiếu CCCD</span>';
-                } else if (!coSdt && coCccd) {
-                    cotPhaiHtml =
-                        '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-medium">Thiếu SĐT</span>' +
-                        '<div class="text-[10px] text-zinc-500 tabular-nums mt-0.5">CCCD: ' +
-                        thoatHtml(cccd) +
-                        '</div>';
-                } else {
-                    cotPhaiHtml =
-                        '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-medium">' +
-                        'Thiếu SĐT &amp; CCCD' +
-                        '</span>';
-                }
-
-                return (
-                    '<div class="muc-lua-chon cursor-pointer flex items-center justify-between gap-3"' +
-                    ' data-gia-tri="' +
-                    thoatHtml(k.maKhach) +
-                    '"' +
-                    ' data-nhan="' +
-                    thoatHtml(nhan) +
-                    '"' +
-                    ' data-tim-kiem="' +
-                    thoatHtml(tuKhoaTim) +
-                    '">' +
-                    '<div class="flex items-center gap-2.5 min-w-0">' +
-                    '<span class="anh-dai-dien-chu">' +
-                    thoatHtml(layChuCaiDau(hoTen)) +
-                    '</span>' +
-                    '<div class="min-w-0">' +
-                    '<div class="font-semibold text-zinc-900 truncate">' +
-                    thoatHtml(hoTen) +
-                    '</div>' +
-                    '<div class="text-[11px] text-zinc-500">' +
-                    thoatHtml(gioiTinh) +
-                    ' &middot; ' +
-                    thoatHtml(ngaySinh) +
-                    '</div>' +
-                    '</div>' +
-                    '</div>' +
-                    '<div class="text-right shrink-0">' +
-                    cotPhaiHtml +
-                    '</div>' +
-                    '</div>'
-                );
-            })
-            .join('');
-
-        if (demKhachCoTheThem) {
-            demKhachCoTheThem.textContent = danhSachMang.length + ' hồ sơ sẵn có';
-        }
-    }
-
-    function dongBoChipQuanHe(giaTri) {
-        const giaTriThuong = String(giaTri || '').trim();
-        cacChipQuanHe.forEach(function (chip) {
-            const khop = chip.getAttribute('data-goi-y-quan-he') === giaTriThuong;
-            chip.classList.toggle('dang-chon', khop);
+    if (nutChuyenTimNguoiNgoai) {
+        nutChuyenTimNguoiNgoai.addEventListener('click', function (suKien) {
+            suKien.preventDefault();
+            suKien.stopPropagation();
+            phamViHienTai = 'nguoi_ngoai';
+            capNhatGiaoDienTabPhamVi();
+            const oTim = khungHopChonKhach ? khungHopChonKhach.querySelector('.o-nhap-tim-kiem') : null;
+            if (oTim) oTim.focus();
+            taiDanhSachKhachTheoHopDong(oTim ? oTim.value : '');
         });
     }
 
@@ -683,7 +640,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function moModal(maHopDongMacDinh) {
         if (!modalThem) return;
         anLoiThem();
-
+        if (inputQuanHe) {
+            inputQuanHe.value = '';
+            dongBoChipQuanHe('');
+        }
         if (hopChonPhong) {
             if (maHopDongMacDinh) {
                 hopChonPhong.chonGiaTri(String(maHopDongMacDinh));
@@ -691,20 +651,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 hopChonPhong.datLai(true);
             }
         }
-
-        if (hopChonKhach) {
-            hopChonKhach.datLai(true);
-        }
-
-        if (inputQuanHe) {
-            inputQuanHe.value = '';
-            dongBoChipQuanHe('');
-        }
-
-        if (noiDungModalThem) {
-            noiDungModalThem.scrollTop = 0;
-        }
-
+        if (noiDungModalThem) noiDungModalThem.scrollTop = 0;
         modalThem.classList.remove('modal-an');
         modalThem.classList.add('modal-hien');
     }
@@ -718,189 +665,43 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Kiểm tra chọn phòng, chọn khách và đủ SĐT + CCCD trước khi gửi form thêm mới
     if (bieuMauThem) {
         bieuMauThem.addEventListener('submit', function (suKien) {
             anLoiThem();
             const thieuPhong = !inputHopDong || !inputHopDong.value;
             const thieuKhach = !inputKhach || !inputKhach.value;
-            const khachDangChon = !thieuKhach ? duLieuKhach[String(inputKhach.value)] : null;
-            const thieuDinhDanh = !thieuKhach && !kiemTraDuDinhDanh(khachDangChon);
 
             if (hopChonPhong) hopChonPhong.datLoi(thieuPhong);
-            if (hopChonKhach) hopChonKhach.datLoi(thieuKhach || thieuDinhDanh);
+            if (hopChonKhach) hopChonKhach.datLoi(thieuKhach);
 
-            if (thieuPhong || thieuKhach || thieuDinhDanh) {
+            if (thieuPhong || thieuKhach) {
                 suKien.preventDefault();
                 const danhSachLoi = [];
-                if (thieuPhong) {
-                    danhSachLoi.push('Vui lòng chọn phòng đang thuê còn chỗ trống.');
-                }
-                if (thieuKhach) {
-                    danhSachLoi.push('Vui lòng chọn khách thuê sẽ ở cùng phòng.');
-                } else if (thieuDinhDanh) {
-                    danhSachLoi.push(
-                        'Khách ' +
-                            (khachDangChon && khachDangChon.hoTen ? khachDangChon.hoTen : 'được chọn') +
-                            ' chưa có đầy đủ ' +
-                            layPhanThieuDinhDanh(khachDangChon) +
-                            '. Vui lòng cập nhật ngay ở thẻ thông tin khách trước khi lưu.'
-                    );
-                    const oSdt = document.getElementById('oCapNhatSdtNhanh');
-                    const oCccd = document.getElementById('oCapNhatCccdNhanh');
-                    if (oSdt && !String(oSdt.value || '').trim()) {
-                        oSdt.focus();
-                    } else if (oCccd) {
-                        oCccd.focus();
-                    }
-                }
+                if (thieuPhong) danhSachLoi.push('Vui lòng chọn phòng đang thuê còn chỗ trống.');
+                if (thieuKhach) danhSachLoi.push('Vui lòng chọn khách thuê sẽ ở cùng phòng.');
                 hienThiLoiThem(danhSachLoi);
             }
         });
     }
 
-    // Xử lý cập nhật nhanh SĐT & CCCD ngay trong thẻ xem trước khách
-    if (khungKhach) {
-        function xuLyCapNhatDinhDanhNhanh(nutLuuDinhDanh) {
-            const maKhach = nutLuuDinhDanh.getAttribute('data-ma-khach');
-            const urlCapNhat = nutLuuDinhDanh.getAttribute('data-url');
-            const oSdt = document.getElementById('oCapNhatSdtNhanh');
-            const oCccd = document.getElementById('oCapNhatCccdNhanh');
-            const khungLoiNhanh = document.getElementById('loiCapNhatDinhDanhNhanh');
-
-            if (!maKhach || !urlCapNhat || !oSdt || !oCccd) return;
-
-            if (khungLoiNhanh) {
-                khungLoiNhanh.innerHTML = '';
-                khungLoiNhanh.classList.add('hidden');
-            }
-
-            const metaCsrf = document.querySelector('meta[name="csrf-token"]');
-            const csrfToken = metaCsrf ? metaCsrf.getAttribute('content') : '';
-            const nhanNutGoc = nutLuuDinhDanh.textContent;
-
-            nutLuuDinhDanh.disabled = true;
-            nutLuuDinhDanh.textContent = 'Đang lưu...';
-
-            fetch(urlCapNhat, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                body: JSON.stringify({
-                    soDienThoai: String(oSdt.value || '').trim(),
-                    soCCCD: String(oCccd.value || '').trim(),
-                }),
-            })
-                .then(function (phanHoi) {
-                    return phanHoi.json().then(function (duLieu) {
-                        return { ok: phanHoi.ok, duLieu: duLieu };
-                    });
-                })
-                .then(function (ketQua) {
-                    if (!ketQua.ok || !ketQua.duLieu || !ketQua.duLieu.thanhCong) {
-                        const errors = ketQua.duLieu && ketQua.duLieu.errors ? ketQua.duLieu.errors : null;
-                        const danhSachLoi = [];
-                        if (errors) {
-                            Object.keys(errors).forEach(function (truong) {
-                                (errors[truong] || []).forEach(function (tb) {
-                                    danhSachLoi.push(tb);
-                                });
-                            });
-                        } else {
-                            danhSachLoi.push(
-                                (ketQua.duLieu && (ketQua.duLieu.thongBao || ketQua.duLieu.message)) ||
-                                    'Không thể cập nhật SĐT và CCCD.'
-                            );
-                        }
-                        if (khungLoiNhanh) {
-                            khungLoiNhanh.innerHTML = danhSachLoi
-                                .map(function (tb) {
-                                    return '<div>&bull; ' + thoatHtml(tb) + '</div>';
-                                })
-                                .join('');
-                            khungLoiNhanh.classList.remove('hidden');
-                        }
-                        return;
-                    }
-
-                    const khachCapNhat = ketQua.duLieu.duLieu;
-                    duLieuKhach[String(maKhach)] = khachCapNhat;
-
-                    const danhSachSapXep = Object.values(duLieuKhach).sort(function (a, b) {
-                        return String(a.hoTen || '').localeCompare(String(b.hoTen || ''), 'vi');
-                    });
-                    dungLaiDanhSachKhach(danhSachSapXep);
-
-                    if (hopChonKhach) {
-                        hopChonKhach.chonGiaTri(String(maKhach));
-                    } else {
-                        hienThiThongTinKhach(String(maKhach));
-                    }
-
-                    hienThiThongBaoThemNhanhKhach(
-                        ketQua.duLieu.thongBao || 'Đã cập nhật SĐT và CCCD cho khách thuê.'
-                    );
-                })
-                .catch(function () {
-                    if (khungLoiNhanh) {
-                        khungLoiNhanh.innerHTML = '<div>&bull; Lỗi kết nối khi cập nhật SĐT và CCCD.</div>';
-                        khungLoiNhanh.classList.remove('hidden');
-                    }
-                })
-                .finally(function () {
-                    if (document.body.contains(nutLuuDinhDanh)) {
-                        nutLuuDinhDanh.disabled = false;
-                        nutLuuDinhDanh.textContent = nhanNutGoc;
-                    }
-                });
-        }
-
-        khungKhach.addEventListener('click', function (suKien) {
-            const nut = suKien.target.closest('#nutLuuDinhDanhNhanh');
-            if (nut) {
-                suKien.preventDefault();
-                xuLyCapNhatDinhDanhNhanh(nut);
-            }
-        });
-
-        khungKhach.addEventListener('keydown', function (suKien) {
-            if (suKien.key === 'Enter' && (suKien.target.id === 'oCapNhatSdtNhanh' || suKien.target.id === 'oCapNhatCccdNhanh')) {
-                suKien.preventDefault();
-                const nut = document.getElementById('nutLuuDinhDanhNhanh');
-                if (nut) {
-                    xuLyCapNhatDinhDanhNhanh(nut);
-                }
-            }
-        });
-    }
-
-    // Cập nhật cache thông tin khách và danh sách chọn khi thêm mới thành công từ modal phụ
     document.addEventListener('khach-thue:da-tao-nhanh', function (suKien) {
         const chiTiet = suKien.detail || {};
-        if (Array.isArray(chiTiet.danhSachKhach)) {
-            const banDoMoi = {};
-            chiTiet.danhSachKhach.forEach(function (k) {
-                banDoMoi[String(k.maKhach)] = k;
-            });
-            duLieuKhach = banDoMoi;
-            dungLaiDanhSachKhach(chiTiet.danhSachKhach);
-        } else if (chiTiet.khachMoi && chiTiet.khachMoi.maKhach) {
-            duLieuKhach[String(chiTiet.khachMoi.maKhach)] = chiTiet.khachMoi;
-            dungLaiDanhSachKhach(Object.values(duLieuKhach));
-        }
+        const khachMoi = chiTiet.khachMoi;
+        if (!khachMoi || !khachMoi.maKhach) return;
+        if (chiTiet.selectId && chiTiet.selectId !== 'maKhachOCungThem') return;
 
-        if (chiTiet.khachMoi && chiTiet.khachMoi.maKhach && hopChonKhach) {
-            if (!chiTiet.selectId || chiTiet.selectId === 'maKhachOCungThem') {
-                hopChonKhach.chonGiaTri(String(chiTiet.khachMoi.maKhach));
-            }
+        duLieuKhach[String(khachMoi.maKhach)] = khachMoi;
+        const nhan = khachMoi.hoTen +
+            (khachMoi.quanHeVoiNguoiChinh ? ' (' + khachMoi.quanHeVoiNguoiChinh + ')' : '') +
+            (khachMoi.soDienThoai ? ' - ' + khachMoi.soDienThoai : '');
+
+        if (hopChonKhach) {
+            hopChonKhach.chonGiaTri(String(khachMoi.maKhach), nhan);
         }
+        taiDanhSachKhachTheoHopDong('');
+        hienThiThongBaoThemNhanhKhach('Đã tạo và chọn khách mới: ' + khachMoi.hoTen + '.');
     });
 
-    // Đóng bảng chọn tìm kiếm khi nhấn ra ngoài
     document.addEventListener('click', function (suKien) {
         if (!suKien.target.closest('.hop-chon-tim-kiem')) {
             if (hopChonPhong) hopChonPhong.dongBang();
@@ -910,18 +711,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (nutMoModal) {
         nutMoModal.addEventListener('click', function () {
-            moModal('');
+            const khungDangChon = document.getElementById('khungChiTietKhachOCung');
+            const maHdMacDinh = khungDangChon ? khungDangChon.getAttribute('data-khung-chi-tiet-hd') || '' : '';
+            moModal(maHdMacDinh);
         });
     }
 
-    cacNutThemTheoHopDong.forEach(function (nut) {
+    document.querySelectorAll('[data-them-o-cung-hop-dong]').forEach(function (nut) {
         nut.addEventListener('click', function () {
-            const maHopDong = this.getAttribute('data-them-o-cung-hop-dong');
-            moModal(maHopDong);
+            moModal(this.getAttribute('data-them-o-cung-hop-dong'));
         });
     });
 
-    // Mở modal sửa thông tin khách ở cùng
+    // Modal sửa quan hệ khách ở cùng
     const bieuMauSua = document.getElementById('bieuMauSuaOCung');
     const oHoTenSua = document.getElementById('hoTenOCungSua');
     const oQuanHeSua = document.getElementById('quanHeOCungSua');
@@ -929,20 +731,53 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('[data-hanh-dong="sua-o-cung"]').forEach(function (nut) {
         nut.addEventListener('click', function () {
-            const maOCung = this.getAttribute('data-ma-o-cung');
-            const hoTen = this.getAttribute('data-ho-ten') || '';
-            const quanHe = this.getAttribute('data-quan-he') || '';
-            const ngayVao = this.getAttribute('data-ngay-vao') || '';
-
             if (bieuMauSua && modalSua) {
-                bieuMauSua.action = '/khach-o-cung/' + maOCung;
-                if (oHoTenSua) oHoTenSua.value = hoTen;
-                if (oQuanHeSua) oQuanHeSua.value = quanHe;
-                if (oNgayVaoSua) oNgayVaoSua.value = ngayVao;
-
+                bieuMauSua.action = '/khach-o-cung/' + this.getAttribute('data-ma-o-cung');
+                if (oHoTenSua) oHoTenSua.value = this.getAttribute('data-ho-ten') || '';
+                if (oQuanHeSua) oQuanHeSua.value = this.getAttribute('data-quan-he') || '';
+                if (oNgayVaoSua) oNgayVaoSua.value = this.getAttribute('data-ngay-vao') || '';
                 modalSua.classList.remove('modal-an');
                 modalSua.classList.add('modal-hien');
                 if (oQuanHeSua) oQuanHeSua.focus();
+            }
+        });
+    });
+
+    // Modal gỡ / xóa mối quan hệ khách ở cùng
+    const modalGo = document.getElementById('modalGoKhachOCung');
+    const bieuMauGo = document.getElementById('bieuMauGoOCung');
+    const moTaGoOCung = document.getElementById('moTaGoOCung');
+    const tenKhachChinhGo = document.getElementById('tenKhachChinhGoOCung');
+    const oNgayRoiGo = document.getElementById('ngayRoiDiGoOCung');
+    const oXoaNhapNham = document.getElementById('xoaDoNhapNhamOCung');
+    const khungNgayRoiGo = document.getElementById('khungNgayRoiGoOCung');
+
+    if (oXoaNhapNham && khungNgayRoiGo) {
+        oXoaNhapNham.addEventListener('change', function () {
+            khungNgayRoiGo.classList.toggle('opacity-50', this.checked);
+            if (oNgayRoiGo) oNgayRoiGo.disabled = this.checked;
+        });
+    }
+
+    document.querySelectorAll('[data-hanh-dong="go-o-cung"]').forEach(function (nut) {
+        nut.addEventListener('click', function () {
+            if (bieuMauGo && modalGo) {
+                bieuMauGo.action = '/khach-o-cung/' + this.getAttribute('data-ma-o-cung');
+                if (moTaGoOCung) {
+                    moTaGoOCung.textContent = 'Gỡ ' + (this.getAttribute('data-ho-ten') || '') + ' khỏi danh sách ở cùng Phòng ' + (this.getAttribute('data-so-phong') || '');
+                }
+                if (tenKhachChinhGo) {
+                    tenKhachChinhGo.textContent = this.getAttribute('data-ten-khach-chinh') || 'Khách đại diện';
+                }
+                if (oXoaNhapNham) oXoaNhapNham.checked = false;
+                if (khungNgayRoiGo) khungNgayRoiGo.classList.remove('opacity-50');
+                if (oNgayRoiGo) {
+                    oNgayRoiGo.disabled = false;
+                    const ngayVao = this.getAttribute('data-ngay-vao') || '';
+                    if (ngayVao) oNgayRoiGo.min = ngayVao;
+                }
+                modalGo.classList.remove('modal-an');
+                modalGo.classList.add('modal-hien');
             }
         });
     });
@@ -953,19 +788,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.hop-thoai-modal').forEach(function (modal) {
         modal.addEventListener('click', function (suKien) {
-            if (suKien.target === modal) {
-                dongTatCaModal();
-            }
+            if (suKien.target === modal) dongTatCaModal();
         });
     });
 
     document.addEventListener('keydown', function (suKien) {
         if (suKien.key === 'Escape') {
-            if (modalPhu && modalPhu.classList.contains('modal-hien')) {
-                return;
-            }
-            const coBangDangMo = (hopChonPhong && hopChonPhong.dangMo()) || (hopChonKhach && hopChonKhach.dangMo());
-            if (coBangDangMo) {
+            if (modalPhu && modalPhu.classList.contains('modal-hien')) return;
+            if ((hopChonPhong && hopChonPhong.dangMo()) || (hopChonKhach && hopChonKhach.dangMo())) {
                 if (hopChonPhong) hopChonPhong.dongBang();
                 if (hopChonKhach) hopChonKhach.dongBang();
                 return;

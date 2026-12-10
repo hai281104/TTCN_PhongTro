@@ -6,6 +6,7 @@
     <title>Quản Lý Khách Thuê - Hệ Thống Quản Lý Nhà Trọ</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="{{ asset('css/quan-ly-khach.css') }}">
+    <script src="{{ asset('js/xem-truoc-anh-va-phong-to.js') }}" defer></script>
     <script src="{{ asset('js/quan-ly-khach.js') }}" defer></script>
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
@@ -43,6 +44,10 @@
                         <a href="{{ route('khach-o-cung.danh-sach') }}"
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
+                        </a>
+                        <a href="{{ route('lich-su-luu-tru.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Lịch sử lưu trú
                         </a>
                         <a href="{{ route('dich-vu.danh-sach') }}"
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
@@ -125,22 +130,22 @@
 
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">Đang thuê phòng</div>
-                    <div class="text-2xl font-bold text-sky-700 mt-1 tabular-nums">{{ $soKhachDangThue }}</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soKhachDangThue }}</div>
                 </div>
 
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">Chưa thuê phòng</div>
-                    <div class="text-2xl font-bold text-zinc-700 mt-1 tabular-nums">{{ $soKhachChuaThue }}</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soKhachChuaThue }}</div>
                 </div>
 
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">Chưa làm tạm trú</div>
-                    <div class="text-2xl font-bold text-red-600 mt-1 tabular-nums">{{ $soKhachChuaTamTru }}</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soKhachChuaTamTru }}</div>
                 </div>
 
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs col-span-2 md:col-span-1">
                     <div class="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">Đã có tài khoản</div>
-                    <div class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{{ $soKhachCoTaiKhoan }}</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soKhachCoTaiKhoan }}</div>
                 </div>
             </div>
 
@@ -189,6 +194,14 @@
                             <option value="">Tài khoản đăng nhập</option>
                             <option value="CO_TAI_KHOAN" {{ request('taiKhoan') === 'CO_TAI_KHOAN' ? 'selected' : '' }}>Đã có tài khoản</option>
                             <option value="CHUA_CO_TAI_KHOAN" {{ request('taiKhoan') === 'CHUA_CO_TAI_KHOAN' ? 'selected' : '' }}>Chưa có tài khoản</option>
+                            <option value="KHOA_KHAI_BAO" {{ request('taiKhoan') === 'KHOA_KHAI_BAO' ? 'selected' : '' }}>Đang khóa khai báo</option>
+                        </select>
+
+                        <select name="trangThaiCCCD"
+                            class="px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-xs text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white transition-all">
+                            <option value="">Tình trạng CCCD</option>
+                            <option value="CO_CCCD" {{ request('trangThaiCCCD') === 'CO_CCCD' ? 'selected' : '' }}>Đã có CCCD</option>
+                            <option value="CHUA_CO_CCCD" {{ request('trangThaiCCCD') === 'CHUA_CO_CCCD' ? 'selected' : '' }}>Chưa có CCCD (trẻ nhỏ...)</option>
                         </select>
 
                         <button type="submit"
@@ -196,7 +209,7 @@
                             Lọc
                         </button>
 
-                        @if (request()->hasAny(['tuKhoa', 'tinhTrang', 'maPhong', 'tamTru', 'taiKhoan']))
+                        @if (request()->hasAny(['tuKhoa', 'tinhTrang', 'maPhong', 'tamTru', 'taiKhoan', 'trangThaiCCCD']))
                             <a href="{{ route('khach-thue.danh-sach') }}"
                                 class="px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-600 text-xs font-medium hover:bg-zinc-100 transition-colors">
                                 Xóa bộ lọc
@@ -219,8 +232,7 @@
                     <svg class="w-12 h-12 text-zinc-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                     </svg>
-                    <h3 class="text-sm font-semibold text-zinc-900 mb-1">Không tìm thấy hồ sơ khách thuê nào</h3>
-                    <p class="text-xs text-zinc-500 mb-4">Thử thay đổi bộ lọc tìm kiếm hoặc thêm hồ sơ khách thuê mới.</p>
+                    <h3 class="text-sm font-semibold text-zinc-900">Không tìm thấy hồ sơ khách thuê nào</h3>
                 </div>
             @else
                 <div class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs mb-4">
@@ -228,12 +240,11 @@
                         <table class="min-w-full divide-y divide-zinc-200 text-xs">
                             <thead class="bg-zinc-50 text-zinc-500 font-medium text-[11px] border-b border-zinc-200">
                                 <tr>
-                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Khách thuê & Giới tính</th>
-                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Số ĐT & CCCD</th>
-                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Phòng đang ở</th>
+                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Khách thuê</th>
+                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Số điện thoại</th>
+                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Phòng</th>
                                     <th scope="col" class="px-3 py-2.5 text-center whitespace-nowrap">Tạm trú</th>
                                     <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Tài khoản</th>
-                                    <th scope="col" class="px-3 py-2.5 text-left whitespace-nowrap">Quê quán / Nghề nghiệp</th>
                                     <th scope="col" class="px-3.5 py-2.5 text-right whitespace-nowrap sticky right-0 bg-zinc-50 z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)]">Thao tác</th>
                                 </tr>
                             </thead>
@@ -241,53 +252,74 @@
                                 @foreach ($danhSachKhach as $khach)
                                     @php
                                         $thongTinPhong = $khach->layThongTinPhongHienTai();
+                                        $gioiTinhNamSinh = ($khach->gioiTinh === 'NU' ? 'Nữ' : ($khach->gioiTinh === 'KHAC' ? 'Khác' : 'Nam'))
+                                            . ($khach->ngaySinh ? ' · ' . \Carbon\Carbon::parse($khach->ngaySinh)->format('Y') : '');
+                                        $moTaKhach = trim($khach->hoTen . ' (' . $gioiTinhNamSinh . ')' . ($khach->diaChi ? ' — ' . $khach->diaChi : ''));
+                                        $soPhongKhach = ($thongTinPhong && $thongTinPhong['phongTro']) ? (string) $thongTinPhong['phongTro']->soPhong : '';
+                                        $nhanPhongKhach = $soPhongKhach !== ''
+                                            ? (stripos($soPhongKhach, 'P') === 0 ? $soPhongKhach : 'P.' . $soPhongKhach)
+                                            : '';
+                                        $urlChanDung = $khach->layUrlAnh('chan-dung');
+                                        $urlCccdTruoc = $khach->layUrlAnh('cccd-mat-truoc');
+                                        $urlCccdSau = $khach->layUrlAnh('cccd-mat-sau');
                                     @endphp
                                     <tr class="hover:bg-zinc-50/80 transition-colors group">
                                         <td class="px-3 py-2 whitespace-nowrap">
-                                            <div class="flex items-center gap-2">
-                                                <div class="w-6 h-6 rounded-full bg-zinc-900 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
-                                                    {{ mb_substr($khach->hoTen, 0, 1) }}
+                                            <div class="flex items-center gap-2.5">
+                                                @if ($urlChanDung)
+                                                    <img src="{{ $urlChanDung }}" alt="{{ $khach->hoTen }}"
+                                                        data-phong-to-anh="{{ $urlChanDung }}"
+                                                        data-tieu-de-anh="Ảnh chân dung - {{ $khach->hoTen }}"
+                                                        class="w-7 h-7 rounded-full object-cover border border-zinc-200 shrink-0 cursor-zoom-in">
+                                                @else
+                                                    <span class="w-7 h-7 rounded-full bg-zinc-900 text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                                                        {{ mb_strtoupper(mb_substr($khach->hoTen, 0, 1, 'UTF-8'), 'UTF-8') }}
+                                                    </span>
+                                                @endif
+                                                <div class="min-w-0 flex items-center gap-1.5">
+                                                    <a href="{{ route('khach-thue.chi-tiet', $khach->maKhach) }}" class="font-semibold text-zinc-900 hover:underline o-cat-gon" title="{{ $moTaKhach }}">
+                                                        {{ $khach->hoTen }}
+                                                    </a>
+                                                    @if ($khach->laTreNho())
+                                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">Trẻ nhỏ</span>
+                                                    @endif
+                                                    @if ($khach->coAnhCCCD())
+                                                        <button type="button"
+                                                            data-phong-to-anh="{{ $urlCccdTruoc ?: $urlCccdSau }}"
+                                                            data-tieu-de-anh="Ảnh CCCD - {{ $khach->hoTen }}"
+                                                            title="Đã có ảnh CCCD — nhấn để xem nhanh"
+                                                            class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
+                                                            Ảnh CCCD
+                                                        </button>
+                                                    @endif
                                                 </div>
-                                                <a href="{{ route('khach-thue.chi-tiet', $khach->maKhach) }}" class="font-semibold text-zinc-900 hover:underline">
-                                                    {{ $khach->hoTen }}
-                                                </a>
-                                                <span class="text-[11px] text-zinc-400">
-                                                    ({{ $khach->gioiTinh === 'NU' ? 'Nữ' : ($khach->gioiTinh === 'KHAC' ? 'Khác' : 'Nam') }}{{ $khach->ngaySinh ? ', ' . \Carbon\Carbon::parse($khach->ngaySinh)->format('Y') : '' }})
-                                                </span>
                                             </div>
                                         </td>
 
-                                        <td class="px-3 py-2 whitespace-nowrap tabular-nums">
-                                            <span class="font-medium {{ $khach->soDienThoai ? 'text-zinc-900' : 'text-zinc-400 italic' }}">
-                                                {{ $khach->soDienThoai ?: 'Chưa có SĐT' }}
-                                            </span>
-                                            <span class="text-zinc-300 mx-1">|</span>
-                                            <span class="{{ $khach->soCCCD ? 'text-zinc-600' : 'text-zinc-400 italic' }} text-[11px]">
-                                                CCCD: {{ $khach->soCCCD ?: 'Chưa có' }}
-                                            </span>
+                                        <td class="px-3 py-2 whitespace-nowrap tabular-nums" title="CCCD: {{ $khach->soCCCD ?: 'Chưa có' }}">
+                                            <div class="{{ $khach->soDienThoai ? 'font-medium text-zinc-900' : 'text-zinc-400' }}">
+                                                {{ $khach->soDienThoai ?: '-' }}
+                                            </div>
+                                            @if (!$khach->soCCCD)
+                                                <div class="text-[10px] text-zinc-400">Chưa có CCCD</div>
+                                            @endif
                                         </td>
 
                                         <td class="px-3 py-2 whitespace-nowrap">
                                             @if ($thongTinPhong && $thongTinPhong['phongTro'])
-                                                <div class="inline-flex items-center gap-1.5">
+                                                <div class="inline-flex items-center gap-1.5 flex-nowrap">
                                                     <a href="{{ route('phong-tro.chi-tiet', $thongTinPhong['phongTro']->maPhong) }}"
-                                                        class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100">
-                                                        P.{{ $thongTinPhong['phongTro']->soPhong }}
+                                                        class="text-xs font-semibold text-zinc-900 hover:text-sky-700 hover:underline tabular-nums">
+                                                        {{ $nhanPhongKhach }}
                                                     </a>
                                                     @if ($thongTinPhong['laDaiDien'])
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                                            Đại diện
-                                                        </span>
+                                                        <span class="the-thong-tin">Đại diện</span>
                                                     @else
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                                            Ở cùng
-                                                        </span>
+                                                        <span class="the-thong-tin the-thong-tin-them">Ở cùng</span>
                                                     @endif
                                                 </div>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                                    Chưa thuê
-                                                </span>
+                                                <span class="text-xs text-zinc-400">Chưa thuê</span>
                                             @endif
                                         </td>
 
@@ -296,7 +328,7 @@
                                                 @csrf
                                                 @method('PATCH')
                                                 <button type="submit" title="Nhấp để đổi trạng thái tạm trú"
-                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium transition-colors {{ $khach->daDangKyTamTru ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100' }}">
+                                                    class="nhan-trang-thai nhan-trang-thai-nut {{ $khach->daDangKyTamTru ? 'nhan-trang-thai-thanh-cong' : 'nhan-trang-thai-nguy-hiem' }}">
                                                     {{ $khach->daDangKyTamTru ? 'Đã ĐK' : 'Chưa ĐK' }}
                                                 </button>
                                             </form>
@@ -304,18 +336,19 @@
 
                                         <td class="px-3 py-2 whitespace-nowrap">
                                             @if ($khach->nguoiDung)
-                                                <span class="font-medium text-emerald-700 text-[11px]" title="{{ $khach->nguoiDung->email }}">
-                                                    {{ $khach->nguoiDung->email }}
-                                                </span>
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="font-medium text-zinc-700 text-xs o-cat-gon-rong" title="{{ $khach->nguoiDung->email }}">
+                                                        {{ $khach->nguoiDung->email }}
+                                                    </span>
+                                                    @if (!$khach->choPhepTuKhaiBao)
+                                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-50 text-red-700 border border-red-200"
+                                                            title="{{ $khach->lyDoKhoaKhaiBao ?: 'Đã khóa quyền tự khai báo người ở cùng' }}">
+                                                            Khóa KB
+                                                        </span>
+                                                    @endif
+                                                </div>
                                             @else
-                                                <span class="text-amber-700 text-[11px]">Chưa cấp</span>
-                                            @endif
-                                        </td>
-
-                                        <td class="px-3 py-2 whitespace-nowrap text-zinc-600 max-w-[220px] truncate" title="{{ $khach->diaChi ?: 'Chưa cập nhật' }}">
-                                            <span>{{ $khach->diaChi ?: '—' }}</span>
-                                            @if ($khach->ngheNghiep)
-                                                <span class="text-zinc-400 text-[11px]">({{ $khach->ngheNghiep }})</span>
+                                                <span class="text-zinc-400 text-xs">Chưa cấp</span>
                                             @endif
                                         </td>
 
@@ -338,8 +371,11 @@
                                                     data-dia-chi="{{ $khach->diaChi }}"
                                                     data-nghe-nghiep="{{ $khach->ngheNghiep }}"
                                                     data-tam-tru="{{ $khach->daDangKyTamTru ? '1' : '0' }}"
+                                                    data-url-chan-dung="{{ $urlChanDung ?: '' }}"
+                                                    data-url-cccd-truoc="{{ $urlCccdTruoc ?: '' }}"
+                                                    data-url-cccd-sau="{{ $urlCccdSau ?: '' }}"
                                                     class="nut-thao-tac nut-thao-tac-sua" title="Sửa thông tin {{ $khach->hoTen }}">
-                                                    <span>✎ Sửa</span>
+                                                    <span>Sửa</span>
                                                 </button>
 
                                                 @if (!$khach->maNguoiDung)
@@ -367,16 +403,18 @@
                     </div>
                 </div>
 
-                <div class="mt-3">
-                    @include('partials.phan-trang-nhanh', ['paginator' => $danhSachKhach])
-                </div>
+                @if ($danhSachKhach->hasPages())
+                    <div class="mt-3">
+                        @include('partials.phan-trang-nhanh', ['paginator' => $danhSachKhach])
+                    </div>
+                @endif
             @endif
         </main>
     </div>
 
     <!-- MODAL THÊM KHÁCH THUÊ -->
-    <div id="modalThemKhach" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
-        <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+    <div id="modalThemKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
+        <div class="chuyen-dong-modal hop-thoai-rat-rong bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden">
             <!-- Header Modal -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-50/70 shrink-0">
                 <div class="flex items-center gap-3">
@@ -385,7 +423,6 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-semibold text-zinc-900">Thêm hồ sơ khách thuê mới</h3>
-                        <p class="text-[11px] text-zinc-500">Thông tin cá nhân, CCCD và tài khoản hệ thống</p>
                     </div>
                 </div>
                 <button type="button" data-dong-modal class="text-zinc-400 hover:text-zinc-700 p-1.5 rounded-lg hover:bg-zinc-100 transition-colors">
@@ -396,9 +433,11 @@
             </div>
 
             <!-- Form Body -->
-            <form action="{{ route('khach-thue.tao-moi') }}" method="POST" class="flex flex-col flex-1 overflow-hidden">
+            <form action="{{ route('khach-thue.tao-moi') }}" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
-                <div class="p-6 overflow-y-auto flex-1 text-xs space-y-4">
+                <div class="p-6 overflow-y-auto flex-1 text-xs">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div class="lg:col-span-7 space-y-3.5">
                     <!-- KHỐI 1: THÔNG TIN CÁ NHÂN & CCCD (GỘP CHUNG) -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3.5">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -481,12 +520,68 @@
                         </div>
                     </div>
 
-                    <!-- KHỐI 2: TÀI KHOẢN ĐĂNG NHẬP -->
+                    <!-- KHỐI 3: MỐI QUAN HỆ VỚI KHÁCH ĐÃ CÓ (NHIỀU - NHIỀU) -->
+                    <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3"
+                        id="khungMoiQuanHeThem"
+                        data-loai-quan-he='@json($danhSachLoaiQuanHe)'>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
+                                <span>2. Mối quan hệ với khách trong hệ thống</span>
+                            </span>
+                            <button type="button" id="nutThemDongQuanHe"
+                                class="px-2.5 py-1 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800 text-[11px] font-medium transition-colors">
+                                + Thêm mối quan hệ
+                            </button>
+                        </div>
+
+                        <p id="ghiChuChuaCoQuanHeThem" class="text-xs text-zinc-500 bg-white border border-dashed border-zinc-200 rounded-lg px-3 py-2.5 text-center">
+                            Chưa có mối quan hệ liên kết.
+                        </p>
+
+                        <div id="danhSachDongQuanHeThem" class="space-y-2.5"></div>
+                    </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-3.5">
+                    <!-- KHỐI 2: HÌNH ẢNH HỒ SƠ (CHÂN DUNG & CCCD) -->
+                    <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
+                        <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
+                            <span>3. Hình ảnh chân dung &amp; CCCD</span>
+                        </div>
+
+                        <div class="luoi-anh-cot-ben">
+                            @include('partials.o-tai-anh-ho-so', [
+                                'tenTruong' => 'anhChanDung',
+                                'idGoc' => 'anhChanDungThem',
+                                'nhan' => 'Ảnh chân dung',
+                                'nhanNutChup' => 'Chụp mặt',
+                                'cheDoCamera' => 'user',
+                            ])
+                            @include('partials.o-tai-anh-ho-so', [
+                                'tenTruong' => 'anhCCCDMatTruoc',
+                                'idGoc' => 'anhCCCDTruocThem',
+                                'nhan' => 'CCCD mặt trước',
+                                'nhanNutChup' => 'Chụp',
+                                'cheDoCamera' => 'environment',
+                            ])
+                            @include('partials.o-tai-anh-ho-so', [
+                                'tenTruong' => 'anhCCCDMatSau',
+                                'idGoc' => 'anhCCCDSauThem',
+                                'nhan' => 'CCCD mặt sau',
+                                'nhanNutChup' => 'Chụp',
+                                'cheDoCamera' => 'environment',
+                            ])
+                        </div>
+                    </div>
+
+                    <!-- KHỐI 4: TÀI KHOẢN ĐĂNG NHẬP -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center justify-between">
                             <span class="flex items-center gap-1.5">
                                 <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
-                                <span>2. Tài khoản đăng nhập hệ thống</span>
+                                <span>4. Tài khoản đăng nhập hệ thống</span>
                             </span>
                         </div>
 
@@ -511,6 +606,8 @@
                             </div>
                         </div>
                     </div>
+                    </div>
+                    </div>
                 </div>
 
                 <!-- Footer Modal (Nút Lưu Cố Định) -->
@@ -529,17 +626,16 @@
     </div>
 
     <!-- MODAL SỬA KHÁCH THUÊ -->
-    <div id="modalSuaKhach" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
-        <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+    <div id="modalSuaKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
+        <div class="chuyen-dong-modal hop-thoai-rat-rong bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden">
             <!-- Header Modal -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-50/70 shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        ✎
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                     </div>
                     <div>
                         <h3 class="text-sm font-semibold text-zinc-900">Cập nhật hồ sơ khách thuê</h3>
-                        <p class="text-[11px] text-zinc-500">Chỉnh sửa thông tin cá nhân, CCCD và tạm trú</p>
                     </div>
                 </div>
                 <button type="button" data-dong-modal class="text-zinc-400 hover:text-zinc-700 p-1.5 rounded-lg hover:bg-zinc-100 transition-colors">
@@ -550,12 +646,13 @@
             </div>
 
             <!-- Form Body -->
-            <form id="bieuMauSuaKhach" action="" method="POST" class="flex flex-col flex-1 overflow-hidden">
+            <form id="bieuMauSuaKhach" action="" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
                 @method('PUT')
                 <div class="p-6 overflow-y-auto flex-1 text-xs">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     <!-- KHỐI THÔNG TIN CÁ NHÂN & CCCD (GỘP CHUNG) -->
-                    <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3.5">
+                    <div class="lg:col-span-7 bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3.5">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
                             <span>Thông tin cá nhân & CCCD</span>
@@ -635,6 +732,42 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- KHỐI HÌNH ẢNH HỒ SƠ -->
+                    <div class="lg:col-span-5 bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
+                        <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
+                            <span>Hình ảnh chân dung &amp; CCCD</span>
+                        </div>
+
+                        <div class="luoi-anh-cot-ben">
+                            @include('partials.o-tai-anh-ho-so', [
+                                'tenTruong' => 'anhChanDung',
+                                'idGoc' => 'anhChanDungSua',
+                                'nhan' => 'Ảnh chân dung',
+                                'nhanNutChup' => 'Chụp mới',
+                                'cheDoCamera' => 'user',
+                                'choPhepXoa' => true,
+                            ])
+                            @include('partials.o-tai-anh-ho-so', [
+                                'tenTruong' => 'anhCCCDMatTruoc',
+                                'idGoc' => 'anhCCCDTruocSua',
+                                'nhan' => 'CCCD mặt trước',
+                                'nhanNutChup' => 'Chụp',
+                                'cheDoCamera' => 'environment',
+                                'choPhepXoa' => true,
+                            ])
+                            @include('partials.o-tai-anh-ho-so', [
+                                'tenTruong' => 'anhCCCDMatSau',
+                                'idGoc' => 'anhCCCDSauSua',
+                                'nhan' => 'CCCD mặt sau',
+                                'nhanNutChup' => 'Chụp',
+                                'cheDoCamera' => 'environment',
+                                'choPhepXoa' => true,
+                            ])
+                        </div>
+                    </div>
+                    </div>
                 </div>
 
                 <!-- Footer Modal (Nút Lưu Cố Định) -->
@@ -653,11 +786,15 @@
     </div>
 
     <!-- MODAL CẤP TÀI KHOẢN -->
-    <div id="modalCapTaiKhoan" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div id="modalCapTaiKhoan" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-lg w-full p-6">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                 <h3 class="text-sm font-semibold text-zinc-900">Cấp tài khoản đăng nhập</h3>
-                <button type="button" data-dong-modal class="text-zinc-400 hover:text-zinc-700 text-base">&times;</button>
+                <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
             </div>
 
             <form id="bieuMauCapTaiKhoan" action="" method="POST">
@@ -697,14 +834,13 @@
     </div>
 
     <!-- MODAL CHI TIẾT KHÁCH THUÊ (RỘNG RÃI 2 CỘT KHÔNG CẦN CUỘN) -->
-    <div id="modalChiTietKhach" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
+    <div id="modalChiTietKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
         <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-5xl w-full p-6 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3.5 border-b border-zinc-200 mb-5">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-bold text-xs">KT</div>
                     <div>
                         <h3 id="chiTietTenKhach" class="text-sm font-semibold text-zinc-900">Chi tiết khách thuê</h3>
-                        <p class="text-[11px] text-zinc-500">Hồ sơ nhân thân, CCCD, tình trạng tạm trú và hợp đồng thuê phòng</p>
                     </div>
                 </div>
                 <button type="button" data-dong-modal class="text-zinc-400 hover:text-zinc-700 p-1.5 rounded-lg hover:bg-zinc-100 transition-colors">
@@ -728,7 +864,7 @@
     </div>
 
     <!-- MODAL XÁC NHẬN XÓA -->
-    <div id="modalXacNhanXoaKhach" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div id="modalXacNhanXoaKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-sm w-full p-6 text-center">
             <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -756,5 +892,6 @@
             </form>
         </div>
     </div>
+    @include('partials.modal-phong-to-anh')
 </body>
 </html>

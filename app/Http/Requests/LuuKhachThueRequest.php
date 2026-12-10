@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\LuuTruAnhHoSo;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LuuKhachThueRequest extends FormRequest
 {
@@ -24,6 +26,22 @@ class LuuKhachThueRequest extends FormRequest
         }
         if ($this->has('soDienThoai') && trim((string) $this->input('soDienThoai')) === '') {
             $duLieuGop['soDienThoai'] = null;
+        }
+        if ($this->has('maKhachLienKet') && trim((string) $this->input('maKhachLienKet')) === '') {
+            $duLieuGop['maKhachLienKet'] = null;
+        }
+        if ($this->has('moiQuanHe') && is_array($this->input('moiQuanHe'))) {
+            $danhSachLoc = [];
+            foreach ($this->input('moiQuanHe') as $dong) {
+                if (is_array($dong) && !empty($dong['maKhachLienKet'])) {
+                    $danhSachLoc[] = [
+                        'maKhachLienKet' => (int) $dong['maKhachLienKet'],
+                        'loaiQuanHe' => isset($dong['loaiQuanHe']) ? trim((string) $dong['loaiQuanHe']) : '',
+                        'ghiChu' => isset($dong['ghiChu']) ? trim((string) $dong['ghiChu']) : null,
+                    ];
+                }
+            }
+            $duLieuGop['moiQuanHe'] = $danhSachLoc;
         }
         if (!empty($duLieuGop)) {
             $this->merge($duLieuGop);
@@ -123,7 +141,36 @@ class LuuKhachThueRequest extends FormRequest
                 'string',
                 'min:6',
             ],
-        ];
+            'maKhachLienKet' => [
+                'nullable',
+                'integer',
+                Rule::exists('KhachThue', 'maKhach')->where('dangHoatDong', 1),
+            ],
+            'loaiQuanHe' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+            'moiQuanHe' => [
+                'nullable',
+                'array',
+            ],
+            'moiQuanHe.*.maKhachLienKet' => [
+                'required',
+                'integer',
+                Rule::exists('KhachThue', 'maKhach')->where('dangHoatDong', 1),
+            ],
+            'moiQuanHe.*.loaiQuanHe' => [
+                'required',
+                'string',
+                'max:50',
+            ],
+            'moiQuanHe.*.ghiChu' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+        ] + LuuTruAnhHoSo::layQuyTacXacThuc();
     }
 
     /**
@@ -162,6 +209,11 @@ class LuuKhachThueRequest extends FormRequest
             'email.unique' => 'Địa chỉ email này đã được sử dụng bởi một tài khoản khác.',
             'matKhau.required_if' => 'Vui lòng nhập mật khẩu cho tài khoản khách thuê.',
             'matKhau.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
-        ];
+            'maKhachLienKet.exists' => 'Khách thuê được chọn để liên kết mối quan hệ không tồn tại.',
+            'loaiQuanHe.max' => 'Loại mối quan hệ không được vượt quá 50 ký tự.',
+            'moiQuanHe.*.maKhachLienKet.exists' => 'Một khách thuê trong danh sách mối quan hệ không tồn tại.',
+            'moiQuanHe.*.loaiQuanHe.required' => 'Vui lòng chọn loại mối quan hệ cho khách thuê đã liên kết.',
+            'moiQuanHe.*.loaiQuanHe.max' => 'Loại mối quan hệ không được vượt quá 50 ký tự.',
+        ] + LuuTruAnhHoSo::layThongBaoXacThuc();
     }
 }

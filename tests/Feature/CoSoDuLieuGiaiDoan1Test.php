@@ -329,19 +329,16 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
         ]);
         $this->assertNotNull($cuTruCu->maCuTru);
 
-        // Bản ghi đang ở (ngayRoiDi NULL) phải bị trigger trg_cutru_truoc_them chặn
-        try {
-            LichSuCuTru::create([
-                'maHopDong' => $hd->maHopDong,
-                'maKhach' => $khachThieuCCCD->maKhach,
-                'ngayVaoO' => '2026-10-01',
-                'ngayRoiDi' => null,
-                'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
-            ]);
-            $this->fail('Trigger trg_cutru_truoc_them đáng lẽ phải chặn khách thiếu CCCD vào ở.');
-        } catch (QueryException $e) {
-            $this->assertStringContainsString('CCCD', $e->getMessage());
-        }
+        // Người ở cùng (không phải đại diện ký HĐ) được phép vào cư trú dù chưa có CCCD/SĐT (vd: trẻ nhỏ)
+        $cuTruKhongCCCD = LichSuCuTru::create([
+            'maHopDong' => $hd->maHopDong,
+            'maKhach' => $khachThieuCCCD->maKhach,
+            'ngayVaoO' => '2026-10-01',
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Con',
+        ]);
+        $this->assertNotNull($cuTruKhongCCCD->maCuTru);
+        $this->assertEquals(1, $hd->fresh()->soLuongNguoi);
     }
 
     public function test_dich_vu_su_dung_va_phieu_thu_tu_dong_tinh_tien_va_khoa_khi_da_thanh_toan()

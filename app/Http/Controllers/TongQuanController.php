@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\DichVu;
 use App\Models\HopDong;
+use App\Models\KhaiBaoNguoiOCung;
 use App\Models\KhachThue;
+use App\Models\MoiQuanHeKhach;
 use App\Models\PhieuThu;
 use App\Models\PhongTro;
 use App\Models\SuDungDichVu;
@@ -23,9 +25,10 @@ class TongQuanController extends Controller
         $phongSuaChua = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', PhongTro::TRANG_THAI_DANG_SUA_CHUA)->count();
         $tongKhachThue = KhachThue::where('dangHoatDong', 1)->count();
 
-        // Thống kê phiếu thu và công nợ chưa thanh toán
+        // Thống kê phiếu thu, công nợ chưa thanh toán và yêu cầu khai báo chờ duyệt
         $tongTienNo = PhieuThu::where('trangThai', PhieuThu::TRANG_THAI_CHUA_THANH_TOAN)->sum('tongTienPhaiTra');
         $soPhieuThuChuaThanhToan = PhieuThu::where('trangThai', PhieuThu::TRANG_THAI_CHUA_THANH_TOAN)->count();
+        $soKhaiBaoChoDuyet = KhaiBaoNguoiOCung::where('trangThaiDuyet', KhaiBaoNguoiOCung::TRANG_THAI_CHO_DUYET)->count();
 
         $danhSachPhongGanDay = PhongTro::where('dangHoatDong', 1)
             ->with(['loaiPhong', 'hopDongHieuLuc.khachThue'])
@@ -41,6 +44,7 @@ class TongQuanController extends Controller
             'tongKhachThue',
             'tongTienNo',
             'soPhieuThuChuaThanhToan',
+            'soKhaiBaoChoDuyet',
             'danhSachPhongGanDay'
         ));
     }
@@ -53,16 +57,23 @@ class TongQuanController extends Controller
 
         $hopDong = null;
         $phongTro = null;
+        $thongTinPhong = null;
         $danhSachPhieuThu = collect();
+        $danhSachCuDan = collect();
+        $danhSachKhaiBao = collect();
         $suDungDienNuocMoiNhat = collect();
         $kyMoiNhat = null;
         $phieuThuChuaThanhToan = null;
+        $conChoTrong = false;
+        $danhSachLoaiQuanHe = MoiQuanHeKhach::DANH_SACH_LOAI_QUAN_HE;
 
         if ($khachThue) {
             $thongTinPhong = $khachThue->layThongTinPhongHienTai();
             if ($thongTinPhong && isset($thongTinPhong['hopDong'])) {
                 $hopDong = HopDong::with([
                     'phongTro.loaiPhong',
+                    'khachThue',
+                    'cuTruHienTai.khachThue',
                     'phieuThu' => function ($truyVan) {
                         $truyVan->orderByDesc('nam')->orderByDesc('thang');
                     },
@@ -71,6 +82,16 @@ class TongQuanController extends Controller
 
             if ($hopDong) {
                 $phongTro = $hopDong->phongTro;
+                $danhSachCuDan = $hopDong->cuTruHienTai
+                    ->sortByDesc(function ($ct) use ($hopDong) {
+                        return (int) $ct->maKhach === (int) $hopDong->maKhach ? 1 : 0;
+                    })
+                    ->values();
+                $conChoTrong = $hopDong->conChoTrong();
+                $danhSachKhaiBao = KhaiBaoNguoiOCung::with('khachGui:maKhach,hoTen')
+                    ->where('maHopDong', $hopDong->maHopDong)
+                    ->orderByDesc('ngayGui')
+                    ->get();
                 $danhSachPhieuThu = $hopDong->phieuThu->map(function ($pt) {
                     $pt->setRelation('chiTietDichVu', $pt->layChiTietDichVu());
                     return $pt;
@@ -112,10 +133,15 @@ class TongQuanController extends Controller
             'khachThue',
             'hopDong',
             'phongTro',
+            'thongTinPhong',
             'danhSachPhieuThu',
+            'danhSachCuDan',
+            'danhSachKhaiBao',
             'suDungDienNuocMoiNhat',
             'kyMoiNhat',
-            'phieuThuChuaThanhToan'
+            'phieuThuChuaThanhToan',
+            'conChoTrong',
+            'danhSachLoaiQuanHe'
         ));
     }
 }

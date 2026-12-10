@@ -1,64 +1,50 @@
 /**
- * Tương tác chốt chỉ số & sử dụng dịch vụ theo kỳ
+ * Tương tác màn hình Thiết lập Dịch vụ Phòng đang sử dụng & Chốt chỉ số theo kỳ
  */
 document.addEventListener('DOMContentLoaded', function () {
-    const modalChotSo = document.getElementById('modalChotSoDichVu');
-    const bieuMauChotSo = document.getElementById('bieuMauChotSo');
-    const duLieuScriptEl = document.getElementById('duLieuChotSoJson');
-    const tieuDeModal = document.getElementById('tieuDeModalChotSo');
-    const moTaModal = document.getElementById('moTaModalChotSo');
-    const inputMaHopDong = document.getElementById('maHopDongChotSo');
     const danhSachDong = document.getElementById('danhSachDongChotSo');
+    const bieuMauChotSo = document.getElementById('bieuMauChotSo');
     const tongTienDuKienEl = document.getElementById('tongTienDuKienChotSo');
     const khungLoiChotSo = document.getElementById('loiChotSoDichVu');
-    const cacNutDong = document.querySelectorAll('[data-dong-modal]');
-
-    let duLieuTheoHopDong = {};
-    if (duLieuScriptEl && duLieuScriptEl.dataset.duLieu) {
-        try {
-            duLieuTheoHopDong = JSON.parse(duLieuScriptEl.dataset.duLieu) || {};
-        } catch (e) {
-            duLieuTheoHopDong = {};
-        }
-    }
-
-    function thoatHtml(giaTri) {
-        if (giaTri === null || giaTri === undefined) return '';
-        return String(giaTri)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
 
     function dinhDangTien(so) {
         return new Intl.NumberFormat('vi-VN').format(Math.round(Number(so || 0))) + ' đ';
     }
 
     function dinhDangSoGon(so) {
-        if (so === null || so === undefined || so === '') return '';
+        if (so === null || so === undefined || so === '') return '0';
         const n = Number(so);
-        if (Number.isNaN(n)) return '';
+        if (Number.isNaN(n)) return '0';
         return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
     }
 
-    function anLoi() {
-        if (!khungLoiChotSo) return;
-        khungLoiChotSo.innerHTML = '';
-        khungLoiChotSo.classList.add('hidden');
-    }
+    // 1. Tương tác khối Đăng ký dịch vụ phòng: khi đổi sang "Miễn phí theo hợp đồng" -> tự gán giá 0đ và khóa sửa giá
+    document.querySelectorAll('.o-chon-mien-phi-dk').forEach(function (selectMienPhi) {
+        selectMienPhi.addEventListener('change', function () {
+            const dong = this.closest('tr[data-dong-dang-ky]');
+            if (!dong) return;
+            const oGia = dong.querySelector('.o-gia-thoa-thuan');
+            if (!oGia) return;
 
-    function hienThiLoi(danhSachThongBao) {
-        if (!khungLoiChotSo) return;
-        khungLoiChotSo.innerHTML = danhSachThongBao
-            .map(function (tb) {
-                return '<div>&bull; ' + thoatHtml(tb) + '</div>';
-            })
-            .join('');
-        khungLoiChotSo.classList.remove('hidden');
-    }
+            const laMienPhi = this.value === '1';
+            if (laMienPhi) {
+                oGia.value = '0';
+                oGia.readOnly = true;
+                oGia.classList.add('bg-emerald-50', 'text-emerald-700', 'font-semibold');
+                oGia.classList.remove('bg-zinc-50', 'text-zinc-900');
+            } else {
+                const giaDanhMuc = oGia.getAttribute('data-gia-danh-muc') || '0';
+                if (Number(oGia.value) === 0) {
+                    oGia.value = giaDanhMuc;
+                }
+                oGia.readOnly = false;
+                oGia.classList.remove('bg-emerald-50', 'text-emerald-700', 'font-semibold');
+                oGia.classList.add('bg-zinc-50', 'text-zinc-900');
+            }
+        });
+    });
 
+    // 2. Tương tác khối Chốt chỉ số & sản lượng kỳ
     function tinhLaiDongVaTong() {
         if (!danhSachDong) return true;
         let tongTien = 0;
@@ -66,6 +52,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         danhSachDong.querySelectorAll('tr[data-ma-dv]').forEach(function (dong) {
             const checkbox = dong.querySelector('.o-chon-ap-dung');
+            const oAnMienPhi = dong.querySelector('.o-an-mien-phi-ky');
             const loaiTinhPhi = dong.getAttribute('data-loai-tinh-phi');
             const donVi = dong.getAttribute('data-don-vi') || '';
             const inputCu = dong.querySelector('.o-chi-so-cu');
@@ -76,7 +63,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const hienThiThanhTien = dong.querySelector('.hien-thi-thanh-tien');
 
             const apDung = !checkbox || checkbox.checked;
-            dong.classList.toggle('opacity-45', !apDung);
+            const laMienPhi = oAnMienPhi && oAnMienPhi.value === '1';
+            dong.classList.toggle('opacity-50', !apDung);
 
             let soLuong = 0;
             let loiDong = false;
@@ -96,7 +84,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 soLuong = Math.max(0, Number(inputSoLuong ? inputSoLuong.value : 0));
             }
 
-            const donGia = Math.max(0, Number(String(inputDonGia ? inputDonGia.value : 0).replace(/\D/g, '')));
+            const donGia = laMienPhi
+                ? 0
+                : Math.max(0, Number(String(inputDonGia ? inputDonGia.value : 0).replace(/\D/g, '')));
             const thanhTien = apDung ? Math.round(soLuong * donGia) : 0;
 
             if (hienThiSoLuong) {
@@ -117,157 +107,26 @@ document.addEventListener('DOMContentLoaded', function () {
         return tatCaHopLe;
     }
 
-    function moModalChotSo(maHopDong) {
-        if (!modalChotSo || !danhSachDong) return;
-        const hd = duLieuTheoHopDong[String(maHopDong)];
-        if (!hd) return;
-
-        anLoi();
-        if (inputMaHopDong) inputMaHopDong.value = String(hd.maHopDong);
-        if (tieuDeModal) tieuDeModal.textContent = 'Chốt dịch vụ Phòng ' + hd.soPhong + ' — Tháng ' + hd.thang + '/' + hd.nam;
-        if (moTaModal) moTaModal.textContent = 'Khách đại diện: ' + hd.tenKhachDaiDien + ' • Đơn giá sẽ được lưu snapshot cho riêng kỳ này.';
-
-        danhSachDong.innerHTML = (hd.cacDichVu || [])
-            .map(function (dv) {
-                const tenPrefix = 'dichVu[' + dv.maDichVu + ']';
-                const nhanLoai =
-                    dv.loaiTinhPhi === 'THEO_CHI_SO'
-                        ? 'Theo chỉ số'
-                        : dv.loaiTinhPhi === 'THEO_SO_LUONG'
-                        ? 'Theo số lượng'
-                        : 'Cố định';
-
-                let oNhapChiSoHtml = '';
-                if (dv.loaiTinhPhi === 'THEO_CHI_SO') {
-                    oNhapChiSoHtml =
-                        '<div class="flex items-center gap-2">' +
-                        '<div class="flex-1">' +
-                        '<span class="block text-[10px] text-zinc-400">Chỉ số cũ</span>' +
-                        '<input type="number" step="0.01" min="0" name="' +
-                        tenPrefix +
-                        '[chiSoCu]" value="' +
-                        thoatHtml(dinhDangSoGon(dv.chiSoCu)) +
-                        '" class="o-chi-so-cu w-full px-2.5 py-1.5 bg-white border border-zinc-200 rounded-lg text-zinc-900 tabular-nums">' +
-                        '</div>' +
-                        '<span class="text-zinc-400 mt-3">&rarr;</span>' +
-                        '<div class="flex-1">' +
-                        '<span class="block text-[10px] text-zinc-400">Chỉ số mới</span>' +
-                        '<input type="number" step="0.01" min="0" name="' +
-                        tenPrefix +
-                        '[chiSoMoi]" value="' +
-                        thoatHtml(dinhDangSoGon(dv.chiSoMoi)) +
-                        '" class="o-chi-so-moi w-full px-2.5 py-1.5 bg-white border border-zinc-200 rounded-lg text-zinc-900 tabular-nums">' +
-                        '</div>' +
-                        '</div>';
-                } else {
-                    oNhapChiSoHtml =
-                        '<div class="max-w-[140px]">' +
-                        '<span class="block text-[10px] text-zinc-400">' +
-                        (dv.loaiTinhPhi === 'CO_DINH' ? 'Số kỳ / tháng' : 'Số lượng sử dụng') +
-                        '</span>' +
-                        '<input type="number" step="0.01" min="0" name="' +
-                        tenPrefix +
-                        '[soLuong]" value="' +
-                        thoatHtml(dinhDangSoGon(dv.soLuong)) +
-                        '" class="o-so-luong w-full px-2.5 py-1.5 bg-white border border-zinc-200 rounded-lg text-zinc-900 tabular-nums">' +
-                        '</div>';
-                }
-
-                return (
-                    '<tr data-ma-dv="' +
-                    thoatHtml(dv.maDichVu) +
-                    '" data-loai-tinh-phi="' +
-                    thoatHtml(dv.loaiTinhPhi) +
-                    '" data-don-vi="' +
-                    thoatHtml(dv.donViTinh) +
-                    '">' +
-                    '<td class="px-3 py-3 align-top">' +
-                    '<label class="flex items-start gap-2 cursor-pointer">' +
-                    '<input type="hidden" name="' +
-                    tenPrefix +
-                    '[apDung]" value="0">' +
-                    '<input type="checkbox" name="' +
-                    tenPrefix +
-                    '[apDung]" value="1" checked class="o-chon-ap-dung mt-0.5 rounded border-zinc-300 text-zinc-900">' +
-                    '<div>' +
-                    '<div class="font-semibold text-zinc-900">' +
-                    thoatHtml(dv.tenDichVu) +
-                    '</div>' +
-                    '<div class="text-[10px] text-zinc-500">' +
-                    thoatHtml(nhanLoai) +
-                    ' &middot; ' +
-                    thoatHtml(dv.donViTinh) +
-                    '</div>' +
-                    '</div>' +
-                    '</label>' +
-                    '</td>' +
-                    '<td class="px-3 py-3 align-top">' +
-                    oNhapChiSoHtml +
-                    '</td>' +
-                    '<td class="px-3 py-3 align-middle text-right font-semibold text-zinc-800 tabular-nums whitespace-nowrap hien-thi-so-luong"></td>' +
-                    '<td class="px-3 py-3 align-top">' +
-                    '<input type="number" min="0" step="100" name="' +
-                    tenPrefix +
-                    '[donGiaApDung]" value="' +
-                    thoatHtml(Math.round(Number(dv.donGiaApDung || 0))) +
-                    '" class="o-don-gia w-28 px-2.5 py-1.5 bg-white border border-zinc-200 rounded-lg text-right text-zinc-900 tabular-nums">' +
-                    '</td>' +
-                    '<td class="px-3 py-3 align-middle text-right font-bold text-zinc-900 tabular-nums whitespace-nowrap hien-thi-thanh-tien"></td>' +
-                    '</tr>'
-                );
-            })
-            .join('');
-
-        tinhLaiDongVaTong();
-        modalChotSo.classList.remove('modal-an');
-        modalChotSo.classList.add('modal-hien');
-    }
-
-    function dongTatCaModal() {
-        document.querySelectorAll('.hop-thoai-modal').forEach(function (modal) {
-            modal.classList.remove('modal-hien');
-            modal.classList.add('modal-an');
-        });
-    }
-
-    document.querySelectorAll('[data-mo-chot-so]').forEach(function (nut) {
-        nut.addEventListener('click', function () {
-            moModalChotSo(this.getAttribute('data-mo-chot-so'));
-        });
-    });
-
     if (danhSachDong) {
+        tinhLaiDongVaTong();
         danhSachDong.addEventListener('input', tinhLaiDongVaTong);
         danhSachDong.addEventListener('change', tinhLaiDongVaTong);
     }
 
     if (bieuMauChotSo) {
         bieuMauChotSo.addEventListener('submit', function (suKien) {
-            anLoi();
-            const hopLe = tinhLaiDongVaTong();
-            if (!hopLe) {
+            if (khungLoiChotSo) {
+                khungLoiChotSo.innerHTML = '';
+                khungLoiChotSo.classList.add('hidden');
+            }
+            if (!tinhLaiDongVaTong()) {
                 suKien.preventDefault();
-                hienThiLoi(['Có dịch vụ tính theo chỉ số có Chỉ số mới nhỏ hơn Chỉ số cũ. Vui lòng kiểm tra các ô viền đỏ.']);
+                if (khungLoiChotSo) {
+                    khungLoiChotSo.innerHTML =
+                        '<div>- Có dịch vụ tính theo chỉ số có Chỉ số mới nhỏ hơn Chỉ số cũ. Vui lòng kiểm tra các ô viền đỏ.</div>';
+                    khungLoiChotSo.classList.remove('hidden');
+                }
             }
         });
     }
-
-    cacNutDong.forEach(function (nut) {
-        nut.addEventListener('click', dongTatCaModal);
-    });
-
-    document.querySelectorAll('.hop-thoai-modal').forEach(function (modal) {
-        modal.addEventListener('click', function (suKien) {
-            if (suKien.target === modal) {
-                dongTatCaModal();
-            }
-        });
-    });
-
-    document.addEventListener('keydown', function (suKien) {
-        if (suKien.key === 'Escape') {
-            dongTatCaModal();
-        }
-    });
 });
-

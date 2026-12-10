@@ -7,6 +7,7 @@ use App\Http\Requests\LuuHopDongRequest;
 use App\Models\HopDong;
 use App\Models\KhachThue;
 use App\Models\LichSuCuTru;
+use App\Models\MoiQuanHeKhach;
 use App\Models\PhongTro;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,11 +60,35 @@ class HopDongController extends Controller
             HopDong::TRANG_THAI_CHO_HIEU_LUC,
         ])->sum('tienDatCoc');
 
-        // Lấy danh sách phòng có thể lập hợp đồng (Trống hoặc Sắp trả, chưa có HĐ chờ hiệu lực)
-        $danhSachPhongTrong = PhongTro::with(['loaiPhong', 'hopDongHieuLuc'])
-            ->sanSangLapHopDong()
+        // Chỉ lấy các phòng đang thực sự trống và chưa có hợp đồng chờ hiệu lực
+        $danhSachPhongTrong = PhongTro::with(['loaiPhong'])
+            ->where('dangHoatDong', 1)
+            ->where('trangThaiPhong', PhongTro::TRANG_THAI_TRONG)
+            ->whereDoesntHave('hopDongChoHieuLuc')
             ->orderBy('soPhong', 'asc')
             ->get();
+
+        $duLieuPhongTrong = [];
+        foreach ($danhSachPhongTrong as $p) {
+            $tienNghiMang = is_array($p->tienNghi) ? $p->tienNghi : [];
+            $tenTienNghi = array_values(array_map(function ($key) {
+                return PhongTro::layTenTienNghi($key);
+            }, $tienNghiMang));
+
+            $duLieuPhongTrong[(string) $p->maPhong] = [
+                'maPhong' => (int) $p->maPhong,
+                'soPhong' => $p->soPhong,
+                'tang' => $p->tang ?: 'Tầng 1',
+                'tenLoaiPhong' => optional($p->loaiPhong)->tenLoaiPhong ?: 'Tiêu chuẩn',
+                'dienTich' => $p->dienTich ?: optional($p->loaiPhong)->dienTich,
+                'donGiaMacDinh' => (float) $p->donGiaMacDinh,
+                'tienCocMacDinh' => ($p->tienCocMacDinh ?? 0) > 0 ? (float) $p->tienCocMacDinh : (float) $p->donGiaMacDinh,
+                'soNguoiToiDa' => (int) $p->soNguoiToiDa,
+                'tienNghi' => $tenTienNghi,
+                'ghiChu' => $p->ghiChu,
+                'urlChiTietPhong' => route('phong-tro.chi-tiet', $p->maPhong),
+            ];
+        }
 
         // Danh sách khách khả dụng (chưa ở phòng nào) để làm người đại diện hợp đồng
         $danhSachKhachThue = KhachThue::chuaDangO()
@@ -77,6 +102,7 @@ class HopDongController extends Controller
             'soHopDongDaKetThuc',
             'tongTienCocDangGiu',
             'danhSachPhongTrong',
+            'duLieuPhongTrong',
             'danhSachKhachThue'
         ));
     }
@@ -147,11 +173,27 @@ class HopDongController extends Controller
             },
         ])->findOrFail($maHopDong);
 
-        $danhSachKhachCoTheThem = $hopDong->dangHieuLuc()
-            ? KhachThue::chuaDangO()->orderBy('hoTen')->get(['maKhach', 'hoTen', 'gioiTinh', 'ngaySinh', 'soCCCD', 'soDienThoai', 'diaChi', 'ngheNghiep'])
+        // Chỉ nạp sẵn những khách rảnh có mối quan hệ liên kết với người thuê chính (người ngoài tìm qua API).
+        $banDoQuanHe = $hopDong->dangHieuLuc()
+            ? KhachThueController::layBanDoQuanHeCuaKhach($hopDong->maKhach)
+            : [];
+        $cacMaLienKet = array_keys($banDoQuanHe);
+
+        $danhSachKhachLienKet = ($hopDong->dangHieuLuc() && !empty($cacMaLienKet))
+            ? KhachThue::chuaDangO()
+                ->whereIn('maKhach', $cacMaLienKet)
+                ->orderBy('hoTen')
+                ->get(['maKhach', 'hoTen', 'gioiTinh', 'ngaySinh', 'soCCCD', 'soDienThoai', 'anhChanDung'])
             : collect();
 
-        return view('quan-ly-hop-dong.chi-tiet', compact('hopDong', 'danhSachKhachCoTheThem'));
+        $danhSachLoaiQuanHe = MoiQuanHeKhach::DANH_SACH_LOAI_QUAN_HE;
+
+        return view('quan-ly-hop-dong.chi-tiet', compact(
+            'hopDong',
+            'danhSachKhachLienKet',
+            'banDoQuanHe',
+            'danhSachLoaiQuanHe'
+        ));
     }
 
     // Thanh lý / kết thúc hợp đồng thuê phòng và chốt ngày rời đi cho toàn bộ cư dân đang ở.

@@ -46,6 +46,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('lich-su-luu-tru.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Lịch sử lưu trú
+                        </a>
                         <a href="{{ route('dich-vu.danh-sach') }}"
                             class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white">
                             Dịch vụ
@@ -81,16 +85,12 @@
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-bold text-zinc-900">Quản Lý Danh Mục Dịch Vụ</h2>
-                        <p class="text-xs text-zinc-500 mt-1">
-                            Quản lý tập trung Điện, Nước, Internet, Rác, Giữ xe và các dịch vụ phát sinh theo 3 nhóm tính phí.
-                            Khi thay đổi đơn giá ở đây, các tháng cũ đã chốt vẫn bảo toàn đơn giá tại thời điểm chốt.
-                        </p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <a href="{{ route('su-dung-dich-vu.danh-sach') }}"
                             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50 transition-colors shadow-xs">
-                            <span>Đi tới Sử dụng dịch vụ &rarr;</span>
+                            <span>Đi tới Sử dụng dịch vụ</span>
                         </a>
                         <button type="button" id="nutMoModalThemDichVu"
                             class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shadow-xs">
@@ -113,7 +113,7 @@
                         <div>{{ session('thongBaoLoi') }}</div>
                     @endif
                     @foreach ($errors->all() as $loi)
-                        <div>&bull; {{ $loi }}</div>
+                        <div>- {{ $loi }}</div>
                     @endforeach
                 </div>
             @endif
@@ -127,18 +127,15 @@
                 </div>
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-xs text-zinc-500">Theo chỉ số đồng hồ</div>
-                    <div class="text-2xl font-bold text-sky-700 mt-1 tabular-nums">{{ $soTheoChiSo }}</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">Điện, Nước (chỉ số mới - cũ)</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soTheoChiSo }}</div>
                 </div>
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-xs text-zinc-500">Theo số lượng</div>
-                    <div class="text-2xl font-bold text-amber-700 mt-1 tabular-nums">{{ $soTheoSoLuong }}</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">Giữ xe, đầu người...</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soTheoSoLuong }}</div>
                 </div>
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-xs text-zinc-500">Cố định hàng tháng</div>
-                    <div class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{{ $soCoDinh }}</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">Wi-Fi, Rác, Vệ sinh...</div>
+                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soCoDinh }}</div>
                 </div>
             </div>
 
@@ -181,9 +178,8 @@
 
             <!-- BẢNG DANH MỤC DỊCH VỤ -->
             @if ($danhSachDichVu->isEmpty())
-                <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs space-y-2">
+                <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                     <div class="text-sm font-semibold text-zinc-900">Không tìm thấy dịch vụ nào phù hợp</div>
-                    <p class="text-xs text-zinc-500">Thử thay đổi bộ lọc hoặc nhấn "+ Thêm dịch vụ mới".</p>
                 </div>
             @else
                 <div class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
@@ -193,9 +189,9 @@
                                 <tr>
                                     <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Tên dịch vụ</th>
                                     <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Loại tính phí</th>
-                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Đơn vị tính</th>
-                                    <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Đơn giá hiện hành</th>
-                                    <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Số kỳ đã ghi nhận</th>
+                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Đơn vị</th>
+                                    <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Đơn giá</th>
+                                    <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Đã ghi nhận</th>
                                     <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Trạng thái</th>
                                     <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Thao tác</th>
                                 </tr>
@@ -208,17 +204,11 @@
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap">
                                             @if ($dv->loaiTinhPhi === 'THEO_CHI_SO')
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">
-                                                    Theo chỉ số đồng hồ
-                                                </span>
+                                                <span class="the-thong-tin">Theo chỉ số đồng hồ</span>
                                             @elseif ($dv->loaiTinhPhi === 'THEO_SO_LUONG')
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                                    Theo số lượng
-                                                </span>
+                                                <span class="the-thong-tin">Theo số lượng</span>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                                    Cố định hàng tháng
-                                                </span>
+                                                <span class="the-thong-tin">Cố định hàng tháng</span>
                                             @endif
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap text-zinc-700">
@@ -232,13 +222,9 @@
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap text-center">
                                             @if ($dv->dangApDung)
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    Đang áp dụng
-                                                </span>
+                                                <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">Đang áp dụng</span>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-500 border border-zinc-200">
-                                                    Ngưng áp dụng
-                                                </span>
+                                                <span class="nhan-trang-thai nhan-trang-thai-trung-tinh">Ngưng áp dụng</span>
                                             @endif
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap text-right">
@@ -286,15 +272,16 @@
     </div>
 
     <!-- MODAL THÊM DỊCH VỤ MỚI -->
-    <div id="modalThemDichVu" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div id="modalThemDichVu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
                 <div>
                     <h3 class="text-sm font-semibold text-zinc-900">Thêm dịch vụ mới</h3>
-                    <p class="text-[11px] text-zinc-500 mt-0.5">Khai báo tên, đơn vị tính và cách tính tiền tự động</p>
                 </div>
-                <button type="button" data-dong-modal class="w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60 flex items-center justify-center">
-                    &times;
+                <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
                 </button>
             </div>
 
@@ -354,15 +341,16 @@
     </div>
 
     <!-- MODAL SỬA DỊCH VỤ -->
-    <div id="modalSuaDichVu" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div id="modalSuaDichVu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
                 <div>
                     <h3 class="text-sm font-semibold text-zinc-900">Cập nhật thông tin dịch vụ</h3>
-                    <p class="text-[11px] text-zinc-500 mt-0.5">Đổi đơn giá không làm sai lệch số liệu các tháng cũ đã chốt</p>
                 </div>
-                <button type="button" data-dong-modal class="w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60 flex items-center justify-center">
-                    &times;
+                <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
                 </button>
             </div>
 

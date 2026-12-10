@@ -48,6 +48,8 @@ class PhieuThu extends Model
         'hanThanhToan',
         'tienPhong',
         'tongTienDichVu',
+        'tongTienPhatSinh',
+        'tienDieuChinh',
         'trangThai',
         'ngayThanhToan',
         'phuongThucThanhToan',
@@ -67,6 +69,8 @@ class PhieuThu extends Model
         'hanThanhToan' => 'date',
         'tienPhong' => 'decimal:0',
         'tongTienDichVu' => 'decimal:0',
+        'tongTienPhatSinh' => 'decimal:0',
+        'tienDieuChinh' => 'decimal:0',
         'tongTienPhaiTra' => 'decimal:0',
         'ngayThanhToan' => 'date',
     ];
@@ -79,6 +83,17 @@ class PhieuThu extends Model
     public function hopDong()
     {
         return $this->belongsTo(HopDong::class, 'maHopDong', 'maHopDong');
+    }
+
+    /**
+     * Các khoản phát sinh / dịch vụ ngoài danh mục gắn riêng cho phiếu thu này.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function khoanPhatSinh()
+    {
+        return $this->hasMany(KhoanPhatSinhPhieuThu::class, 'maPhieuThu', 'maPhieuThu')
+            ->orderBy('maKhoan', 'asc');
     }
 
     /**

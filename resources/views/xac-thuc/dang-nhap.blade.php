@@ -20,7 +20,6 @@
                 </svg>
             </div>
             <h1 class="text-2xl font-bold tracking-tight text-zinc-900">Quản Lý Nhà Trọ</h1>
-            <p class="text-sm text-zinc-500 mt-1">Đăng nhập để quản lý phòng trọ và dịch vụ</p>
         </div>
 
         <div class="bg-white border border-zinc-200 rounded-xl shadow-xs p-7 sm:p-8">
@@ -77,7 +76,7 @@
                             </svg>
                         </div>
                         <input type="password" id="matKhau" name="matKhau" required
-                            placeholder="••••••••"
+                            placeholder="Nhập mật khẩu"
                             class="block w-full pl-10 pr-10 py-2.5 text-sm bg-white border @error('matKhau') border-red-300 focus:border-red-500 focus:ring-red-500 @else border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900 @enderror rounded-lg text-zinc-900 placeholder:text-zinc-400 transition-colors focus:outline-none focus:ring-1">
                         <button type="button" id="nutAnHienMatKhau" aria-label="Ẩn hiện mật khẩu"
                             class="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-400 hover:text-zinc-700 transition-colors">

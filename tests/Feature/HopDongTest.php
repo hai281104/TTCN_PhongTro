@@ -275,4 +275,88 @@ class HopDongTest extends TestCase
         // Kiểm tra trigger CSDL tự động chuyển trạng thái phòng về TRONG
         $this->assertEquals('TRONG', $phong->fresh()->trangThaiPhong);
     }
+
+    public function test_modal_lap_hop_dong_chi_hien_thi_phong_trong_va_co_du_lieu_chi_tiet_phong()
+    {
+        $chuTro = $this->layTaiKhoanChuTro();
+
+        $phongTrong = PhongTro::create([
+            'soPhong' => 'PTEST_' . substr(uniqid(), -5),
+            'tang' => 'Tầng 2',
+            'dienTich' => 28,
+            'tienCocMacDinh' => 3200000,
+            'tienNghi' => ['dieu_hoa', 'nong_lanh'],
+            'soNguoiToiDa' => 3,
+            'donGiaMacDinh' => 3200000,
+            'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
+            'ghiChu' => 'Phòng góc thoáng mát',
+            'dangHoatDong' => 1,
+        ]);
+
+        $phongSapTra = PhongTro::create([
+            'soPhong' => 'PSTRA_' . substr(uniqid(), -5),
+            'tang' => 'Tầng 3',
+            'dienTich' => 24,
+            'soNguoiToiDa' => 2,
+            'donGiaMacDinh' => 2500000,
+            'trangThaiPhong' => PhongTro::TRANG_THAI_SAP_TRA,
+            'dangHoatDong' => 1,
+        ]);
+
+        try {
+            $phanHoi = $this->actingAs($chuTro)->get('/hop-dong');
+            $phanHoi->assertStatus(200);
+
+            $phanHoi->assertViewHas('danhSachPhongTrong', function ($danhSach) use ($phongTrong, $phongSapTra) {
+                $chuaPhongTrong = $danhSach->contains('maPhong', $phongTrong->maPhong);
+                $chuaPhongSapTra = $danhSach->contains('maPhong', $phongSapTra->maPhong);
+                $tatCaLaTrong = $danhSach->every(function ($p) {
+                    return $p->trangThaiPhong === PhongTro::TRANG_THAI_TRONG;
+                });
+
+                return $chuaPhongTrong && !$chuaPhongSapTra && $tatCaLaTrong;
+            });
+
+            $phanHoi->assertViewHas('duLieuPhongTrong', function ($duLieu) use ($phongTrong, $phongSapTra) {
+                $khoaTrong = (string) $phongTrong->maPhong;
+                $khoaSapTra = (string) $phongSapTra->maPhong;
+
+                if (!isset($duLieu[$khoaTrong]) || isset($duLieu[$khoaSapTra])) {
+                    return false;
+                }
+
+                $chiTiet = $duLieu[$khoaTrong];
+                return $chiTiet['urlChiTietPhong'] === route('phong-tro.chi-tiet', $phongTrong->maPhong)
+                    && (float) $chiTiet['dienTich'] === 28.0
+                    && in_array('Điều hòa', $chiTiet['tienNghi'], true)
+                    && in_array('Bình nóng lạnh', $chiTiet['tienNghi'], true);
+            });
+
+            $noiDung = $phanHoi->getContent();
+            $phanHoi->assertSee('id="khungThongTinPhongHopDong"', false);
+
+            // Kiểm tra riêng vùng #hopChonPhong chỉ chứa phòng trống, không chứa phòng sắp trả
+            $khopHopChon = [];
+            $timThay = preg_match('/id="hopChonPhong"(.*?)id="hopChonKhach"/s', $noiDung, $khopHopChon);
+            $this->assertEquals(1, $timThay);
+            $noiDungHopChon = $khopHopChon[1];
+
+            $this->assertStringContainsString('Phòng ' . $phongTrong->soPhong, $noiDungHopChon);
+            $this->assertStringNotContainsString('Phòng ' . $phongSapTra->soPhong, $noiDungHopChon);
+            $this->assertStringNotContainsString('Sắp trả', $noiDungHopChon);
+
+            // Kiểm tra thuộc tính JSON data-du-lieu-phong trên HTML chứa đủ dữ liệu xem chi tiết phòng
+            $khopJson = [];
+            $coJson = preg_match("/id=\"chonMaPhong\"[^>]*data-du-lieu-phong='([^']*)'/", $noiDung, $khopJson);
+            $this->assertEquals(1, $coJson);
+            $duLieuHtml = json_decode($khopJson[1], true);
+            $khoaTrong = (string) $phongTrong->maPhong;
+            $this->assertArrayHasKey($khoaTrong, $duLieuHtml);
+            $this->assertEquals(route('phong-tro.chi-tiet', $phongTrong->maPhong), $duLieuHtml[$khoaTrong]['urlChiTietPhong']);
+            $this->assertContains('Điều hòa', $duLieuHtml[$khoaTrong]['tienNghi']);
+        } finally {
+            $phongTrong->delete();
+            $phongSapTra->delete();
+        }
+    }
 }

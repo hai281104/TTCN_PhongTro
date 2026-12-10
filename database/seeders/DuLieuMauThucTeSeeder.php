@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\DangKyDichVu;
 use App\Models\DichVu;
 use App\Models\HopDong;
 use App\Models\KhachThue;
@@ -27,8 +28,14 @@ class DuLieuMauThucTeSeeder extends Seeder
     {
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
 
+        if (DB::getSchemaBuilder()->hasTable('KhoanPhatSinhPhieuThu')) {
+            DB::table('KhoanPhatSinhPhieuThu')->truncate();
+        }
         DB::table('PhieuThu')->truncate();
         DB::table('SuDungDichVu')->truncate();
+        if (DB::getSchemaBuilder()->hasTable('DangKyDichVu')) {
+            DB::table('DangKyDichVu')->truncate();
+        }
         DB::table('DichVu')->truncate();
         DB::table('LichSuCuTru')->truncate();
         DB::table('HopDong')->truncate();
@@ -493,10 +500,125 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => null,
                 'daDangKyTamTru' => 0,
             ],
+            // --- NHÓM DỮ LIỆU KHÁCH THUÊ TRÙNG TÊN (PHỤC VỤ TEST TÌM KIẾM & LỌC THEO CCCD, GIỚI TÍNH, ĐỘ TUỔI) ---
+            // Trùng tên "Nguyễn Văn A" (nhưng khác năm sinh, CCCD, SĐT, quê quán)
+            [
+                'maKhoa' => 'nguyen_van_a_2003',
+                'email' => null,
+                'hoTen' => 'Nguyễn Văn A',
+                'ngaySinh' => '2003-04-10',
+                'gioiTinh' => 'NAM',
+                'soCCCD' => '034203009111',
+                'ngayCapCCCD' => '2022-05-10',
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0911222334',
+                'diaChi' => 'Phường Trần Lãm, TP. Thái Bình',
+                'ngheNghiep' => 'Sinh viên ĐH Bách Khoa',
+                'bienSoXe' => '17-B1 223.45',
+                'nguoiLienHeKhanCap' => 'Nguyễn Văn Bình (Bố)',
+                'sdtKhanCap' => '0911000111',
+                'quanHeKhanCap' => 'Bố ruột',
+                'daDangKyTamTru' => 1,
+            ],
+            [
+                'maKhoa' => 'nguyen_van_a_1990',
+                'email' => null,
+                'hoTen' => 'Nguyễn Văn A',
+                'ngaySinh' => '1990-11-25',
+                'gioiTinh' => 'NAM',
+                'soCCCD' => '079090007222',
+                'ngayCapCCCD' => '2021-03-18',
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0903888991',
+                'diaChi' => 'Quận Ninh Kiều, TP. Cần Thơ',
+                'ngheNghiep' => 'Kỹ sư xây dựng',
+                'bienSoXe' => '65-B1 991.22',
+                'nguoiLienHeKhanCap' => 'Nguyễn Thị Lan (Vợ)',
+                'sdtKhanCap' => '0903777882',
+                'quanHeKhanCap' => 'Vợ',
+                'daDangKyTamTru' => 1,
+            ],
+            // 3 người trùng tên "Trần Minh Anh" (khác giới tính Nam/Nữ, khác độ tuổi, khác CCCD)
+            [
+                'maKhoa' => 'tran_minh_anh_nu_2001',
+                'email' => null,
+                'hoTen' => 'Trần Minh Anh',
+                'ngaySinh' => '2001-02-14',
+                'gioiTinh' => 'NU',
+                'soCCCD' => '036301004555',
+                'ngayCapCCCD' => '2022-04-20',
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0972111445',
+                'diaChi' => 'Phường Vị Xuyên, TP. Nam Định',
+                'ngheNghiep' => 'Nhân viên ngân hàng',
+                'bienSoXe' => '18-B2 445.67',
+                'nguoiLienHeKhanCap' => 'Trần Văn Sơn (Bố)',
+                'sdtKhanCap' => '0972000112',
+                'quanHeKhanCap' => 'Bố ruột',
+                'daDangKyTamTru' => 1,
+            ],
+            [
+                'maKhoa' => 'tran_minh_anh_nam_2002',
+                'email' => null,
+                'hoTen' => 'Trần Minh Anh',
+                'ngaySinh' => '2002-09-20',
+                'gioiTinh' => 'NAM',
+                'soCCCD' => '001202006777',
+                'ngayCapCCCD' => '2022-08-12',
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0968222556',
+                'diaChi' => 'Quận Thanh Xuân, Hà Nội',
+                'ngheNghiep' => 'Lập trình viên Backend',
+                'bienSoXe' => '29-G1 556.78',
+                'nguoiLienHeKhanCap' => 'Trần Minh Quang (Anh)',
+                'sdtKhanCap' => '0968111223',
+                'quanHeKhanCap' => 'Anh trai',
+                'daDangKyTamTru' => 1,
+            ],
+            [
+                'maKhoa' => 'tran_minh_anh_nu_1995',
+                'email' => null,
+                'hoTen' => 'Trần Minh Anh',
+                'ngaySinh' => '1995-07-08',
+                'gioiTinh' => 'NU',
+                'soCCCD' => '048195008999',
+                'ngayCapCCCD' => '2021-09-01',
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0905333667',
+                'diaChi' => 'Quận Hải Châu, TP. Đà Nẵng',
+                'ngheNghiep' => 'Giáo viên tiếng Anh',
+                'bienSoXe' => '43-D1 667.89',
+                'nguoiLienHeKhanCap' => 'Trần Thị Hoa (Mẹ)',
+                'sdtKhanCap' => '0905222334',
+                'quanHeKhanCap' => 'Mẹ ruột',
+                'daDangKyTamTru' => 1,
+            ],
+            // Trùng tên "Trần Thị Mai" (khác tuổi, CCCD và phòng đã ở so với Trần Thị Mai đang thuê P102)
+            [
+                'maKhoa' => 'tran_thi_mai_1993',
+                'email' => null,
+                'hoTen' => 'Trần Thị Mai',
+                'ngaySinh' => '1993-05-19',
+                'gioiTinh' => 'NU',
+                'soCCCD' => '040193005666',
+                'ngayCapCCCD' => '2021-06-15',
+                'noiCapCCCD' => 'Cục CSQLHC về TTXH',
+                'soDienThoai' => '0944555667',
+                'diaChi' => 'TP. Vinh, Nghệ An',
+                'ngheNghiep' => 'Kế toán trưởng',
+                'bienSoXe' => '37-B2 778.90',
+                'nguoiLienHeKhanCap' => 'Trần Văn Long (Chồng)',
+                'sdtKhanCap' => '0944111223',
+                'quanHeKhanCap' => 'Chồng',
+                'daDangKyTamTru' => 1,
+            ],
         ];
 
         $khachMap = [];
         foreach ($danhSachKhachData as $kData) {
+            $maKhoa = $kData['maKhoa'] ?? null;
+            unset($kData['maKhoa']);
+
             $maNguoiDung = null;
             if (!empty($kData['email'])) {
                 $user = NguoiDung::create([
@@ -513,7 +635,11 @@ class DuLieuMauThucTeSeeder extends Seeder
             $kData['dangHoatDong'] = 1;
 
             $khach = KhachThue::create($kData);
-            $khachMap[$khach->hoTen] = $khach;
+            if ($maKhoa !== null) {
+                $khachMap[$maKhoa] = $khach;
+            } elseif (!isset($khachMap[$khach->hoTen])) {
+                $khachMap[$khach->hoTen] = $khach;
+            }
         }
 
         // 5. TẠO CÁC HỢP ĐỒNG + LỊCH SỬ CƯ TRÚ
@@ -634,6 +760,57 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'cuTru' => [
                     ['tenKhach' => 'Phan Văn Hậu', 'ngayVaoO' => '2025-01-01', 'ngayRoiDi' => '2025-12-31', 'quanHe' => 'Người đại diện', 'ghiChu' => 'Đã trả phòng đúng hạn'],
                     ['tenKhach' => 'Trần Minh Tâm', 'ngayVaoO' => '2025-02-01', 'ngayRoiDi' => '2025-10-15', 'quanHe' => 'Em họ', 'ghiChu' => 'Chuyển ký túc xá'],
+                    ['tenKhach' => 'tran_minh_anh_nu_1995', 'ngayVaoO' => '2025-03-01', 'ngayRoiDi' => '2025-08-31', 'quanHe' => 'Bạn cùng phòng', 'ghiChu' => 'Chuyển công tác về Đà Nẵng'],
+                ],
+            ],
+            // HĐ 8: P302 - Hợp đồng cũ DA_THANH_LY (có các khách trùng tên Nguyễn Văn A, Trần Minh Anh, Trần Thị Mai ở chung)
+            [
+                'soPhong' => 'P302',
+                'tenKhach' => 'nguyen_van_a_2003',
+                'ngayBatDau' => '2025-03-01',
+                'ngayKetThuc' => '2025-12-31',
+                'giaThueChot' => 3100000,
+                'tienDatCoc' => 3100000,
+                'tienHoanCoc' => 3100000,
+                'trangThaiHD' => HopDong::TRANG_THAI_DA_THANH_LY,
+                'ghiChu' => 'Hợp đồng cũ đã thanh lý, đủ điều kiện test lọc khách trùng tên.',
+                'soXe' => 0,
+                'cuTru' => [
+                    ['tenKhach' => 'nguyen_van_a_2003', 'ngayVaoO' => '2025-03-01', 'ngayRoiDi' => '2025-12-31', 'quanHe' => 'Người đại diện', 'ghiChu' => 'Đã tốt nghiệp và trả phòng'],
+                    ['tenKhach' => 'tran_minh_anh_nam_2002', 'ngayVaoO' => '2025-03-01', 'ngayRoiDi' => '2025-10-31', 'quanHe' => 'Bạn đại học', 'ghiChu' => 'Chuyển gần công ty mới'],
+                    ['tenKhach' => 'tran_thi_mai_1993', 'ngayVaoO' => '2025-06-01', 'ngayRoiDi' => '2025-12-31', 'quanHe' => 'Chị họ', 'ghiChu' => 'Ở cùng trong thời gian công tác'],
+                ],
+            ],
+            // HĐ 9: P103 - Hợp đồng cũ DA_THANH_LY của Nguyễn Văn A (sinh 1990)
+            [
+                'soPhong' => 'P103',
+                'tenKhach' => 'nguyen_van_a_1990',
+                'ngayBatDau' => '2024-01-01',
+                'ngayKetThuc' => '2024-12-31',
+                'giaThueChot' => 2200000,
+                'tienDatCoc' => 2200000,
+                'tienHoanCoc' => 2200000,
+                'trangThaiHD' => HopDong::TRANG_THAI_DA_THANH_LY,
+                'ghiChu' => 'Đã kết thúc hợp đồng năm 2024.',
+                'soXe' => 0,
+                'cuTru' => [
+                    ['tenKhach' => 'nguyen_van_a_1990', 'ngayVaoO' => '2024-01-01', 'ngayRoiDi' => '2024-12-31', 'quanHe' => 'Người đại diện', 'ghiChu' => 'Ở một mình'],
+                ],
+            ],
+            // HĐ 10: P303 - Hợp đồng cũ DA_THANH_LY của Trần Minh Anh (Nữ, sinh 2001)
+            [
+                'soPhong' => 'P303',
+                'tenKhach' => 'tran_minh_anh_nu_2001',
+                'ngayBatDau' => '2025-06-01',
+                'ngayKetThuc' => '2026-03-31',
+                'giaThueChot' => 2300000,
+                'tienDatCoc' => 2300000,
+                'tienHoanCoc' => 2300000,
+                'trangThaiHD' => HopDong::TRANG_THAI_DA_THANH_LY,
+                'ghiChu' => 'Đã thanh lý hợp đồng đúng hạn.',
+                'soXe' => 0,
+                'cuTru' => [
+                    ['tenKhach' => 'tran_minh_anh_nu_2001', 'ngayVaoO' => '2025-06-01', 'ngayRoiDi' => '2026-03-31', 'quanHe' => 'Người đại diện', 'ghiChu' => 'Ở một mình'],
                 ],
             ],
         ];
@@ -677,13 +854,59 @@ class DuLieuMauThucTeSeeder extends Seeder
                 }
             }
 
-            // Tạo dữ liệu SuDungDichVu & PhieuThu cho 2 kỳ gần nhất đối với HĐ còn hiệu lực/sắp hết hạn
+            // Tạo dữ liệu DangKyDichVu, SuDungDichVu & PhieuThu cho 2 kỳ gần nhất đối với HĐ còn hiệu lực/sắp hết hạn
             if (in_array($hdData['trangThaiHD'], [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN], true)) {
+                $soXe = $hdData['soXe'];
+                $mienPhiWifi = ($hdData['soPhong'] === 'P301');
+
+                DangKyDichVu::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'maDichVu' => $dichVuDien->maDichVu,
+                    'soLuongDangKy' => 1,
+                    'laMienPhi' => 0,
+                    'dangSuDung' => 1,
+                    'ngayBatDau' => $hdData['ngayBatDau'],
+                ]);
+                DangKyDichVu::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'maDichVu' => $dichVuNuoc->maDichVu,
+                    'soLuongDangKy' => 1,
+                    'laMienPhi' => 0,
+                    'dangSuDung' => 1,
+                    'ngayBatDau' => $hdData['ngayBatDau'],
+                ]);
+                DangKyDichVu::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'maDichVu' => $dichVuWifi->maDichVu,
+                    'soLuongDangKy' => 1,
+                    'laMienPhi' => $mienPhiWifi ? 1 : 0,
+                    'dangSuDung' => 1,
+                    'ngayBatDau' => $hdData['ngayBatDau'],
+                    'ghiChu' => $mienPhiWifi ? 'Miễn phí Wi-Fi theo ưu đãi hợp đồng dài hạn' : null,
+                ]);
+                DangKyDichVu::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'maDichVu' => $dichVuRac->maDichVu,
+                    'soLuongDangKy' => 1,
+                    'laMienPhi' => 0,
+                    'dangSuDung' => 1,
+                    'ngayBatDau' => $hdData['ngayBatDau'],
+                ]);
+                if ($soXe > 0) {
+                    DangKyDichVu::create([
+                        'maHopDong' => $hopDong->maHopDong,
+                        'maDichVu' => $dichVuGiuXe->maDichVu,
+                        'soLuongDangKy' => $soXe,
+                        'laMienPhi' => 0,
+                        'dangSuDung' => 1,
+                        'ngayBatDau' => $hdData['ngayBatDau'],
+                    ]);
+                }
+
                 $dienCuKy1 = rand(100, 250);
                 $dienMoiKy1 = $dienCuKy1 + rand(60, 140);
                 $nuocCuKy1 = rand(20, 40);
                 $nuocMoiKy1 = $nuocCuKy1 + rand(5, 12);
-                $soXe = $hdData['soXe'];
 
                 $tongDvKy1 = $this->taoSuDungDichVuKy(
                     $hopDong->maHopDong,

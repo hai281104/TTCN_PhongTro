@@ -252,11 +252,12 @@ class ThemKhachOCungTest extends TestCase
             $phanHoi = $this->actingAs($chuTro)->post('/khach-o-cung', [
                 'maHopDong' => $hd->maHopDong,
                 'maKhach' => $khachThieu->maKhach,
-                'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
+                'quanHeVoiNguoiKy' => 'Con',
             ]);
 
-            $phanHoi->assertSessionHasErrors(['maKhach']);
-            $this->assertDatabaseMissing('LichSuCuTru', [
+            $phanHoi->assertSessionHasNoErrors();
+            $phanHoi->assertSessionHas('thongBaoThanhCong');
+            $this->assertDatabaseHas('LichSuCuTru', [
                 'maHopDong' => $hd->maHopDong,
                 'maKhach' => $khachThieu->maKhach,
                 'ngayRoiDi' => null,
@@ -439,6 +440,7 @@ class ThemKhachOCungTest extends TestCase
             'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
         ]);
 
+        // Người ở cùng được phép để trống SĐT và CCCD (vd: trẻ nhỏ chưa có giấy tờ)
         $phanHoi = $this->actingAs($chuTro)->put("/khach-thue/{$nguoiOGhep->maKhach}", [
             'hoTen' => $nguoiOGhep->hoTen,
             'ngaySinh' => '2000-10-10',
@@ -447,7 +449,19 @@ class ThemKhachOCungTest extends TestCase
             'soCCCD' => '',
         ]);
 
-        $phanHoi->assertSessionHasErrors(['soDienThoai', 'soCCCD']);
+        $phanHoi->assertSessionHasNoErrors();
+        $this->assertNull($nguoiOGhep->fresh()->soCCCD);
+        $this->assertNull($nguoiOGhep->fresh()->soDienThoai);
+
+        // Ngược lại, người đại diện đứng tên hợp đồng vẫn KHÔNG được để trống SĐT và CCCD
+        $phanHoiDaiDien = $this->actingAs($chuTro)->put("/khach-thue/{$daiDien->maKhach}", [
+            'hoTen' => $daiDien->hoTen,
+            'ngaySinh' => '1996-01-01',
+            'gioiTinh' => 'NAM',
+            'soDienThoai' => '',
+            'soCCCD' => '',
+        ]);
+        $phanHoiDaiDien->assertSessionHasErrors(['soDienThoai', 'soCCCD']);
     }
 
     public function test_xem_duoc_lich_su_nguoi_tung_o_tai_chi_tiet_phong_hop_dong_va_trang_khach_o_cung()
@@ -483,17 +497,166 @@ class ThemKhachOCungTest extends TestCase
         $this->assertStringContainsString('15/01/2026', $doanLichSuHd);
         $this->assertStringContainsString('30/06/2026', $doanLichSuHd);
 
-        // 3. Trang Khách ở cùng lọc theo trạng thái Đã rời đi hiển thị đúng danh sách lịch sử
-        $resKhachOCung = $this->actingAs($chuTro)->get('/khach-o-cung?trangThaiCuTru=DA_ROI_DI');
-        $resKhachOCung->assertStatus(200)
-            ->assertSee('id="khungLichSuCuTru"', false);
+        // 3. Trang Lịch sử lưu trú riêng biệt lọc theo trạng thái Đã rời đi hiển thị đúng danh sách lịch sử
+        $resLichSu = $this->actingAs($chuTro)->get('/lich-su-luu-tru?trangThaiCuTru=DA_ROI_DI');
+        $resLichSu->assertStatus(200)
+            ->assertSee('id="khungBangLichSuLuuTru"', false);
 
-        $noiDungKhachOCung = $resKhachOCung->getContent();
-        $viTriBangLichSu = strpos($noiDungKhachOCung, 'id="khungLichSuCuTru"');
+        $noiDungLichSu = $resLichSu->getContent();
+        $viTriBangLichSu = strpos($noiDungLichSu, 'id="khungBangLichSuLuuTru"');
         $this->assertNotFalse($viTriBangLichSu);
-        $doanBangLichSu = substr($noiDungKhachOCung, $viTriBangLichSu);
+        $doanBangLichSu = substr($noiDungLichSu, $viTriBangLichSu);
         $this->assertStringContainsString('Đặng Thu Hằng', $doanBangLichSu);
         $this->assertStringContainsString('Phan Văn Hậu', $doanBangLichSu);
+    }
+
+    public function test_giao_dien_tach_biet_danh_sach_phong_chi_tiet_khach_o_cung_va_bao_ve_khach_thue_chinh()
+    {
+        $chuTro = $this->layTaiKhoanChuTro();
+
+        $phong = PhongTro::create([
+            'soPhong' => 'P_SPLIT_' . substr(uniqid(), -5),
+            'tang' => 'Tầng 2',
+            'soNguoiToiDa' => 3,
+            'donGiaMacDinh' => 3200000,
+            'trangThaiPhong' => PhongTro::TRANG_THAI_TRONG,
+            'dangHoatDong' => 1,
+        ]);
+
+        $khachChinh = KhachThue::create([
+            'hoTen' => 'Khách Thuê Chính Không Xóa',
+            'ngaySinh' => '1996-05-10',
+            'gioiTinh' => 'NAM',
+            'soCCCD' => '079' . rand(100000000, 999999999),
+            'soDienThoai' => '0901888999',
+            'dangHoatDong' => 1,
+        ]);
+
+        $khachOCung1 = KhachThue::create([
+            'hoTen' => 'Bạn Ở Cùng Sẽ Rời Phòng',
+            'ngaySinh' => '2000-08-15',
+            'gioiTinh' => 'NAM',
+            'soCCCD' => '079' . rand(100000000, 999999999),
+            'soDienThoai' => '0902777666',
+            'dangHoatDong' => 1,
+        ]);
+
+        $khachOCung2 = KhachThue::create([
+            'hoTen' => 'Bạn Ở Cùng Nhập Nhầm',
+            'ngaySinh' => '2001-09-20',
+            'gioiTinh' => 'NU',
+            'soCCCD' => '079' . rand(100000000, 999999999),
+            'soDienThoai' => '0903555444',
+            'dangHoatDong' => 1,
+        ]);
+
+        $hd = HopDong::create([
+            'maPhong' => $phong->maPhong,
+            'maKhach' => $khachChinh->maKhach,
+            'soLuongNguoi' => 0,
+            'ngayBatDau' => '2026-10-01',
+            'giaThueChot' => 3200000,
+            'tienDatCoc' => 3200000,
+            'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
+        ]);
+
+        $cuTruChinh = LichSuCuTru::create([
+            'maHopDong' => $hd->maHopDong,
+            'maKhach' => $khachChinh->maKhach,
+            'ngayVaoO' => '2026-10-01',
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Người đại diện',
+        ]);
+
+        $cuTruOCung1 = LichSuCuTru::create([
+            'maHopDong' => $hd->maHopDong,
+            'maKhach' => $khachOCung1->maKhach,
+            'ngayVaoO' => '2026-10-05',
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
+        ]);
+
+        $cuTruOCung2 = LichSuCuTru::create([
+            'maHopDong' => $hd->maHopDong,
+            'maKhach' => $khachOCung2->maKhach,
+            'ngayVaoO' => '2026-10-06',
+            'ngayRoiDi' => null,
+            'quanHeVoiNguoiKy' => 'Em họ',
+        ]);
+
+        // 1. Màn hình chính (/khach-o-cung) chỉ liệt kê danh sách phòng cốt lõi, KHÔNG nhồi chi tiết khách ở cùng của mọi phòng vào DOM
+        $resManHinhChinh = $this->actingAs($chuTro)->get('/khach-o-cung');
+        $resManHinhChinh->assertStatus(200)
+            ->assertSee('id="khungDanhSachPhongOCung"', false)
+            ->assertSee('Phòng ' . $phong->soPhong)
+            ->assertSee('Khách Thuê Chính Không Xóa')
+            ->assertDontSee('id="khungChiTietKhachOCung"', false)
+            ->assertDontSee('Bạn Ở Cùng Sẽ Rời Phòng');
+
+        // 2. Khi chọn 1 phòng cụ thể (?maHopDong=...) mới mở giao diện chi tiết riêng của đúng phòng đó
+        $resGiaoDien = $this->actingAs($chuTro)->get("/khach-o-cung?maHopDong={$hd->maHopDong}");
+        $resGiaoDien->assertStatus(200)
+            ->assertSee('id="khungDanhSachPhongOCung"', false)
+            ->assertSee('id="khungChiTietKhachOCung"', false)
+            ->assertSee('data-chon-hop-dong="' . $hd->maHopDong . '"', false)
+            ->assertSee('data-khung-chi-tiet-hd="' . $hd->maHopDong . '"', false)
+            ->assertSee('id="modalGoKhachOCung"', false)
+            ->assertSee('Khách Thuê Chính Không Xóa')
+            ->assertSee('Bạn Ở Cùng Sẽ Rời Phòng')
+            ->assertDontSee('Lê Quốc Bảo');
+
+        // Kiểm tra màn hình chi tiết hợp đồng cũng ẩn nút Báo rời đi ở dòng khách thuê chính nhưng hiện cho khách ở cùng
+        $resChiTietHd = $this->actingAs($chuTro)->get("/hop-dong/{$hd->maHopDong}");
+        $resChiTietHd->assertStatus(200)
+            ->assertDontSee("/khach-o-cung/{$cuTruChinh->maCuTru}/roi-phong")
+            ->assertSee("/khach-o-cung/{$cuTruOCung1->maCuTru}/roi-phong");
+
+        // 3. Chặn tuyệt đối gỡ khách thuê chính (cả DELETE và PATCH roi-phong)
+        $this->actingAs($chuTro)->delete("/khach-o-cung/{$cuTruChinh->maCuTru}")
+            ->assertSessionHas('thongBaoLoi');
+        $this->actingAs($chuTro)->patch("/khach-o-cung/{$cuTruChinh->maCuTru}/roi-phong")
+            ->assertSessionHas('thongBaoLoi');
+        $this->assertNull($cuTruChinh->fresh()->ngayRoiDi);
+
+        // 3. Gỡ khách ở cùng 1 (lưu lịch sử rời đi) -> khách thuê chính và hợp đồng hoàn toàn không bị xóa
+        $this->actingAs($chuTro)->delete("/khach-o-cung/{$cuTruOCung1->maCuTru}", [
+            'ngayRoiDi' => '2026-11-20',
+        ])->assertSessionHas('thongBaoThanhCong');
+
+        $this->assertEquals('2026-11-20', $cuTruOCung1->fresh()->ngayRoiDi->format('Y-m-d'));
+        $this->assertEquals(2, $hd->fresh()->soLuongNguoi);
+
+        // 4. Gỡ khách ở cùng 2 theo chế độ nhập nhầm -> xóa dòng liên kết nhưng giữ nguyên khách chính & hồ sơ khách
+        $this->actingAs($chuTro)->delete("/khach-o-cung/{$cuTruOCung2->maCuTru}", [
+            'xoaDoNhapNham' => '1',
+        ])->assertSessionHas('thongBaoThanhCong');
+
+        $this->assertDatabaseMissing('LichSuCuTru', ['maCuTru' => $cuTruOCung2->maCuTru]);
+        $this->assertEquals(1, $hd->fresh()->soLuongNguoi);
+
+        // Xác nhận thông tin khách thuê chính và hồ sơ khách thuê không bị xóa
+        $this->assertDatabaseHas('KhachThue', [
+            'maKhach' => $khachChinh->maKhach,
+            'hoTen' => 'Khách Thuê Chính Không Xóa',
+            'dangHoatDong' => 1,
+        ]);
+        $this->assertDatabaseHas('LichSuCuTru', [
+            'maCuTru' => $cuTruChinh->maCuTru,
+            'ngayRoiDi' => null,
+        ]);
+        $this->assertDatabaseHas('HopDong', [
+            'maHopDong' => $hd->maHopDong,
+            'maKhach' => $khachChinh->maKhach,
+            'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
+        ]);
+        $this->assertDatabaseHas('KhachThue', [
+            'maKhach' => $khachOCung1->maKhach,
+            'dangHoatDong' => 1,
+        ]);
+        $this->assertDatabaseHas('KhachThue', [
+            'maKhach' => $khachOCung2->maKhach,
+            'dangHoatDong' => 1,
+        ]);
     }
 }
 

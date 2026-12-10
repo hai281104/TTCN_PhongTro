@@ -6,8 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Quản Lý Phiếu Thu - Hệ Thống Quản Lý Nhà Trọ</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{{ asset('css/quan-ly-phieu-thu.css') }}">
-    <script src="{{ asset('js/quan-ly-phieu-thu.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/quan-ly-phieu-thu.css') }}?v=6">
+    <script src="{{ asset('js/quan-ly-phieu-thu.js') }}?v=5" defer></script>
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
@@ -46,6 +46,10 @@
                             class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
                             Khách ở cùng
                         </a>
+                        <a href="{{ route('lich-su-luu-tru.danh-sach') }}"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors">
+                            Lịch sử lưu trú
+                        </a>
                         <a href="{{ route('dich-vu.danh-sach') }}"
                             class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white">
                             Dịch vụ
@@ -65,6 +69,11 @@
                         @csrf
                         <button type="submit"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700 text-xs font-medium transition-colors shadow-xs">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                <polyline points="16 17 21 12 16 7"></polyline>
+                                <line x1="21" y1="12" x2="9" y2="12"></line>
+                            </svg>
                             <span>Đăng xuất</span>
                         </button>
                     </form>
@@ -73,67 +82,57 @@
         </header>
 
         <!-- MAIN -->
-        <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
             @include('partials.thanh-tab-dich-vu', ['tabHienTai' => 'phieu-thu', 'thang' => $thang, 'nam' => $nam])
 
-            <!-- TIÊU ĐỀ & THAO TÁC CHÍNH -->
-            <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-bold text-zinc-900">
-                            Quản Lý Phiếu Thu — Kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}
-                        </h2>
-                        <p class="text-xs text-zinc-500 mt-1">
-                            Cuối tháng gom tự động Tiền phòng + Sử dụng dịch vụ để lập <strong>Phiếu thu (Chưa thanh toán)</strong> gửi khách thông báo.
-                            Khi khách trả tiền mới xác nhận <strong>Đã thanh toán</strong> và <strong>Xuất hóa đơn</strong> từ phiếu thu nếu khách yêu cầu.
-                        </p>
-                    </div>
+            <!-- TIÊU ĐỀ & NÚT PHÁT SINH HÀNG LOẠT CUỐI THÁNG -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <h2 class="text-xl font-semibold text-zinc-900 tabular-nums">
+                    Quản Lý Phiếu Thu · Kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}
+                </h2>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <a href="{{ route('su-dung-dich-vu.danh-sach', ['thang' => $thang, 'nam' => $nam]) }}"
-                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50 transition-colors shadow-xs">
-                            <span>Sử dụng dịch vụ kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</span>
-                        </a>
-                        <button type="button" id="nutMoModalLapPhieuThu"
-                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shadow-xs">
-                            <span>+ Lập phiếu thu tháng {{ $thang }}/{{ $nam }}</span>
-                        </button>
-                    </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" id="nutMoModalLapPhieuThu"
+                        class="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shadow-xs">
+                        <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <span>Phát sinh phiếu thu tháng {{ $thang }}/{{ $nam }}</span>
+                    </button>
                 </div>
             </div>
 
             <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
-                <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs">
+                <div class="hop-thong-bao px-4 py-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium">
                     {{ session('thongBaoThanhCong') }}
                 </div>
             @endif
 
             @if (session('thongBaoLoi') || $errors->any())
-                <div class="p-4 rounded-xl border border-red-200 bg-red-50/70 text-red-800 text-xs space-y-1">
+                <div class="hop-thong-bao px-4 py-3 rounded-xl border border-red-200 bg-red-50 text-red-800 text-xs space-y-1">
                     @if (session('thongBaoLoi'))
-                        <div>{{ session('thongBaoLoi') }}</div>
+                        <div class="font-medium">{{ session('thongBaoLoi') }}</div>
                     @endif
                     @foreach ($errors->all() as $loi)
-                        <div>&bull; {{ $loi }}</div>
+                        <div>- {{ $loi }}</div>
                     @endforeach
                 </div>
             @endif
 
             @if ($soHopDongChuaLapPhieu > 0)
-                <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <strong>Lưu ý kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}:</strong>
-                        Hiện còn <strong>{{ $soHopDongChuaLapPhieu }}</strong> hợp đồng đang hiệu lực chưa được lập phiếu thu trong tháng này.
+                <div class="thong-bao-ky-phieu shadow-xs text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-zinc-700">
+                        Còn <strong class="text-zinc-900 tabular-nums">{{ $soHopDongChuaLapPhieu }} phòng</strong> đang thuê chưa phát sinh phiếu thu kỳ
+                        <span class="font-medium text-zinc-900 tabular-nums">{{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</span>.
                     </div>
                     <form action="{{ route('phieu-thu.lap-theo-ky') }}" method="POST" class="shrink-0">
                         @csrf
                         <input type="hidden" name="thang" value="{{ $thang }}">
                         <input type="hidden" name="nam" value="{{ $nam }}">
                         <input type="hidden" name="hanThanhToan" value="{{ $hanThanhToanMacDinh }}">
-                        <button type="submit"
-                            class="px-3.5 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors">
-                            Lập nhanh toàn bộ phiếu thu tháng {{ $thang }}/{{ $nam }}
+                        <button type="submit" class="nut-hanh-dong-phu-phieu">
+                            Phát sinh tự động tất cả phòng
                         </button>
                     </form>
                 </div>
@@ -141,45 +140,41 @@
 
             <!-- THẺ KPI KỲ -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
-                    <div class="text-xs text-zinc-500">Phiếu thu kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</div>
-                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $tongSoPhieuKy }} phiếu</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">
-                        Đã thanh toán: {{ $soPhieuDaThanhToanKy }} &middot; Chưa thu: {{ $soPhieuChuaThanhToanKy }}
-                    </div>
+                <div class="bg-white border border-zinc-200 rounded-xl px-5 py-4 shadow-xs flex flex-col justify-between">
+                    <div class="text-xs font-medium text-zinc-500">Phiếu thu kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</div>
+                    <div class="text-2xl font-semibold text-zinc-900 mt-1.5 tabular-nums">{{ $tongSoPhieuKy }} phiếu</div>
+                    <div class="text-[11px] text-zinc-500 mt-1.5 tabular-nums">Đã thu {{ $soPhieuDaThanhToanKy }} · Chưa thu {{ $soPhieuChuaThanhToanKy }}</div>
                 </div>
-                <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
-                    <div class="text-xs text-zinc-500">Tổng tiền phải thu kỳ này</div>
-                    <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ number_format($tongTienPhaiThuKy, 0, ',', '.') }} đ</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">Tiền phòng + Tổng dịch vụ kỳ</div>
+                <div class="bg-white border border-zinc-200 rounded-xl px-5 py-4 shadow-xs flex flex-col justify-between">
+                    <div class="text-xs font-medium text-zinc-500">Tổng phải thu</div>
+                    <div class="text-2xl font-semibold text-zinc-900 mt-1.5 tabular-nums">{{ number_format($tongTienPhaiThuKy, 0, ',', '.') }} đ</div>
+                    <div class="text-[11px] text-zinc-500 mt-1.5 tabular-nums">Kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</div>
                 </div>
-                <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
-                    <div class="text-xs text-zinc-500">Đã thu thực tế</div>
-                    <div class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{{ number_format($tongTienDaThuKy, 0, ',', '.') }} đ</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">{{ $soPhieuDaThanhToanKy }} phiếu đã xác nhận trả</div>
+                <div class="bg-white border border-zinc-200 rounded-xl px-5 py-4 shadow-xs flex flex-col justify-between">
+                    <div class="text-xs font-medium text-zinc-500">Đã thu thực tế</div>
+                    <div class="text-2xl font-semibold text-zinc-900 mt-1.5 tabular-nums">{{ number_format($tongTienDaThuKy, 0, ',', '.') }} đ</div>
+                    <div class="text-[11px] text-zinc-500 mt-1.5 tabular-nums">{{ $soPhieuDaThanhToanKy }} phiếu hoàn tất</div>
                 </div>
-                <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
-                    <div class="text-xs text-zinc-500">Chưa thanh toán (công nợ)</div>
-                    <div class="text-2xl font-bold text-red-600 mt-1 tabular-nums">{{ number_format($tongCongNoKy, 0, ',', '.') }} đ</div>
-                    <div class="text-[11px] text-zinc-400 mt-1">{{ $soPhieuChuaThanhToanKy }} phiếu đang chờ khách trả</div>
+                <div class="bg-white border border-zinc-200 rounded-xl px-5 py-4 shadow-xs flex flex-col justify-between">
+                    <div class="text-xs font-medium text-zinc-500">Chưa thanh toán</div>
+                    <div class="text-2xl font-semibold text-zinc-900 mt-1.5 tabular-nums">{{ number_format($tongCongNoKy, 0, ',', '.') }} đ</div>
+                    <div class="text-[11px] text-zinc-500 mt-1.5 tabular-nums">{{ $soPhieuChuaThanhToanKy }} phiếu chờ thu</div>
                 </div>
             </div>
 
             <!-- BỘ LỌC THEO KỲ, TRẠNG THÁI, PHÒNG -->
-            <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
-                <form action="{{ route('phieu-thu.danh-sach') }}" method="GET" class="flex flex-wrap items-center gap-3 text-xs">
+            <div class="bg-white border border-zinc-200 rounded-xl px-4 py-3 shadow-xs">
+                <form action="{{ route('phieu-thu.danh-sach') }}" method="GET" class="bo-loc-phieu-thu flex flex-wrap items-center gap-2.5 text-xs">
                     <div class="flex items-center gap-2">
-                        <label for="locThang" class="font-medium text-zinc-700 whitespace-nowrap">Kỳ phiếu thu:</label>
-                        <select name="thang" id="locThang"
-                            class="px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
+                        <label for="locThang" class="font-medium text-zinc-600 whitespace-nowrap">Kỳ:</label>
+                        <select name="thang" id="locThang" class="tabular-nums">
                             @for ($m = 1; $m <= 12; $m++)
                                 <option value="{{ $m }}" {{ (int) $thang === $m ? 'selected' : '' }}>
                                     Tháng {{ str_pad($m, 2, '0', STR_PAD_LEFT) }}
                                 </option>
                             @endfor
                         </select>
-                        <select name="nam" id="locNam"
-                            class="px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white tabular-nums">
+                        <select name="nam" id="locNam" aria-label="Năm thu phí" class="tabular-nums">
                             @for ($y = now()->year - 2; $y <= now()->year + 1; $y++)
                                 <option value="{{ $y }}" {{ (int) $nam === $y ? 'selected' : '' }}>
                                     {{ $y }}
@@ -188,16 +183,14 @@
                         </select>
                     </div>
 
-                    <select name="trangThai"
-                        class="px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
+                    <select name="trangThai" aria-label="Trạng thái thanh toán">
                         <option value="">Tất cả trạng thái</option>
                         <option value="CHUA_THANH_TOAN" {{ request('trangThai') === 'CHUA_THANH_TOAN' ? 'selected' : '' }}>Chưa thanh toán</option>
                         <option value="DA_THANH_TOAN" {{ request('trangThai') === 'DA_THANH_TOAN' ? 'selected' : '' }}>Đã thanh toán</option>
                     </select>
 
-                    <select name="maHopDong"
-                        class="px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
-                        <option value="">Tất cả các phòng</option>
+                    <select name="maHopDong" aria-label="Lọc theo phòng">
+                        <option value="">Tất cả phòng</option>
                         @foreach ($danhSachHopDongHieuLuc as $hdLoc)
                             <option value="{{ $hdLoc->maHopDong }}" {{ (string) request('maHopDong') === (string) $hdLoc->maHopDong ? 'selected' : '' }}>
                                 Phòng {{ optional($hdLoc->phongTro)->soPhong }} ({{ optional($hdLoc->khachThue)->hoTen }})
@@ -206,17 +199,17 @@
                     </select>
 
                     <input type="text" name="tuKhoa" value="{{ request('tuKhoa') }}"
-                        placeholder="Tìm theo số phòng, tên hoặc SĐT khách..."
-                        class="flex-1 min-w-[200px] px-3.5 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
+                        placeholder="Tìm theo số phòng, tên hoặc SĐT..."
+                        class="flex-1 min-w-[200px]">
 
                     <button type="submit"
-                        class="px-4 py-2 rounded-lg bg-zinc-900 text-white font-medium hover:bg-zinc-800 transition-colors">
-                        Xem phiếu thu
+                        class="rounded-lg border border-zinc-300 bg-white text-zinc-700 font-medium hover:bg-zinc-100 transition-colors">
+                        Lọc
                     </button>
 
                     @if (request()->anyFilled(['trangThai', 'maHopDong', 'tuKhoa']))
                         <a href="{{ route('phieu-thu.danh-sach', ['thang' => $thang, 'nam' => $nam]) }}"
-                            class="px-3 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-600 font-medium hover:bg-zinc-100 transition-colors">
+                            class="rounded-lg text-zinc-500 hover:text-zinc-900 font-medium transition-colors">
                             Xóa lọc
                         </a>
                     @endif
@@ -225,13 +218,10 @@
 
             <!-- BẢNG DANH SÁCH PHIẾU THU -->
             @if ($danhSachPhieuThu->isEmpty())
-                <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs space-y-2">
+                <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                     <div class="text-sm font-semibold text-zinc-900">
-                        Chưa có phiếu thu nào phù hợp trong kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}
+                        Chưa có phiếu thu nào trong kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}
                     </div>
-                    <p class="text-xs text-zinc-500">
-                        Nhấn <strong>+ Lập phiếu thu tháng {{ $thang }}/{{ $nam }}</strong> để hệ thống tự gom tiền phòng và dịch vụ thành phiếu thông báo thu tiền.
-                    </p>
                 </div>
             @else
                 <div class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
@@ -239,11 +229,12 @@
                         <table class="min-w-full divide-y divide-zinc-200 text-xs">
                             <thead class="bg-zinc-50 text-zinc-500 font-medium text-[11px] border-b border-zinc-200">
                                 <tr>
-                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Mã phiếu &amp; Kỳ</th>
-                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Phòng &amp; Đại diện</th>
+                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Mã phiếu</th>
+                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Phòng</th>
+                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Khách thuê</th>
                                     <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Tiền phòng</th>
-                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Tiền dịch vụ &amp; Chi tiết</th>
-                                    <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Tổng phải trả</th>
+                                    <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Dịch vụ</th>
+                                    <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Tổng tiền</th>
                                     <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Trạng thái</th>
                                     <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap sticky right-0 bg-zinc-50 z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)]">Thao tác</th>
                                 </tr>
@@ -256,91 +247,74 @@
                                         $khach = optional($hd)->khachThue;
                                         $daThanhToan = $pt->trangThai === \App\Models\PhieuThu::TRANG_THAI_DA_THANH_TOAN;
                                         $kyHienThi = str_pad($pt->thang, 2, '0', STR_PAD_LEFT) . '/' . $pt->nam;
+                                        $moTaKyHan = 'Kỳ ' . $kyHienThi . ($pt->hanThanhToan ? ' · Hạn ' . \Carbon\Carbon::parse($pt->hanThanhToan)->format('d/m/Y') : '');
+                                        $soPhongPt = $phong ? (string) $phong->soPhong : '';
+                                        $nhanPhongPt = $soPhongPt !== ''
+                                            ? (stripos($soPhongPt, 'P') === 0 ? $soPhongPt : 'P.' . $soPhongPt)
+                                            : '-';
+                                        $tenKhachPt = optional($khach)->hoTen ?? '-';
+                                        $tienDieuChinh = (int) ($pt->tienDieuChinh ?? 0);
+                                        $coGhiChuDieuChinh = strpos((string) $pt->ghiChu, \App\Http\Controllers\PhieuThuController::TIEN_TO_KHI_DIEU_CHINH) === 0;
                                     @endphp
                                     <tr class="hover:bg-zinc-50/80 transition-colors group">
-                                        <td class="px-4 py-3 whitespace-nowrap">
-                                            <div class="font-bold text-zinc-900">#PT-{{ str_pad($pt->maPhieuThu, 4, '0', STR_PAD_LEFT) }}</div>
-                                            <div class="text-[11px] text-zinc-500">
-                                                Kỳ {{ $kyHienThi }}
-                                                @if ($pt->ngayLap)
-                                                    &middot; Lập {{ \Carbon\Carbon::parse($pt->ngayLap)->format('d/m') }}
+                                        <td class="whitespace-nowrap" title="{{ $moTaKyHan }}">
+                                            <div class="inline-flex items-center gap-1.5 flex-nowrap">
+                                                <button type="button"
+                                                    data-xem-chi-tiet-phieu="{{ $pt->maPhieuThu }}"
+                                                    class="font-semibold text-zinc-900 hover:text-sky-700 hover:underline text-left tabular-nums">
+                                                    #PT-{{ str_pad($pt->maPhieuThu, 4, '0', STR_PAD_LEFT) }}
+                                                </button>
+                                                @if ($coGhiChuDieuChinh || $tienDieuChinh !== 0)
+                                                    <span class="the-thong-tin the-thong-tin-them">Đã sửa tay</span>
                                                 @endif
                                             </div>
-                                            @if ($pt->hanThanhToan)
-                                                <div class="text-[10px] text-zinc-400">Hạn: {{ \Carbon\Carbon::parse($pt->hanThanhToan)->format('d/m/Y') }}</div>
+                                        </td>
+
+                                        <td class="whitespace-nowrap" title="{{ $hd ? '#HD-' . str_pad($hd->maHopDong, 4, '0', STR_PAD_LEFT) : '' }}">
+                                            @if ($phong)
+                                                <a href="{{ route('phong-tro.chi-tiet', $phong->maPhong) }}" class="font-semibold text-zinc-900 hover:text-sky-700 hover:underline tabular-nums">
+                                                    {{ $nhanPhongPt }}
+                                                </a>
+                                            @else
+                                                <span class="text-zinc-400">-</span>
                                             @endif
                                         </td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap">
-                                            <div>
-                                                @if ($phong)
-                                                    <a href="{{ route('phong-tro.chi-tiet', $phong->maPhong) }}" class="font-bold text-zinc-900 hover:underline">
-                                                        P.{{ $phong->soPhong }}
-                                                    </a>
-                                                @else
-                                                    <span class="font-bold text-zinc-900">—</span>
-                                                @endif
-                                                @if ($hd)
-                                                    <a href="{{ route('hop-dong.chi-tiet', $hd->maHopDong) }}" class="text-[11px] text-sky-700 hover:underline ml-1">
-                                                        (#HD-{{ str_pad($hd->maHopDong, 4, '0', STR_PAD_LEFT) }})
-                                                    </a>
-                                                @endif
-                                            </div>
-                                            <div class="text-[11px] text-zinc-600 mt-0.5">
-                                                @if ($khach)
-                                                    <a href="{{ route('khach-thue.chi-tiet', $khach->maKhach) }}" class="hover:underline">
-                                                        {{ $khach->hoTen }}
-                                                    </a>
-                                                    <span class="text-zinc-400 tabular-nums">({{ $khach->soDienThoai ?: '—' }})</span>
-                                                @endif
-                                            </div>
+                                        <td class="whitespace-nowrap">
+                                            <span class="font-medium text-zinc-800 o-cat-gon" title="{{ $tenKhachPt }}">{{ $tenKhachPt }}</span>
                                         </td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap text-right font-medium text-zinc-900 tabular-nums">
+                                        <td class="whitespace-nowrap text-right font-medium text-zinc-700 tabular-nums">
                                             {{ number_format($pt->tienPhong, 0, ',', '.') }} đ
                                         </td>
 
-                                        <td class="px-4 py-3">
-                                            <div class="font-semibold text-zinc-900 tabular-nums">
-                                                {{ number_format($pt->tongTienDichVu, 0, ',', '.') }} đ
+                                        <td class="whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1.5 flex-nowrap">
+                                                <span class="font-medium text-zinc-700 tabular-nums">
+                                                    {{ number_format($pt->tongTienDichVu, 0, ',', '.') }} đ
+                                                </span>
+                                                @if ((int) ($pt->tongTienPhatSinh ?? 0) > 0)
+                                                    <span class="the-thong-tin tabular-nums">Phát sinh: +{{ number_format($pt->tongTienPhatSinh, 0, ',', '.') }} đ</span>
+                                                @endif
+                                                @if ($tienDieuChinh !== 0)
+                                                    <span class="the-thong-tin the-thong-tin-them tabular-nums">Điều chỉnh: {{ $tienDieuChinh > 0 ? '+' : '-' }}{{ number_format(abs($tienDieuChinh), 0, ',', '.') }} đ</span>
+                                                @endif
                                             </div>
-                                            @if ($pt->chiTietDichVu && $pt->chiTietDichVu->isNotEmpty())
-                                                <div class="flex flex-wrap gap-1 mt-1">
-                                                    @foreach ($pt->chiTietDichVu as $sd)
-                                                        <span class="px-1.5 py-0.5 rounded bg-zinc-50 border border-zinc-200 text-[10px] text-zinc-700 tabular-nums">
-                                                            {{ optional($sd->dichVu)->tenDichVu ?? 'DV' }}:
-                                                            {{ number_format($sd->thanhTien, 0, ',', '.') }}đ
-                                                        </span>
-                                                    @endforeach
-                                                </div>
-                                            @else
-                                                <div class="text-[10px] text-zinc-400 italic mt-0.5">Chưa có dòng dịch vụ</div>
-                                            @endif
                                         </td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap text-right font-bold text-sm text-zinc-900 tabular-nums">
+                                        <td class="whitespace-nowrap text-right font-semibold text-[13px] text-zinc-900 tabular-nums">
                                             {{ number_format($pt->tongTienPhaiTra, 0, ',', '.') }} đ
                                         </td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap text-center">
+                                        <td class="whitespace-nowrap text-center">
                                             @if ($daThanhToan)
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    Đã thanh toán
-                                                </span>
-                                                <div class="text-[10px] text-zinc-500 mt-1 tabular-nums">
-                                                    {{ $pt->ngayThanhToan ? \Carbon\Carbon::parse($pt->ngayThanhToan)->format('d/m/Y') : '' }}
-                                                    @if ($pt->phuongThucThanhToan)
-                                                        &middot; {{ $pt->phuongThucThanhToan === 'CHUYEN_KHOAN' ? 'Chuyển khoản' : 'Tiền mặt' }}
-                                                    @endif
-                                                </div>
+                                                <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">Đã thanh toán</span>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 border border-red-200">
-                                                    Chưa thanh toán
-                                                </span>
+                                                <span class="nhan-trang-thai nhan-trang-thai-nguy-hiem">Chưa thanh toán</span>
                                             @endif
                                         </td>
 
-                                        <td class="px-4 py-3 whitespace-nowrap text-right sticky right-0 bg-white group-hover:bg-zinc-50 z-10 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.06)]">
+                                        <td class="whitespace-nowrap text-right sticky right-0 bg-white z-10">
                                             <div class="nhom-thao-tac">
                                                 @if (!$daThanhToan)
                                                     <button type="button"
@@ -352,12 +326,25 @@
                                                         data-tong-tien="{{ number_format($pt->tongTienPhaiTra, 0, ',', '.') }} đ"
                                                         data-ghi-chu="{{ $pt->ghiChu }}"
                                                         class="nut-thao-tac nut-thao-tac-chinh">
-                                                        <span>Xác nhận thu tiền</span>
+                                                        <span>Thu tiền</span>
                                                     </button>
+                                                @endif
 
+                                                <button type="button"
+                                                    data-xem-chi-tiet-phieu="{{ $pt->maPhieuThu }}"
+                                                    class="nut-thao-tac">
+                                                    <span>Chi tiết</span>
+                                                </button>
+
+                                                <a href="{{ route('phieu-thu.chinh-sua', $pt->maPhieuThu) }}"
+                                                    class="nut-thao-tac nut-thao-tac-sua">
+                                                    <span>Sửa</span>
+                                                </a>
+
+                                                @if (!$daThanhToan)
                                                     <a href="{{ route('phieu-thu.xuat-phieu', $pt->maPhieuThu) }}"
                                                         class="nut-thao-tac">
-                                                        <span>Phiếu báo tiền</span>
+                                                        <span>Phiếu báo</span>
                                                     </a>
 
                                                     <form action="{{ route('phieu-thu.xoa', $pt->maPhieuThu) }}" method="POST" class="inline">
@@ -369,8 +356,8 @@
                                                     </form>
                                                 @else
                                                     <a href="{{ route('phieu-thu.xuat-phieu', ['maPhieuThu' => $pt->maPhieuThu, 'loai' => 'hoa-don']) }}"
-                                                        class="nut-thao-tac nut-thao-tac-sua">
-                                                        <span>Xuất hóa đơn</span>
+                                                        class="nut-thao-tac">
+                                                        <span>Hóa đơn</span>
                                                     </a>
                                                 @endif
                                             </div>
@@ -380,23 +367,65 @@
                             </tbody>
                         </table>
                     </div>
+                    @if ($danhSachPhieuThu->hasPages())
+                        <div class="chan-phan-trang-phieu px-5 py-3 bg-white">
+                            @include('partials.phan-trang-nhanh', ['paginator' => $danhSachPhieuThu])
+                        </div>
+                    @endif
                 </div>
             @endif
         </main>
     </div>
 
-    <!-- MODAL LẬP PHIẾU THU KỲ -->
-    <div id="modalLapPhieuThu" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <!-- MODAL XEM CHI TIẾT PHIẾU THU (NẠP THEO YÊU CẦU KHI BẤM VÀO) -->
+    <div id="modalChiTietPhieuThu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
+        <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
+                <div>
+                    <h3 id="tieuDeChiTietPhieu" class="text-sm font-semibold text-zinc-900">Chi tiết Phiếu thu</h3>
+                    <p id="moTaChiTietPhieu" class="text-[11px] text-zinc-500 mt-0.5"></p>
+                </div>
+                <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="noiDungChiTietPhieu" class="px-6 py-5 overflow-y-auto flex-1 text-xs space-y-4">
+                <div class="py-8 text-center text-zinc-400">Đang tải chi tiết phiếu thu...</div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-zinc-50 border-t border-zinc-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <a id="linkChinhSuaTuModal" href="#"
+                        class="px-3.5 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50">
+                        Chỉnh sửa phiếu
+                    </a>
+                    <a id="linkInPhieuTuModal" href="#"
+                        class="px-3.5 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800">
+                        Xem bản in
+                    </a>
+                </div>
+                <button type="button" data-dong-modal
+                    class="px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PHÁT SINH HÀNG LOẠT PHIẾU THU CUỐI THÁNG -->
+    <div id="modalLapPhieuThu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
                 <div>
-                    <h3 class="text-sm font-semibold text-zinc-900">Lập phiếu thu kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</h3>
-                    <p class="text-[11px] text-zinc-500 mt-0.5">
-                        Hệ thống tự gom Giá thuê thỏa thuận + Tổng tiền Sử dụng dịch vụ của kỳ để tạo Phiếu thu (Chưa thanh toán).
-                    </p>
+                    <h3 class="text-sm font-semibold text-zinc-900">Phát sinh tự động Phiếu thu kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</h3>
                 </div>
-                <button type="button" data-dong-modal class="w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60 flex items-center justify-center shrink-0">
-                    &times;
+                <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
                 </button>
             </div>
 
@@ -423,20 +452,13 @@
                     </div>
 
                     <div>
-                        <label for="hopDongLapPhieu" class="block font-medium text-zinc-700 mb-1">Phạm vi lập phiếu thu</label>
+                        <label for="hopDongLapPhieu" class="block font-medium text-zinc-700 mb-1">Phạm vi chạy</label>
                         <select name="maHopDong" id="hopDongLapPhieu"
                             class="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-900 focus:bg-white">
-                            <option value="">Tất cả hợp đồng đang hiệu lực ({{ $danhSachHopDongHieuLuc->count() }} phòng)</option>
+                            <option value="">Tất cả phòng đang thuê ({{ $danhSachHopDongHieuLuc->count() }} phòng - chạy hàng loạt)</option>
                             @foreach ($danhSachHopDongHieuLuc as $hdChon)
-                                @php
-                                    $tongDvDuKien = $tongDichVuTheoHopDong->get($hdChon->maHopDong, 0);
-                                    $phieuDaCo = $phieuThuTheoHopDongMap->get($hdChon->maHopDong);
-                                    $trangThaiChu = $phieuDaCo
-                                        ? ($phieuDaCo->trangThai === 'DA_THANH_TOAN' ? ' [Đã thanh toán]' : ' [Đã lập - cập nhật lại]')
-                                        : ' [Chưa lập]';
-                                @endphp
                                 <option value="{{ $hdChon->maHopDong }}">
-                                    P.{{ optional($hdChon->phongTro)->soPhong }} ({{ optional($hdChon->khachThue)->hoTen }}) — Phòng {{ number_format($hdChon->giaThueChot, 0, ',', '.') }}đ + DV {{ number_format($tongDvDuKien, 0, ',', '.') }}đ{{ $trangThaiChu }}
+                                    Phòng {{ optional($hdChon->phongTro)->soPhong }} ({{ optional($hdChon->khachThue)->hoTen }})
                                 </option>
                             @endforeach
                         </select>
@@ -463,7 +485,7 @@
                     </button>
                     <button type="submit"
                         class="px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors">
-                        Tạo / Cập nhật phiếu thu
+                        Chạy phát sinh phiếu thu
                     </button>
                 </div>
             </form>
@@ -471,15 +493,17 @@
     </div>
 
     <!-- MODAL XÁC NHẬN THANH TOÁN PHIẾU THU -->
-    <div id="modalXacNhanThanhToan" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div id="modalXacNhanThanhToan" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-md w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
                 <div>
                     <h3 class="text-sm font-semibold text-zinc-900">Xác nhận khách đã thanh toán</h3>
                     <p id="thongTinPhieuThanhToan" class="text-[11px] text-zinc-500 mt-0.5"></p>
                 </div>
-                <button type="button" data-dong-modal class="w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60 flex items-center justify-center shrink-0">
-                    &times;
+                <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
                 </button>
             </div>
 
@@ -487,9 +511,9 @@
                 @csrf
                 @method('PATCH')
                 <div class="px-6 py-5 space-y-4 text-xs">
-                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
-                        <span class="text-emerald-800 font-medium">Tổng số tiền thu:</span>
-                        <strong id="soTienPhaiThuModal" class="text-base font-bold text-emerald-700 tabular-nums">0 đ</strong>
+                    <div class="px-4 py-3 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-between">
+                        <span class="text-zinc-600 font-medium">Tổng số tiền thu</span>
+                        <strong id="soTienPhaiThuModal" class="text-base font-bold text-zinc-900 tabular-nums">0 đ</strong>
                     </div>
 
                     <div>
@@ -529,4 +553,3 @@
     </div>
 </body>
 </html>
-

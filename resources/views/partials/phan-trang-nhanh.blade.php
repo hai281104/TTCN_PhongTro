@@ -1,22 +1,14 @@
-@if ($paginator->total() > 0)
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 bg-white border border-zinc-200 rounded-xl text-xs">
-        <div class="text-zinc-600 whitespace-nowrap">
-            Hiển thị <strong class="text-zinc-900 tabular-nums">{{ $paginator->firstItem() }}</strong> &ndash;
-            <strong class="text-zinc-900 tabular-nums">{{ $paginator->lastItem() }}</strong>
-            trong tổng số <strong class="text-zinc-900 tabular-nums">{{ $paginator->total() }}</strong> dòng
-            (Trang <span class="font-semibold text-zinc-900 tabular-nums">{{ $paginator->currentPage() }}/{{ $paginator->lastPage() }}</span>)
-        </div>
-
-        @if ($paginator->hasPages())
-            <div class="flex flex-wrap items-center gap-2">
+@if ($paginator->hasPages())
+    <div class="flex items-center justify-end px-4 py-2.5 bg-white border border-zinc-200 rounded-xl text-xs">
+        <div class="flex flex-wrap items-center gap-2">
                 <!-- Nút điều hướng trang -->
                 <div class="inline-flex items-center gap-1">
                     @if ($paginator->onFirstPage())
-                        <span class="px-2.5 py-1 rounded border border-zinc-200 text-zinc-300 cursor-not-allowed">&laquo; Trước</span>
+                        <span class="px-2.5 py-1 rounded border border-zinc-200 text-zinc-300 cursor-not-allowed">Trước</span>
                     @else
                         <a href="{{ $paginator->previousPageUrl() }}"
                             class="px-2.5 py-1 rounded border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 font-medium transition-colors">
-                            &laquo; Trước
+                            Trước
                         </a>
                     @endif
 
@@ -55,10 +47,10 @@
                     @if ($paginator->hasMorePages())
                         <a href="{{ $paginator->nextPageUrl() }}"
                             class="px-2.5 py-1 rounded border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 font-medium transition-colors">
-                            Sau &raquo;
+                            Sau
                         </a>
                     @else
-                        <span class="px-2.5 py-1 rounded border border-zinc-200 text-zinc-300 cursor-not-allowed">Sau &raquo;</span>
+                        <span class="px-2.5 py-1 rounded border border-zinc-200 text-zinc-300 cursor-not-allowed">Sau</span>
                     @endif
                 </div>
 
@@ -81,8 +73,7 @@
                         Đi
                     </button>
                 </form>
-            </div>
-        @endif
+        </div>
     </div>
 @endif
 
