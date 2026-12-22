@@ -1,8 +1,4 @@
--- =====================================================================
--- CƠ SỞ DỮ LIỆU: HỆ THỐNG QUẢN LÝ NHÀ TRỌ
--- Hệ quản trị: MySQL 5.7 / MySQL 8.0+
--- Bảng mã: utf8mb4 (hỗ trợ đầy đủ tiếng Việt có dấu)
--- =====================================================================
+-- CSDL Hệ thống quản lý nhà trọ (MySQL 5.7+ / 8.0+, utf8mb4)
 
 DROP DATABASE IF EXISTS quan_ly_nha_tro;
 CREATE DATABASE quan_ly_nha_tro
@@ -12,9 +8,7 @@ USE quan_ly_nha_tro;
 SET NAMES utf8mb4;
 SET CHARACTER SET utf8mb4;
 
--- =====================================================================
--- 1. NGƯỜI DÙNG (đăng nhập + phân quyền)
--- =====================================================================
+-- Tài khoản đăng nhập và phân quyền
 CREATE TABLE NguoiDung (
     maNguoiDung   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     email         VARCHAR(150) NOT NULL UNIQUE COMMENT 'Dùng làm tên đăng nhập',
@@ -24,9 +18,7 @@ CREATE TABLE NguoiDung (
     ngayTao       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Tài khoản đăng nhập: chủ trọ hoặc khách thuê';
 
--- =====================================================================
--- 2. THỂ LOẠI PHÒNG TRỌ (phân loại phòng)
--- =====================================================================
+-- Danh mục loại phòng
 CREATE TABLE LoaiPhong (
     maLoaiPhong   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     tenLoaiPhong  VARCHAR(100) NOT NULL UNIQUE COMMENT 'Tên thể loại phòng, vd: Phòng đơn, Gác lửng, Studio',
@@ -37,9 +29,7 @@ CREATE TABLE LoaiPhong (
     dangHoatDong  TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB COMMENT='Danh mục thể loại phòng trọ';
 
--- =====================================================================
--- 3. PHÒNG TRỌ
--- =====================================================================
+-- Phòng trọ
 CREATE TABLE PhongTro (
     maPhong        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     soPhong        VARCHAR(20) NOT NULL UNIQUE,
@@ -56,9 +46,7 @@ CREATE TABLE PhongTro (
     CONSTRAINT fk_phong_loaiphong FOREIGN KEY (maLoaiPhong) REFERENCES LoaiPhong(maLoaiPhong)
 ) ENGINE=InnoDB COMMENT='Danh sách phòng trọ';
 
--- =====================================================================
--- 4. KHÁCH THUÊ
--- =====================================================================
+-- Hồ sơ khách thuê
 CREATE TABLE KhachThue (
     maKhach            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maNguoiDung        INT UNSIGNED NULL UNIQUE COMMENT 'NULL nếu khách chưa có tài khoản',
@@ -86,9 +74,7 @@ CREATE TABLE KhachThue (
         REFERENCES NguoiDung(maNguoiDung) ON DELETE SET NULL
 ) ENGINE=InnoDB COMMENT='Hồ sơ khách thuê (người đại diện hợp đồng và cư dân)';
 
--- =====================================================================
--- 4B. MỐI QUAN HỆ GIỮA CÁC KHÁCH THUÊ (quan hệ nhiều - nhiều)
--- =====================================================================
+-- Mối quan hệ nhiều-nhiều giữa các khách thuê
 CREATE TABLE MoiQuanHeKhach (
     maMoiQuanHe  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maKhachNguon INT UNSIGNED NOT NULL COMMENT 'Mã khách thuê chủ thể A',
@@ -102,9 +88,7 @@ CREATE TABLE MoiQuanHeKhach (
     CONSTRAINT chk_mqh_khac_nhau  CHECK (maKhachNguon <> maKhachDich)
 ) ENGINE=InnoDB COMMENT='Liên kết mối quan hệ nhiều-nhiều giữa các khách thuê trong hệ thống';
 
--- =====================================================================
--- 5. HỢP ĐỒNG THUÊ PHÒNG
--- =====================================================================
+-- Hợp đồng thuê phòng
 CREATE TABLE HopDong (
     maHopDong     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maPhong       INT UNSIGNED NOT NULL,
@@ -117,7 +101,7 @@ CREATE TABLE HopDong (
     tienHoanCoc   DECIMAL(12,0) NULL COMMENT 'Số tiền cọc đã hoàn khi thanh lý hợp đồng',
     trangThaiHD   ENUM('CHO_HIEU_LUC','HIEU_LUC','SAP_HET_HAN','DA_THANH_LY') NOT NULL DEFAULT 'HIEU_LUC',
     ghiChu        VARCHAR(255) NULL,
-    -- Đảm bảo mỗi phòng chỉ có tối đa 1 hợp đồng đang hiệu lực/sắp hết hạn và 1 hợp đồng chờ hiệu lực kế tiếp
+    -- Mỗi phòng tối đa 1 HĐ hiệu lực/sắp hết hạn và 1 HĐ chờ hiệu lực
     phongDangThue INT UNSIGNED GENERATED ALWAYS AS
         (IF(trangThaiHD IN ('HIEU_LUC','SAP_HET_HAN'), maPhong, NULL)) STORED,
     phongChoThue  INT UNSIGNED GENERATED ALWAYS AS
@@ -128,9 +112,7 @@ CREATE TABLE HopDong (
     CONSTRAINT fk_hopdong_khach FOREIGN KEY (maKhach) REFERENCES KhachThue(maKhach)
 ) ENGINE=InnoDB COMMENT='Hợp đồng gắn khách thuê đại diện với phòng';
 
--- =====================================================================
--- 5B. LỊCH SỬ CƯ TRÚ (Thay cho bảng NguoiOCung tĩnh)
--- =====================================================================
+-- Lịch sử cư trú (thay bảng NguoiOCung cũ để giữ vết ra vào)
 CREATE TABLE LichSuCuTru (
     maCuTru          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maHopDong        INT UNSIGNED NOT NULL COMMENT 'Hợp đồng phòng cư trú',
@@ -139,7 +121,7 @@ CREATE TABLE LichSuCuTru (
     ngayRoiDi        DATE NULL COMMENT 'NULL = đang ở hiện tại; có giá trị = đã rời đi',
     quanHeVoiNguoiKy VARCHAR(100) NULL COMMENT 'Ví dụ: Người đại diện, Vợ/Chồng, Bạn cùng phòng...',
     ghiChu           VARCHAR(255) NULL,
-    -- Đảm bảo 1 khách chỉ đang cư trú (ngayRoiDi IS NULL) ở tối đa 1 hợp đồng tại một thời điểm
+    -- Mỗi khách chỉ được đang cư trú (ngayRoiDi IS NULL) ở tối đa 1 HĐ cùng lúc
     khachDangO       INT UNSIGNED GENERATED ALWAYS AS
         (IF(ngayRoiDi IS NULL, maKhach, NULL)) STORED,
     UNIQUE KEY uq_mot_khach_dang_o (khachDangO),
@@ -147,9 +129,7 @@ CREATE TABLE LichSuCuTru (
     CONSTRAINT fk_cutru_khach FOREIGN KEY (maKhach) REFERENCES KhachThue(maKhach) ON DELETE RESTRICT
 ) ENGINE=InnoDB COMMENT='Lịch sử cư trú của khách thuê theo từng hợp đồng';
 
--- =====================================================================
--- 5C. KHAI BÁO NGƯỜI Ở CÙNG CHỜ CHỦ TRỌ KIỂM DUYỆT
--- =====================================================================
+-- Khai báo người ở cùng chờ chủ trọ duyệt
 CREATE TABLE KhaiBaoNguoiOCung (
     maKhaiBao         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maHopDong         INT UNSIGNED NOT NULL COMMENT 'Hợp đồng phòng xin bổ sung người ở cùng',
@@ -181,9 +161,7 @@ CREATE TABLE KhaiBaoNguoiOCung (
     CONSTRAINT fk_kb_cutrudatao FOREIGN KEY (maCuTruDaTao) REFERENCES LichSuCuTru(maCuTru)   ON DELETE SET NULL
 ) ENGINE=InnoDB COMMENT='Danh sách khai báo người ở cùng do khách thuê gửi chờ chủ trọ xác nhận';
 
--- =====================================================================
--- 6. DỊCH VỤ (Danh mục dịch vụ & đơn giá hiện hành)
--- =====================================================================
+-- Danh mục dịch vụ và đơn giá hiện hành
 CREATE TABLE DichVu (
     maDichVu    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     tenDichVu   VARCHAR(100) NOT NULL UNIQUE,
@@ -193,9 +171,7 @@ CREATE TABLE DichVu (
     dangApDung  TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = đang áp dụng, 0 = ngưng sử dụng (xóa mềm)'
 ) ENGINE=InnoDB COMMENT='Danh mục dịch vụ và đơn giá hiện hành';
 
--- =====================================================================
--- 6B. ĐĂNG KÝ DỊCH VỤ THEO PHÒNG / HỢP ĐỒNG (Giữ nguyên qua các tháng)
--- =====================================================================
+-- Dịch vụ đăng ký định kỳ theo hợp đồng (giữ nguyên qua các tháng)
 CREATE TABLE DangKyDichVu (
     maDangKy        INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maHopDong       INT UNSIGNED NOT NULL COMMENT 'Hợp đồng của phòng đăng ký sử dụng dịch vụ',
@@ -212,9 +188,7 @@ CREATE TABLE DangKyDichVu (
     CONSTRAINT fk_dangky_dichvu FOREIGN KEY (maDichVu) REFERENCES DichVu(maDichVu) ON DELETE RESTRICT
 ) ENGINE=InnoDB COMMENT='Danh sách dịch vụ phòng đang đăng ký sử dụng xuyên suốt các tháng';
 
--- =====================================================================
--- 7. SỬ DỤNG DỊCH VỤ (Ghi nhận theo hợp đồng và từng kỳ tháng/năm)
--- =====================================================================
+-- Chốt sử dụng dịch vụ theo hợp đồng và từng kỳ tháng/năm
 CREATE TABLE SuDungDichVu (
     maSuDung     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maHopDong    INT UNSIGNED NOT NULL,
@@ -234,9 +208,7 @@ CREATE TABLE SuDungDichVu (
     CONSTRAINT fk_sudung_dichvu FOREIGN KEY (maDichVu) REFERENCES DichVu(maDichVu) ON DELETE RESTRICT
 ) ENGINE=InnoDB COMMENT='Ghi nhận sử dụng dịch vụ theo hợp đồng và tháng/năm';
 
--- =====================================================================
--- 8. PHIẾU THU TIỀN PHÒNG & DỊCH VỤ HÀNG THÁNG
--- =====================================================================
+-- Phiếu thu tiền phòng và dịch vụ hàng tháng
 CREATE TABLE PhieuThu (
     maPhieuThu          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maHopDong           INT UNSIGNED NOT NULL,
@@ -257,9 +229,7 @@ CREATE TABLE PhieuThu (
     CONSTRAINT fk_phieuthu_hopdong FOREIGN KEY (maHopDong) REFERENCES HopDong(maHopDong) ON DELETE RESTRICT
 ) ENGINE=InnoDB COMMENT='Phiếu thu tổng hợp tiền phòng và dịch vụ hàng tháng';
 
--- =====================================================================
--- 9. KHOẢN PHÁT SINH / DỊCH VỤ NGOÀI DANH MỤC CỦA RIÊNG TỪNG PHIẾU THU
--- =====================================================================
+-- Khoản phát sinh lẻ ngoài danh mục của từng phiếu thu
 CREATE TABLE KhoanPhatSinhPhieuThu (
     maKhoan     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     maPhieuThu  INT UNSIGNED NOT NULL,
@@ -273,9 +243,7 @@ CREATE TABLE KhoanPhatSinhPhieuThu (
     CONSTRAINT fk_kps_phieuthu FOREIGN KEY (maPhieuThu) REFERENCES PhieuThu(maPhieuThu) ON DELETE CASCADE
 ) ENGINE=InnoDB COMMENT='Các khoản thu/dịch vụ ngoài danh mục gắn riêng cho từng phiếu thu';
 
--- =====================================================================
--- CHỈ MỤC HỖ TRỢ TRUY VẤN
--- =====================================================================
+-- Chỉ mục hỗ trợ truy vấn
 CREATE INDEX idx_hopdong_khach      ON HopDong(maKhach);
 CREATE INDEX idx_mqh_dich           ON MoiQuanHeKhach(maKhachDich);
 CREATE INDEX idx_kb_trangthai       ON KhaiBaoNguoiOCung(trangThaiDuyet, ngayGui);
@@ -289,12 +257,10 @@ CREATE INDEX idx_sudung_ky          ON SuDungDichVu(nam, thang, maHopDong);
 CREATE INDEX idx_phieuthu_trangthai ON PhieuThu(trangThai, nam, thang);
 CREATE INDEX idx_kps_phieuthu       ON KhoanPhatSinhPhieuThu(maPhieuThu);
 
--- =====================================================================
--- TRIGGER NGHIỆP VỤ & RÀNG BUỘC CSDL (Tương thích MySQL 5.7+)
--- =====================================================================
+-- Trigger nghiệp vụ & ràng buộc (tương thích MySQL 5.7+)
 DELIMITER $$
 
--- 1. Kiểm tra điều kiện lập hợp đồng trước khi INSERT
+-- Kiểm tra phòng, người đại diện và chống chồng chéo trước khi tạo hợp đồng
 CREATE TRIGGER trg_hopdong_truoc_them
 BEFORE INSERT ON HopDong
 FOR EACH ROW
@@ -367,7 +333,7 @@ BEGIN
     END IF;
 END$$
 
--- 2. Đồng bộ trạng thái phòng sau khi INSERT hợp đồng
+-- Đồng bộ trạng thái phòng sau khi tạo hợp đồng
 CREATE TRIGGER trg_hopdong_sau_them
 AFTER INSERT ON HopDong
 FOR EACH ROW
@@ -383,7 +349,7 @@ BEGIN
     END IF;
 END$$
 
--- 3. Kiểm tra dữ liệu trước khi UPDATE hợp đồng
+-- Kiểm tra ngày và tự điền ngày kết thúc khi thanh lý hợp đồng
 CREATE TRIGGER trg_hopdong_truoc_sua
 BEFORE UPDATE ON HopDong
 FOR EACH ROW
@@ -403,7 +369,7 @@ BEGIN
     END IF;
 END$$
 
--- 4. Đồng bộ trạng thái phòng sau khi UPDATE trạng thái hợp đồng
+-- Đồng bộ trạng thái phòng khi trạng thái hợp đồng thay đổi
 CREATE TRIGGER trg_hopdong_sau_sua
 AFTER UPDATE ON HopDong
 FOR EACH ROW
@@ -436,7 +402,7 @@ BEGIN
     END IF;
 END$$
 
--- 5. Kiểm tra hợp lệ lịch sử cư trú trước khi INSERT
+-- Kiểm tra sức chứa và điều kiện cư trú trước khi thêm
 CREATE TRIGGER trg_cutru_truoc_them
 BEFORE INSERT ON LichSuCuTru
 FOR EACH ROW
@@ -463,7 +429,7 @@ BEGIN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Hợp đồng đã thanh lý, không thể thêm người đang ở';
         END IF;
 
-        -- Chỉ bắt buộc SĐT và CCCD với người đại diện ký hợp đồng; người ở cùng (vd: trẻ nhỏ) được phép để trống
+        -- Chỉ bắt buộc SĐT/CCCD với người đại diện; người ở cùng (vd trẻ nhỏ) được phép để trống
         IF NEW.maKhach = v_maKhachDaiDien THEN
             SELECT soDienThoai, soCCCD
             INTO v_sdt, v_cccd
@@ -485,7 +451,7 @@ BEGIN
     END IF;
 END$$
 
--- 6. Kiểm tra hợp lệ lịch sử cư trú trước khi UPDATE
+-- Kiểm tra sức chứa và điều kiện cư trú trước khi sửa
 CREATE TRIGGER trg_cutru_truoc_sua
 BEFORE UPDATE ON LichSuCuTru
 FOR EACH ROW
@@ -512,7 +478,7 @@ BEGIN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Hợp đồng đã thanh lý, không thể gán trạng thái đang ở';
         END IF;
 
-        -- Chỉ bắt buộc SĐT và CCCD với người đại diện ký hợp đồng; người ở cùng được phép không có CCCD/SĐT
+        -- Chỉ bắt buộc SĐT/CCCD với người đại diện; người ở cùng được phép thiếu giấy tờ
         IF NEW.maKhach = v_maKhachDaiDien THEN
             SELECT soDienThoai, soCCCD
             INTO v_sdt, v_cccd
@@ -534,7 +500,7 @@ BEGIN
     END IF;
 END$$
 
--- 7. Đồng bộ soLuongNguoi trên HopDong khi LichSuCuTru thay đổi
+-- Đồng bộ soLuongNguoi trên HopDong mỗi khi LichSuCuTru thay đổi
 CREATE TRIGGER trg_cutru_sau_them
 AFTER INSERT ON LichSuCuTru
 FOR EACH ROW
@@ -576,7 +542,7 @@ BEGIN
     WHERE maHopDong = OLD.maHopDong;
 END$$
 
--- 8. Kiểm tra & tự tính số lượng cho SuDungDichVu (BEFORE INSERT / UPDATE / DELETE)
+-- Kiểm tra, khóa sửa khi đã thanh toán và tự tính số lượng cho SuDungDichVu
 CREATE TRIGGER trg_sudung_truoc_them
 BEFORE INSERT ON SuDungDichVu
 FOR EACH ROW
@@ -693,7 +659,7 @@ BEGIN
     END IF;
 END$$
 
--- 9. Tự động đồng bộ tổng tiền dịch vụ sang PhieuThu chưa thanh toán
+-- Đồng bộ tổng tiền dịch vụ sang PhieuThu chưa thanh toán
 CREATE TRIGGER trg_sudung_sau_them
 AFTER INSERT ON SuDungDichVu
 FOR EACH ROW
@@ -755,7 +721,7 @@ BEGIN
       AND trangThai = 'CHUA_THANH_TOAN';
 END$$
 
--- 9b. Tự động đồng bộ tổng tiền khoản phát sinh ngoài danh mục sang PhieuThu
+-- Đồng bộ tổng khoản phát sinh sang PhieuThu
 CREATE TRIGGER trg_kps_sau_them
 AFTER INSERT ON KhoanPhatSinhPhieuThu
 FOR EACH ROW
@@ -795,7 +761,7 @@ BEGIN
     WHERE maPhieuThu = OLD.maPhieuThu;
 END$$
 
--- 10. Tự động gán ngày lập & ngày thanh toán cho PhieuThu
+-- Kiểm tra hợp lệ và tự điền ngày lập / ngày thanh toán cho PhieuThu
 CREATE TRIGGER trg_phieuthu_truoc_them
 BEFORE INSERT ON PhieuThu
 FOR EACH ROW
@@ -846,18 +812,16 @@ END$$
 
 DELIMITER ;
 
--- =====================================================================
--- VIEW PHỤC VỤ THỐNG KÊ, TRA CỨU & BÁO CÁO
--- =====================================================================
+-- Views tra cứu và báo cáo
 
--- Danh sách phòng trống kèm thể loại phòng
+-- Phòng trống kèm tên loại phòng
 CREATE VIEW v_PhongTrong AS
 SELECT p.maPhong, p.soPhong, p.tang, p.dienTich, lp.tenLoaiPhong, p.soNguoiToiDa, p.donGiaMacDinh, p.tienCocMacDinh
 FROM PhongTro p
 LEFT JOIN LoaiPhong lp ON lp.maLoaiPhong = p.maLoaiPhong
 WHERE p.trangThaiPhong = 'TRONG' AND p.dangHoatDong = 1;
 
--- Danh sách phòng có thể ký hợp đồng (Trống hoặc Sắp trả và chưa có hợp đồng chờ hiệu lực)
+-- Phòng sẵn sàng ký HĐ (Trống hoặc Sắp trả và chưa có HĐ chờ hiệu lực)
 CREATE VIEW v_PhongSanSang AS
 SELECT p.maPhong, p.soPhong, p.tang, p.dienTich, lp.tenLoaiPhong, p.soNguoiToiDa,
        p.donGiaMacDinh, p.tienCocMacDinh, p.trangThaiPhong, hd.ngayKetThuc AS ngayKetThucHienTai
@@ -871,7 +835,7 @@ WHERE p.trangThaiPhong IN ('TRONG', 'SAP_TRA')
       WHERE hdCho.maPhong = p.maPhong AND hdCho.trangThaiHD = 'CHO_HIEU_LUC'
   );
 
--- Doanh thu theo từng tháng/năm
+-- Tổng hợp doanh thu theo tháng
 CREATE VIEW v_DoanhThuThang AS
 SELECT
     CONCAT(nam, '-', LPAD(thang, 2, '0')) AS thangNam,
@@ -881,7 +845,7 @@ SELECT
 FROM PhieuThu
 GROUP BY nam, thang;
 
--- Các phòng đang có phiếu thu chưa thanh toán
+-- Phòng đang còn phiếu thu chưa thanh toán
 CREATE VIEW v_PhongChuaThanhToan AS
 SELECT
     p.soPhong,
@@ -896,7 +860,7 @@ JOIN KhachThue k ON k.maKhach = hd.maKhach
 WHERE pt.trangThai = 'CHUA_THANH_TOAN'
 GROUP BY p.soPhong, k.hoTen, k.soDienThoai;
 
--- Tra cứu lịch sử cư trú theo CCCD / khách thuê / phòng
+-- Tra cứu lịch sử cư trú theo khách hoặc phòng
 CREATE VIEW v_TraCuuLichSuCuTru AS
 SELECT
     ct.maCuTru,
@@ -917,28 +881,23 @@ JOIN KhachThue k ON k.maKhach = ct.maKhach
 JOIN HopDong hd ON hd.maHopDong = ct.maHopDong
 JOIN PhongTro p ON p.maPhong = hd.maPhong;
 
--- =====================================================================
--- DỮ LIỆU MẪU BAN ĐẦU
--- =====================================================================
+-- Dữ liệu mẫu ban đầu
 INSERT INTO NguoiDung (email, matKhau, vaiTro) VALUES
 ('chutro@example.com',     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'CHU_TRO'),
 ('nguyenvana@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'KHACH_THUE');
 
--- 1. Thể loại phòng trọ
 INSERT INTO LoaiPhong (maLoaiPhong, tenLoaiPhong, soNguoiToiDa, dienTich, donGiaGoiY, moTa) VALUES
 (1, 'Phòng đơn tiêu chuẩn',  1, 15.00, 2000000, 'Phòng khép kín dành cho 1 người ở, đầy đủ tiện nghi cơ bản'),
 (2, 'Phòng đôi có gác lửng', 2, 22.00, 2500000, 'Phòng có gác lửng đúc kiên cố, ban công thoáng mát'),
 (3, 'Phòng gia đình / nhóm', 4, 32.00, 3500000, 'Phòng diện tích lớn, sức chứa tối đa 4 người ở thoải mái'),
 (4, 'Căn hộ Studio mini',    3, 28.00, 4000000, 'Căn hộ dịch vụ mini full nội thất: máy lạnh, tủ lạnh, giường nệm');
 
--- 2. Phòng trọ
 INSERT INTO PhongTro (soPhong, maLoaiPhong, tang, dienTich, tienCocMacDinh, tienNghi, soNguoiToiDa, donGiaMacDinh, trangThaiPhong, ghiChu) VALUES
 ('P101', 2, 'Tầng 1', 22.00, 2500000, '["dieu_hoa","nong_lanh","gac_lung","ke_bep"]', 2, 2500000, 'TRONG', 'Phòng gần cửa ra vào, có gác lửng cao'),
 ('P102', 1, 'Tầng 1', 16.00, 2000000, '["dieu_hoa","nong_lanh","giuong_nem"]', 1, 2000000, 'TRONG', 'Phòng yên tĩnh, thoáng mát'),
 ('P201', 3, 'Tầng 2', 32.00, 3500000, '["dieu_hoa","nong_lanh","tu_lanh","giuong_nem","tu_quan_ao","ban_cong"]', 4, 3500000, 'TRONG', 'Phòng ban công hướng Đông, đón gió mát'),
 ('P202', 4, 'Tầng 2', 28.00, 4000000, '["dieu_hoa","nong_lanh","tu_lanh","giuong_nem","tu_quan_ao","ke_bep","may_giat"]', 3, 4000000, 'DANG_SUA_CHUA', 'Đang sơn lại tường và kiểm tra đường nước');
 
--- 3. Dịch vụ
 INSERT INTO DichVu (tenDichVu, donGia, donViTinh, loaiTinhPhi) VALUES
 ('Điện',       3500,   'kWh',         'THEO_CHI_SO'),
 ('Nước',       15000,  'm3',          'THEO_CHI_SO'),
@@ -946,27 +905,25 @@ INSERT INTO DichVu (tenDichVu, donGia, donViTinh, loaiTinhPhi) VALUES
 ('Rác',        30000,  'phòng/tháng', 'CO_DINH'),
 ('Giữ xe máy', 100000, 'chiếc/tháng', 'THEO_SO_LUONG');
 
--- 4. Khách thuê
 INSERT INTO KhachThue (maNguoiDung, hoTen, ngaySinh, gioiTinh, soCCCD, ngayCapCCCD, noiCapCCCD, soDienThoai, diaChi, ngheNghiep, bienSoXe, nguoiLienHeKhanCap, sdtKhanCap, quanHeKhanCap, daDangKyTamTru) VALUES
 (2,    'Nguyễn Văn A', '2001-08-15', 'NAM', '079012345678', '2021-05-10', 'Cục CSQLHC về TTXH', '0901234567', 'Quận 7, TP. Hồ Chí Minh', 'Lập trình viên phần mềm', '59-X1 123.45', 'Nguyễn Văn Ba (Bố)', '0912345678', 'Bố', 1),
 (NULL, 'Lê Thị Thảo',  '2002-11-20', 'NU',  '079198765432', '2022-03-15', 'Cục CSQLHC về TTXH', '0988776655', 'Bình Định', 'Kế toán viên', '77-F1 888.99', 'Lê Thị Mai', '0977112233', 'Mẹ', 1),
 (NULL, 'Trần Minh Tâm','2003-04-10', 'NAM', NULL,           NULL,         'Cục CSQLHC về TTXH', NULL,         'Tiền Giang', 'Sinh viên', NULL, NULL, NULL, NULL, 0);
 
--- 5. Lập hợp đồng P101 -> trigger tự chuyển P101 sang DANG_THUE
+-- Tạo HĐ P101 (trigger tự đổi P101 sang DANG_THUE)
 INSERT INTO HopDong (maPhong, maKhach, soLuongNguoi, ngayBatDau, giaThueChot, tienDatCoc)
 VALUES (1, 1, 0, '2026-09-01', 2500000, 2500000);
 
--- 5B. Lịch sử cư trú (người đại diện + người ở cùng) -> trigger tự đồng bộ soLuongNguoi = 2
+-- Thêm cư trú (trigger tự đồng bộ soLuongNguoi = 2)
 INSERT INTO LichSuCuTru (maHopDong, maKhach, ngayVaoO, ngayRoiDi, quanHeVoiNguoiKy, ghiChu) VALUES
 (1, 1, '2026-09-01', NULL, 'Người đại diện', 'Người đứng tên ký hợp đồng'),
 (1, 2, '2026-09-01', NULL, 'Bạn cùng phòng', 'Bạn cùng phòng với Nguyễn Văn A');
 
--- 5C. Mối quan hệ mẫu ban đầu (hai chiều)
+-- Lưu quan hệ hai chiều
 INSERT INTO MoiQuanHeKhach (maKhachNguon, maKhachDich, loaiQuanHe) VALUES
 (2, 1, 'Bạn cùng phòng'),
 (1, 2, 'Bạn cùng phòng');
 
--- 6. Sử dụng dịch vụ tháng 10/2026 của hợp đồng 1
 INSERT INTO SuDungDichVu (maHopDong, maDichVu, thang, nam, chiSoCu, chiSoMoi, soLuong, donGiaApDung) VALUES
 (1, 1, 10, 2026, 100, 160, 60, 3500),
 (1, 2, 10, 2026, 20,  28,  8,  15000),
@@ -974,6 +931,5 @@ INSERT INTO SuDungDichVu (maHopDong, maDichVu, thang, nam, chiSoCu, chiSoMoi, so
 (1, 4, 10, 2026, NULL, NULL, 1, 30000),
 (1, 5, 10, 2026, NULL, NULL, 2, 100000);
 
--- 7. Phiếu thu tháng 10/2026 của hợp đồng 1
 INSERT INTO PhieuThu (maHopDong, thang, nam, ngayLap, hanThanhToan, tienPhong, tongTienDichVu, trangThai)
 VALUES (1, 10, 2026, '2026-11-01', '2026-11-05', 2500000, 660000, 'CHUA_THANH_TOAN');

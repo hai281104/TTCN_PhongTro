@@ -121,7 +121,7 @@
                 </div>
             @endif
 
-            <!-- KPI THỐNG KÊ HỒ SƠ -->
+            <!-- Thống kê -->
             <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">Tổng số khách</div>
@@ -149,7 +149,7 @@
                 </div>
             </div>
 
-            <!-- THANH TÌM KIẾM & BỘ LỌC -->
+            <!-- Bộ lọc -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs mb-6">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <form action="{{ route('khach-thue.danh-sach') }}" method="GET" class="flex flex-wrap items-center gap-3 flex-1">
@@ -412,10 +412,9 @@
         </main>
     </div>
 
-    <!-- MODAL THÊM KHÁCH THUÊ -->
+    <!-- Modal thêm khách thuê -->
     <div id="modalThemKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
         <div class="chuyen-dong-modal hop-thoai-rat-rong bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden">
-            <!-- Header Modal -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-50/70 shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
@@ -432,13 +431,11 @@
                 </button>
             </div>
 
-            <!-- Form Body -->
             <form action="{{ route('khach-thue.tao-moi') }}" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
                 <div class="p-6 overflow-y-auto flex-1 text-xs">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     <div class="lg:col-span-7 space-y-3.5">
-                    <!-- KHỐI 1: THÔNG TIN CÁ NHÂN & CCCD (GỘP CHUNG) -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3.5">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
@@ -520,7 +517,6 @@
                         </div>
                     </div>
 
-                    <!-- KHỐI 3: MỐI QUAN HỆ VỚI KHÁCH ĐÃ CÓ (NHIỀU - NHIỀU) -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3"
                         id="khungMoiQuanHeThem"
                         data-loai-quan-he='@json($danhSachLoaiQuanHe)'>
@@ -544,7 +540,6 @@
                     </div>
 
                     <div class="lg:col-span-5 space-y-3.5">
-                    <!-- KHỐI 2: HÌNH ẢNH HỒ SƠ (CHÂN DUNG & CCCD) -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
@@ -576,7 +571,6 @@
                         </div>
                     </div>
 
-                    <!-- KHỐI 4: TÀI KHOẢN ĐĂNG NHẬP -->
                     <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center justify-between">
                             <span class="flex items-center gap-1.5">
@@ -610,7 +604,6 @@
                     </div>
                 </div>
 
-                <!-- Footer Modal (Nút Lưu Cố Định) -->
                 <div class="px-6 py-4 bg-zinc-50 border-t border-zinc-200 flex items-center justify-end gap-3 shrink-0">
                     <button type="button" data-dong-modal
                         class="px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors">
@@ -625,10 +618,9 @@
         </div>
     </div>
 
-    <!-- MODAL SỬA KHÁCH THUÊ -->
+    <!-- Modal sửa khách thuê -->
     <div id="modalSuaKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
         <div class="chuyen-dong-modal hop-thoai-rat-rong bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden">
-            <!-- Header Modal -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-50/70 shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
@@ -645,13 +637,11 @@
                 </button>
             </div>
 
-            <!-- Form Body -->
             <form id="bieuMauSuaKhach" action="" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 overflow-hidden">
                 @csrf
                 @method('PUT')
                 <div class="p-6 overflow-y-auto flex-1 text-xs">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <!-- KHỐI THÔNG TIN CÁ NHÂN & CCCD (GỘP CHUNG) -->
                     <div class="lg:col-span-7 bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3.5">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
@@ -733,7 +723,6 @@
                         </div>
                     </div>
 
-                    <!-- KHỐI HÌNH ẢNH HỒ SƠ -->
                     <div class="lg:col-span-5 bg-zinc-50 p-4 rounded-xl border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider flex items-center gap-1.5">
                             <span class="w-1.5 h-1.5 rounded-full bg-zinc-900"></span>
@@ -770,7 +759,6 @@
                     </div>
                 </div>
 
-                <!-- Footer Modal (Nút Lưu Cố Định) -->
                 <div class="px-6 py-4 bg-zinc-50 border-t border-zinc-200 flex items-center justify-end gap-3 shrink-0">
                     <button type="button" data-dong-modal
                         class="px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors">
@@ -785,7 +773,7 @@
         </div>
     </div>
 
-    <!-- MODAL CẤP TÀI KHOẢN -->
+    <!-- Modal cấp tài khoản -->
     <div id="modalCapTaiKhoan" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-lg w-full p-6">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
@@ -833,7 +821,7 @@
         </div>
     </div>
 
-    <!-- MODAL CHI TIẾT KHÁCH THUÊ (RỘNG RÃI 2 CỘT KHÔNG CẦN CUỘN) -->
+    <!-- Modal chi tiết khách thuê -->
     <div id="modalChiTietKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-3 sm:p-5">
         <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-5xl w-full p-6 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3.5 border-b border-zinc-200 mb-5">
@@ -851,7 +839,7 @@
             </div>
 
             <div id="noiDungChiTietKhach">
-                <!-- Nội dung được nạp qua JavaScript -->
+                <!-- Render bằng JS -->
             </div>
 
             <div class="mt-5 pt-3.5 border-t border-zinc-200 flex justify-end">
@@ -863,7 +851,7 @@
         </div>
     </div>
 
-    <!-- MODAL XÁC NHẬN XÓA -->
+    <!-- Modal xác nhận xóa -->
     <div id="modalXacNhanXoaKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-sm w-full p-6 text-center">
             <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">

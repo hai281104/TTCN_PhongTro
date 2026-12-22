@@ -13,7 +13,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -78,13 +77,11 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             @php
                 $bangGioiTinhHienThi = ['NAM' => 'Nam', 'NU' => 'Nữ', 'KHAC' => 'Khác'];
             @endphp
 
-            <!-- TIÊU ĐỀ & NÚT THAO TÁC -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs space-y-4">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex flex-wrap items-center gap-3">
@@ -118,7 +115,6 @@
                 </div>
             </div>
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs flex items-center justify-between">
                     <span>{{ session('thongBaoThanhCong') }}</span>
@@ -136,7 +132,7 @@
                 </div>
             @endif
 
-            <!-- THẺ KPI -->
+            <!-- Thống kê -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-xs text-zinc-500">Phòng đang thuê (HĐ hiệu lực)</div>
@@ -152,7 +148,7 @@
                 </div>
             </div>
 
-            <!-- BỘ LỌC TÌM KIẾM PHÒNG -->
+            <!-- Bộ lọc -->
             <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                 <form action="{{ route('khach-o-cung.danh-sach') }}" method="GET" class="flex flex-wrap items-center gap-3">
                     <input type="text" name="tuKhoa" value="{{ request('tuKhoa') }}"
@@ -183,19 +179,22 @@
             </div>
 
             @if ($hopDongDangChon)
-                <!-- CHẾ ĐỘ XEM CHI TIẾT 1 PHÒNG ĐƯỢC CHỌN (CHỈ NẠP CHI TIẾT CỦA ĐÚNG 1 PHÒNG NÀY) -->
+                <!-- Chi tiết 1 phòng đang chọn -->
                 @php
                     $phongChon = $hopDongDangChon->phongTro;
                     $khachChinh = $hopDongDangChon->khachThue;
                     $cuTruKhachChinh = $hopDongDangChon->cuTruHienTai->first(fn ($ct) => (int) $ct->maKhach === (int) $hopDongDangChon->maKhach);
                     $danhSachOCung = $hopDongDangChon->cuTruHienTai->filter(fn ($ct) => (int) $ct->maKhach !== (int) $hopDongDangChon->maKhach)->values();
+                    $lichSuOCungDaRoiDi = $hopDongDangChon->lichSuCuTru
+                        ? $hopDongDangChon->lichSuCuTru->filter(fn ($ct) => $ct->ngayRoiDi !== null)->values()
+                        : collect();
                     $soNguoiHienTai = $hopDongDangChon->cuTruHienTai->count();
                     $soNguoiToiDa = optional($phongChon)->soNguoiToiDa ?? 1;
                     $soChoConTrong = max(0, $soNguoiToiDa - $soNguoiHienTai);
                     $conCho = $soChoConTrong > 0;
                 @endphp
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <!-- CỘT TRÁI (4/12): DANH SÁCH CHỌN NHANH PHÒNG (CHỈ CỘT CỐT LÕI) -->
+                    <!-- Danh sách chọn nhanh phòng -->
                     <section id="khungDanhSachPhongOCung" aria-label="Danh sách phòng đang thuê"
                         class="lg:col-span-4 bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
                         <div class="px-4 py-3.5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-2">
@@ -227,12 +226,12 @@
                         </div>
                     </section>
 
-                    <!-- CỘT PHẢI (8/12): GIAO DIỆN CHI TIẾT RIÊNG CỦA ĐÚNG 1 PHÒNG ĐƯỢC CHỌN -->
+                    <!-- Chi tiết phòng đang chọn -->
                     <section id="khungChiTietKhachOCung" data-khung-chi-tiet-hd="{{ $hopDongDangChon->maHopDong }}"
                         aria-label="Chi tiết khách đang ở phòng {{ optional($phongChon)->soPhong }}"
                         class="lg:col-span-8 space-y-4">
 
-                        <!-- Thông tin phòng & Khách thuê chính (được bảo vệ độc lập) -->
+                        <!-- Thông tin phòng & khách thuê chính -->
                         <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs space-y-4">
                             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-zinc-100">
                                 <div>
@@ -275,7 +274,6 @@
                                 </div>
                             </div>
 
-                            <!-- Khách thuê chính -->
                             @php
                                 $avtChinh = $khachChinh ? $khachChinh->layUrlAnh('chan-dung') : null;
                                 $cccdChinhUrl = $khachChinh ? ($khachChinh->layUrlAnh('cccd-mat-truoc') ?: $khachChinh->layUrlAnh('cccd-mat-sau')) : null;
@@ -341,7 +339,7 @@
                             @endif
                         </div>
 
-                        <!-- Danh sách khách ở cùng của riêng phòng này -->
+                        <!-- Danh sách khách ở cùng -->
                         <div class="bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
                             <div class="px-5 py-3.5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-2">
                                 <div>
@@ -471,10 +469,68 @@
                                 </div>
                             @endif
                         </div>
+
+                        <!-- Lịch sử người đã rời phòng -->
+                        <div id="khungLichSuRoiDiPhongOCung" class="bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
+                            <div class="px-5 py-3.5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-2">
+                                <h4 class="text-sm font-semibold text-zinc-900">
+                                    Lịch sử người đã rời đi - Phòng {{ optional($phongChon)->soPhong }}
+                                </h4>
+                                <span class="text-xs font-medium text-zinc-600 tabular-nums">
+                                    {{ $lichSuOCungDaRoiDi->count() }} lượt đã rời đi
+                                </span>
+                            </div>
+
+                            @if ($lichSuOCungDaRoiDi->isEmpty())
+                                <div class="p-6 text-center text-xs text-zinc-500">
+                                    Chưa có người nào rời đi theo hợp đồng này. Khi gỡ người ở cùng, hệ thống sẽ lưu lại đầy đủ thời gian đã ở tại đây.
+                                </div>
+                            @else
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-zinc-200 text-xs">
+                                        <thead class="bg-zinc-50 text-zinc-500 font-medium text-[11px]">
+                                            <tr>
+                                                <th class="px-4 py-2.5 text-left">Họ và tên</th>
+                                                <th class="px-4 py-2.5 text-left">Quan hệ / Ghi chú</th>
+                                                <th class="px-4 py-2.5 text-left">Từ ngày</th>
+                                                <th class="px-4 py-2.5 text-left">Đến ngày</th>
+                                                <th class="px-4 py-2.5 text-center">Trạng thái</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-zinc-200 bg-white">
+                                            @foreach ($lichSuOCungDaRoiDi as $ctCu)
+                                                <tr class="hover:bg-zinc-50/70">
+                                                    <td class="px-4 py-2.5 font-semibold text-zinc-900">
+                                                        <a href="{{ route('lich-su-luu-tru.chi-tiet', $ctCu->maKhach) }}" class="hover:text-sky-700 hover:underline">
+                                                            {{ $ctCu->tenHienThi }}
+                                                        </a>
+                                                    </td>
+                                                    <td class="px-4 py-2.5 text-zinc-700">
+                                                        <span>{{ $ctCu->quanHeVoiNguoiKy ?: 'Bạn cùng phòng' }}</span>
+                                                        @if ($ctCu->ghiChu && $ctCu->ghiChu !== $ctCu->quanHeVoiNguoiKy)
+                                                            <span class="text-zinc-500"> - {{ $ctCu->ghiChu }}</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="px-4 py-2.5 tabular-nums text-zinc-600">
+                                                        {{ $ctCu->ngayVaoO ? \Carbon\Carbon::parse($ctCu->ngayVaoO)->format('d/m/Y') : '-' }}
+                                                    </td>
+                                                    <td class="px-4 py-2.5 tabular-nums text-zinc-600">
+                                                        {{ $ctCu->ngayRoiDi ? \Carbon\Carbon::parse($ctCu->ngayRoiDi)->format('d/m/Y') : '-' }}
+                                                    </td>
+                                                    <td class="px-4 py-2.5 text-center">
+                                                        <span class="nhan-trang-thai nhan-trang-thai-trung-tinh">Đã rời đi</span>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
                     </section>
                 </div>
             @else
-                <!-- MÀN HÌNH CHÍNH: CHỈ LIỆT KÊ DANH SÁCH CÁC PHÒNG VỚI CÁC CỘT THÔNG TIN CỐT LÕI -->
+                <!-- Danh sách các phòng đang thuê -->
                 @if ($danhSachHopDong->isEmpty())
                     <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                         <div class="text-sm font-semibold text-zinc-900">Chưa có phòng đang thuê nào phù hợp</div>
@@ -565,7 +621,7 @@
         </main>
     </div>
 
-    <!-- MODAL THÊM KHÁCH Ở CÙNG -->
+    <!-- Modal thêm khách ở cùng -->
     <div id="modalThemNguoiOCung" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal hop-thoai-rong khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -594,7 +650,6 @@
                     <div id="loiBieuMauThemOCung" class="hidden p-3 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs space-y-1"></div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                    <!-- BƯỚC 1: CHỌN PHÒNG ĐANG THUÊ CÒN CHỖ TRỐNG -->
                     <div class="bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
@@ -686,7 +741,6 @@
                         <div id="khungThongTinPhongChon" class="hidden the-xem-truoc-phong bg-white rounded-xl border border-zinc-200 p-3.5 space-y-3"></div>
                     </div>
 
-                    <!-- BƯỚC 2: CHỌN KHÁCH THUÊ Ở CÙNG (LỌC THEO MỐI QUAN HỆ NGƯỜI THUÊ CHÍNH) -->
                     <div class="bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <div class="flex items-center gap-2">
@@ -779,7 +833,6 @@
                     </div>
                     </div>
 
-                    <!-- BƯỚC 3: THÔNG TIN CƯ TRÚ -->
                     <div class="bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3">
                         <div class="flex items-center gap-2">
                             <span class="w-5 h-5 rounded-full bg-zinc-900 text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0">3</span>
@@ -828,7 +881,7 @@
         </div>
     </div>
 
-    <!-- MODAL SỬA QUAN HỆ KHÁCH Ở CÙNG -->
+    <!-- Modal sửa khách ở cùng -->
     <div id="modalSuaNguoiOCung" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -883,7 +936,7 @@
         </div>
     </div>
 
-    <!-- MODAL GỠ / XÓA MỐI QUAN HỆ KHÁCH Ở CÙNG -->
+    <!-- Modal gỡ khách ở cùng -->
     <div id="modalGoKhachOCung" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -904,23 +957,23 @@
 
                 <div class="px-6 py-5 space-y-4 text-xs">
                     <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-900 text-[11px] leading-relaxed">
-                        <strong>An toàn dữ liệu gốc:</strong> Thao tác này chỉ ngắt mối quan hệ ở cùng khỏi phòng.
-                        Hồ sơ gốc trong cơ sở dữ liệu của cả khách thuê chính (<strong id="tenKhachChinhGoOCung">-</strong>) và khách ở cùng hoàn toàn không bị xóa.
+                        <strong>Cơ chế xóa mềm lưu lịch sử:</strong> Thao tác này không xóa dữ liệu khỏi cơ sở dữ liệu.
+                        Hệ thống chốt ngày kết thúc ở để lưu vết người này đã từng ở cùng phòng của <strong id="tenKhachChinhGoOCung">-</strong> (từ ngày vào ở đến ngày rời đi), đồng thời giữ nguyên toàn bộ hồ sơ khách thuê.
                     </div>
 
                     <div id="khungNgayRoiGoOCung">
-                        <label for="ngayRoiDiGoOCung" class="block font-medium text-zinc-700 mb-1">Ngày kết thúc ở cùng (lưu vào Lịch sử lưu trú)</label>
-                        <input type="date" name="ngayRoiDi" id="ngayRoiDiGoOCung" value="{{ date('Y-m-d') }}"
-                            class="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-900 focus:bg-white">
+                        <label for="ngayRoiDiGoOCung" class="block font-medium text-zinc-700 mb-1">
+                            Ngày kết thúc ở cùng (lưu vào Lịch sử lưu trú) <span class="text-red-500">*</span>
+                        </label>
+                        <input type="date" name="ngayRoiDi" id="ngayRoiDiGoOCung" required value="{{ date('Y-m-d') }}"
+                            class="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-900 tabular-nums focus:bg-white">
                     </div>
 
-                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-50 border border-zinc-200 cursor-pointer">
-                        <input type="checkbox" name="xoaDoNhapNham" id="xoaDoNhapNhamOCung" value="1"
-                            class="mt-0.5 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900">
-                        <span>
-                            <strong class="block text-zinc-800">Xóa bản ghi liên kết do nhập nhầm</strong>
-                        </span>
-                    </label>
+                    <div>
+                        <label for="ghiChuGoOCung" class="block font-medium text-zinc-700 mb-1">Ghi chú / Lý do chuyển đi (tùy chọn)</label>
+                        <input type="text" name="ghiChu" id="ghiChuGoOCung" maxlength="255" placeholder="Ví dụ: Đã chuyển sang phòng khác, chuyển công tác..."
+                            class="w-full px-3 py-2 bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-900 focus:bg-white">
+                    </div>
                 </div>
 
                 <div class="px-6 py-3.5 bg-zinc-50 border-t border-zinc-200 flex items-center justify-end gap-2 shrink-0">

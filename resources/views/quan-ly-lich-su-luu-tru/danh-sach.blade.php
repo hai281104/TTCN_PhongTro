@@ -9,7 +9,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -74,14 +73,15 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            <!-- TIÊU ĐỀ TRANG -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                 <h2 class="text-xl font-bold text-zinc-900">Quản Lý &amp; Tra Cứu Lịch Sử Khách Thuê</h2>
+                <p class="text-xs text-zinc-500 mt-1">
+                    Phục vụ kiểm tra cư trú / cơ quan công an: xác minh cá nhân có từng ở tại nhà trọ hay không và chi tiết các khoảng thời gian đã lưu trú.
+                </p>
             </div>
 
-            <!-- BỘ LỌC & TÌM KIẾM KHÁCH THUÊ -->
+            <!-- Bộ lọc tra cứu -->
             <section id="boLocLichSuLuuTru" class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                 <form action="{{ route('lich-su-luu-tru.danh-sach') }}" method="GET" class="space-y-4 text-xs">
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
@@ -128,8 +128,8 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-                        <div class="sm:col-span-4">
-                            <label for="maPhongLichSu" class="block font-medium text-zinc-700 mb-1">Lọc theo phòng đã / đang ở</label>
+                        <div class="sm:col-span-3">
+                            <label for="maPhongLichSu" class="block font-medium text-zinc-700 mb-1">Phòng đã / đang ở</label>
                             <select name="maPhong" id="maPhongLichSu"
                                 class="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
                                 <option value="">-- Tất cả các phòng --</option>
@@ -141,7 +141,7 @@
                             </select>
                         </div>
 
-                        <div class="sm:col-span-4">
+                        <div class="sm:col-span-3">
                             <label for="trangThaiCuTruLichSu" class="block font-medium text-zinc-700 mb-1">Tình trạng lưu trú</label>
                             <select name="trangThaiCuTru" id="trangThaiCuTruLichSu"
                                 class="w-full px-3 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
@@ -151,10 +151,22 @@
                             </select>
                         </div>
 
-                        <div class="sm:col-span-4 flex items-center gap-2">
+                        <div class="sm:col-span-3">
+                            <label class="block font-medium text-zinc-700 mb-1">Giai đoạn kiểm tra (Từ - Đến ngày)</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" name="tuNgay" id="tuNgayLichSu" value="{{ request('tuNgay') }}"
+                                    aria-label="Ở từ ngày"
+                                    class="w-full px-2.5 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 tabular-nums focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
+                                <input type="date" name="denNgay" id="denNgayLichSu" value="{{ request('denNgay') }}"
+                                    aria-label="Đến ngày"
+                                    class="w-full px-2.5 py-2 bg-zinc-50 border border-zinc-300 rounded-lg text-zinc-900 tabular-nums focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:bg-white">
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-3 flex items-center gap-2">
                             <button type="submit"
                                 class="flex-1 px-4 py-2 rounded-lg bg-zinc-900 text-white font-medium hover:bg-zinc-800 transition-colors">
-                                Tìm kiếm lịch sử khách thuê
+                                Tra cứu lưu trú
                             </button>
                             @if ($daTimKiem)
                                 <a href="{{ route('lich-su-luu-tru.danh-sach') }}"
@@ -167,7 +179,7 @@
                 </form>
             </section>
 
-            <!-- KẾT QUẢ TRA CỨU (KHÔNG LOAD ALL KHI CHƯA TÌM KIẾM) -->
+            <!-- Kết quả tra cứu (chỉ truy vấn khi có điều kiện lọc) -->
             @if (!$daTimKiem)
                 <section id="trangThaiChuaTraCuu" class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                     <div class="text-sm font-semibold text-zinc-900">
@@ -176,18 +188,55 @@
                 </section>
             @else
                 <section id="khungBangLichSuLuuTru" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
-                    <div class="px-5 py-3.5 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-2">
+                    <div class="px-5 py-3.5 bg-zinc-50 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm font-semibold text-zinc-900">Kết quả tìm kiếm khách thuê có lịch sử lưu trú</h3>
+                            <h3 class="text-sm font-semibold text-zinc-900">Kết quả xác minh lịch sử lưu trú</h3>
                         </div>
                         <span class="px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-[11px] font-medium text-zinc-700 tabular-nums shrink-0">
-                            Tìm thấy {{ $danhSachKhachKetQua->total() }} khách thuê
+                            Tìm thấy {{ $danhSachKhachKetQua->total() }} cá nhân từng / đang lưu trú
                         </span>
                     </div>
 
+                    <!-- Tóm tắt kết quả tra cứu -->
+                    <div id="ketLuanTraCuuLuuTru" class="px-5 py-3.5 border-b border-zinc-200 text-xs {{ $danhSachKhachKetQua->isNotEmpty() ? 'bg-emerald-50/70 text-emerald-950' : 'bg-zinc-50 text-zinc-800' }}">
+                        @if ($danhSachKhachKetQua->isNotEmpty())
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">CÓ TỪNG LƯU TRÚ</span>
+                                <span>
+                                    Hệ thống ghi nhận <strong class="tabular-nums">{{ $danhSachKhachKetQua->total() }}</strong> cá nhân khớp thông tin đã từng hoặc đang ở tại nhà trọ. Chi tiết khoảng thời gian ở của từng cá nhân được liệt kê bên dưới.
+                                </span>
+                            </div>
+                        @else
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="nhan-trang-thai nhan-trang-thai-trung-tinh">KHÔNG GHI NHẬN LƯU TRÚ</span>
+                                <span>
+                                    Kết luận: <strong>Không có dữ liệu lưu trú</strong> tại nhà trọ khớp với tiêu chí tra cứu.
+                                </span>
+                            </div>
+                        @endif
+                    </div>
+
                     @if ($danhSachKhachKetQua->isEmpty())
-                        <div class="p-12 text-center">
-                            <div class="text-sm font-semibold text-zinc-900">Không tìm thấy khách thuê nào khớp với bộ lọc</div>
+                        <div class="p-8 text-center space-y-3 text-xs">
+                            <div class="text-sm font-semibold text-zinc-900">Chưa từng ghi nhận lưu trú khớp với bộ lọc</div>
+                            @if (isset($danhSachHoSoChuaTungO) && $danhSachHoSoChuaTungO->isNotEmpty())
+                                <div class="max-w-2xl mx-auto text-left p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+                                    <div class="font-semibold text-zinc-800">
+                                        Lưu ý: Có {{ $danhSachHoSoChuaTungO->count() }} hồ sơ khớp thông tin cá nhân nhưng CHƯA TỪNG lưu trú tại nhà trọ:
+                                    </div>
+                                    <ul class="divide-y divide-zinc-200">
+                                        @foreach ($danhSachHoSoChuaTungO as $hoSoChuaO)
+                                            <li class="py-1.5 flex items-center justify-between gap-2">
+                                                <span class="font-medium text-zinc-900">
+                                                    {{ $hoSoChuaO->hoTen }}
+                                                    <span class="text-zinc-500 tabular-nums">({{ $hoSoChuaO->soCCCD ?: 'Chưa có CCCD' }} · {{ $hoSoChuaO->soDienThoai ?: 'Chưa có SĐT' }})</span>
+                                                </span>
+                                                <span class="nhan-trang-thai nhan-trang-thai-trung-tinh">Chưa từng lưu trú</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
                         </div>
                     @else
                         @php
@@ -200,8 +249,8 @@
                                         <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Khách thuê</th>
                                         <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Tuổi</th>
                                         <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Số CCCD</th>
-                                        <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Phòng đã ở</th>
-                                        <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Số đợt</th>
+                                        <th scope="col" class="px-4 py-2.5 text-left whitespace-nowrap">Khoảng thời gian đã ở tại nhà trọ</th>
+                                        <th scope="col" class="px-4 py-2.5 text-center whitespace-nowrap">Tình trạng</th>
                                         <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Thao tác</th>
                                     </tr>
                                 </thead>
@@ -209,11 +258,6 @@
                                     @foreach ($danhSachKhachKetQua as $khach)
                                         @php
                                             $tuoi = $khach->ngaySinh ? \Carbon\Carbon::parse($khach->ngaySinh)->age : null;
-                                            $cacPhongTomTat = $khach->lichSuCuTru
-                                                ->map(fn ($ct) => optional(optional($ct->hopDong)->phongTro)->soPhong)
-                                                ->filter()
-                                                ->unique()
-                                                ->values();
                                             $dangOHienTai = $khach->lichSuCuTru->contains(fn ($ct) => $ct->ngayRoiDi === null);
                                         @endphp
                                         <tr class="hover:bg-zinc-50/80 transition-colors">
@@ -223,6 +267,9 @@
                                                     title="{{ $khach->diaChi ? $khach->hoTen . ' — ' . $khach->diaChi : $khach->hoTen }}">
                                                     {{ $khach->hoTen }}
                                                 </a>
+                                                <div class="text-[10px] text-emerald-700 font-medium mt-0.5">
+                                                    Có lưu trú ({{ $khach->lich_su_cu_tru_count }} đợt)
+                                                </div>
                                             </td>
 
                                             <td class="px-4 py-3 text-center whitespace-nowrap tabular-nums text-zinc-700"
@@ -235,21 +282,28 @@
                                                 {{ $khach->soCCCD ?: '-' }}
                                             </td>
 
-                                            <td class="px-4 py-3 whitespace-nowrap">
-                                                <div class="inline-flex flex-nowrap items-center gap-1.5">
-                                                    @foreach ($cacPhongTomTat as $sp)
-                                                        <span class="the-thong-tin">Phòng {{ $sp }}</span>
+                                            <td class="px-4 py-3">
+                                                <div class="space-y-1">
+                                                    @foreach ($khach->lichSuCuTru as $dotTomTat)
+                                                        @php
+                                                            $spDot = optional(optional($dotTomTat->hopDong)->phongTro)->soPhong ?: '?';
+                                                            $tuNgayDot = $dotTomTat->ngayVaoO ? \Carbon\Carbon::parse($dotTomTat->ngayVaoO)->format('d/m/Y') : '-';
+                                                            $denNgayDot = $dotTomTat->ngayRoiDi ? \Carbon\Carbon::parse($dotTomTat->ngayRoiDi)->format('d/m/Y') : 'Hiện tại';
+                                                        @endphp
+                                                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+                                                            <span class="the-thong-tin">Phòng {{ $spDot }}</span>
+                                                            <span class="text-zinc-800 font-medium">{{ $tuNgayDot }} – {{ $denNgayDot }}</span>
+                                                        </div>
                                                     @endforeach
-                                                    @if ($dangOHienTai)
-                                                        <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">Đang lưu trú</span>
-                                                    @else
-                                                        <span class="nhan-trang-thai nhan-trang-thai-trung-tinh">Đã rời đi</span>
-                                                    @endif
                                                 </div>
                                             </td>
 
-                                            <td class="px-4 py-3 text-center whitespace-nowrap tabular-nums font-semibold text-zinc-800">
-                                                {{ $khach->lich_su_cu_tru_count }} đợt
+                                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                                @if ($dangOHienTai)
+                                                    <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">Đang lưu trú</span>
+                                                @else
+                                                    <span class="nhan-trang-thai nhan-trang-thai-trung-tinh">Đã rời đi</span>
+                                                @endif
                                             </td>
 
                                             <td class="px-4 py-3 text-right whitespace-nowrap">

@@ -48,11 +48,7 @@ class DangKyDichVu extends Model
         return $this->belongsTo(DichVu::class, 'maDichVu', 'maDichVu');
     }
 
-    /**
-     * Lấy đơn giá thực tế sẽ áp dụng cho phòng (0đ nếu miễn phí theo hợp đồng, ngược lại ưu tiên giá thỏa thuận hoặc giá danh mục).
-     *
-     * @return float
-     */
+    // Giá thực tế áp dụng: 0đ nếu miễn phí, ưu tiên giá thỏa thuận rồi mới fallback về giá danh mục
     public function layDonGiaThucTe()
     {
         if ($this->laMienPhi) {

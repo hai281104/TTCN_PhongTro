@@ -97,11 +97,7 @@ class PhieuThuController extends Controller
         ));
     }
 
-    /**
-     * Phát sinh phiếu thu tự động hàng loạt vào cuối tháng cho tất cả các phòng dựa trực tiếp trên
-     * danh sách dịch vụ mà từng phòng đang đăng ký sử dụng (DangKyDichVu.dangSuDung = 1),
-     * bao gồm cả dịch vụ theo số lượng (Giữ xe...) và phân biệt rõ dịch vụ miễn phí theo hợp đồng.
-     */
+    // Chốt phiếu thu theo kỳ từ DangKyDichVu của từng phòng (bỏ qua phiếu đã thanh toán)
     public function lapPhieuThuKy(Request $yeuCau)
     {
         $duLieuHopLe = $yeuCau->validate([
@@ -187,7 +183,7 @@ class PhieuThuController extends Controller
 
                 $cacDangKyPhong = $hd->dangKyDichVuHienTai;
 
-                // 1. Tự động kết chuyển từ danh sách dịch vụ phòng đang đăng ký sử dụng (DangKyDichVu) sang SuDungDichVu kỳ này
+                // Kết chuyển dịch vụ cố định và theo số lượng từ cấu hình phòng sang kỳ này
                 if ($cacDangKyPhong->isNotEmpty()) {
                     foreach ($cacDangKyPhong as $dk) {
                         $dv = $dk->dichVu;
@@ -195,7 +191,6 @@ class PhieuThuController extends Controller
                             continue;
                         }
 
-                        // Dịch vụ CO_DINH và THEO_SO_LUONG (như Giữ xe máy) tự động lấy đúng số lượng & trạng thái miễn phí phòng đã đăng ký
                         if (in_array($dv->loaiTinhPhi, [DichVu::LOAI_CO_DINH, DichVu::LOAI_THEO_SO_LUONG], true)) {
                             $daCoSuDung = SuDungDichVu::where('maHopDong', $hd->maHopDong)
                                 ->where('maDichVu', $dv->maDichVu)
@@ -222,7 +217,7 @@ class PhieuThuController extends Controller
                         }
                     }
                 } elseif ($dichVuCoDinhFallback->isNotEmpty()) {
-                    // Fallback chỉ khi phòng chưa khai báo bảng DangKyDichVu lần nào và chưa có bản ghi kỳ này
+                    // Fallback cho phòng cũ chưa từng cấu hình DangKyDichVu
                     $chuaCoDichVuKy = SuDungDichVu::where('maHopDong', $hd->maHopDong)
                         ->theoKy($thang, $nam)
                         ->doesntExist();
@@ -252,7 +247,7 @@ class PhieuThuController extends Controller
                         || (int) $phieuCu->tienDieuChinh !== 0;
 
                     $phieuCu->update([
-                        // Nếu đã sửa tay tiền phòng theo khiếu nại thì giữ nguyên tienPhong và tienDieuChinh của phiếu đó
+                        // Giữ nguyên tiền phòng & ghi chú nếu phiếu đã được điều chỉnh khiếu nại trước đó
                         'tienPhong' => $daSuaThuCong ? $phieuCu->tienPhong : $hd->giaThueChot,
                         'tongTienDichVu' => $tongTienDichVu,
                         'hanThanhToan' => $hanThanhToan ?: $phieuCu->hanThanhToan,
@@ -299,10 +294,6 @@ class PhieuThuController extends Controller
             ->with('thongBaoThanhCong', $thongDiep);
     }
 
-    /**
-     * Trả về chi tiết đầy đủ của 1 phiếu thu (dịch vụ danh mục + khoản phát sinh ngoài danh mục) theo dạng JSON
-     * khi người dùng bấm xem chi tiết từ bảng danh sách.
-     */
     public function chiTietJson($maPhieuThu)
     {
         $phieuThu = PhieuThu::with(['hopDong.phongTro.loaiPhong', 'hopDong.khachThue', 'khoanPhatSinh'])
@@ -366,9 +357,6 @@ class PhieuThuController extends Controller
         ]);
     }
 
-    /**
-     * Hiển thị màn hình chỉnh sửa trực tiếp một Phiếu thu đã phát sinh (bao gồm sửa/bỏ từng dòng dịch vụ và khoản điều chỉnh khiếu nại).
-     */
     public function hienThiChinhSua($maPhieuThu)
     {
         $phieuThu = PhieuThu::with(['hopDong.phongTro.loaiPhong', 'hopDong.khachThue', 'hopDong.dangKyDichVu', 'khoanPhatSinh'])
@@ -395,12 +383,7 @@ class PhieuThuController extends Controller
         ));
     }
 
-    /**
-     * Chỉnh sửa thủ công trực tiếp trên Phiếu thu khi xử lý sai sót hoặc khiếu nại từ khách thuê:
-     * - Hỗ trợ thêm/sửa/bỏ trực tiếp từng dòng dịch vụ của kỳ đó (ví dụ: bỏ dịch vụ khách đã ngưng dùng trước kỳ chốt)
-     *   và đồng bộ ngược về cấu hình dịch vụ phòng (DangKyDichVu) nếu được chọn.
-     * - Lưu khoản giảm trừ/phụ thu khiếu nại vào cột riêng `tienDieuChinh` để không bao giờ bị trigger CSDL ghi đè mất.
-     */
+    // Điều chỉnh tay phiếu thu khi có sai sót/khiếu nại; lưu chênh lệch vào tienDieuChinh để tránh trigger ghi đè
     public function capNhatThuCong(Request $yeuCau, $maPhieuThu)
     {
         $phieuThu = PhieuThu::with('hopDong.phongTro')->findOrFail($maPhieuThu);
@@ -449,7 +432,7 @@ class PhieuThuController extends Controller
         $trangThaiMoi = !empty($duLieuHopLe['trangThai']) ? $duLieuHopLe['trangThai'] : $phieuThu->trangThai;
 
         DB::transaction(function () use ($phieuThu, $yeuCau, $duLieuHopLe, $capNhatDangKyPhong, $trangThaiMoi) {
-            // Nếu phiếu trước đó đã thanh toán nhưng cần sửa dòng dịch vụ -> tạm mở khóa CHUA_THANH_TOAN trước để sửa SuDungDichVu
+            // Tạm mở trạng thái chưa thanh toán nếu cần sửa SuDungDichVu (tránh trigger chặn)
             if ($phieuThu->trangThai === PhieuThu::TRANG_THAI_DA_THANH_TOAN && !empty($duLieuHopLe['dichVuPhieu'])) {
                 $phieuThu->update([
                     'trangThai' => PhieuThu::TRANG_THAI_CHUA_THANH_TOAN,
@@ -458,7 +441,6 @@ class PhieuThuController extends Controller
                 ]);
             }
 
-            // 1. Nếu form gửi chi tiết từng dòng dịch vụ trên phiếu thu -> cập nhật / gỡ bỏ trực tiếp các dòng đó
             if (!empty($duLieuHopLe['dichVuPhieu']) && is_array($duLieuHopLe['dichVuPhieu'])) {
                 $dichVuMap = DichVu::whereIn('maDichVu', array_keys($duLieuHopLe['dichVuPhieu']))->get()->keyBy('maDichVu');
 
@@ -472,7 +454,6 @@ class PhieuThuController extends Controller
                     $laMienPhi = isset($dong['laMienPhi']) && filter_var($dong['laMienPhi'], FILTER_VALIDATE_BOOLEAN);
 
                     if (!$apDung) {
-                        // Bỏ dịch vụ khỏi kỳ chốt hiện tại của phiếu thu
                         SuDungDichVu::where('maHopDong', $phieuThu->maHopDong)
                             ->where('maDichVu', $dv->maDichVu)
                             ->theoKy($phieuThu->thang, $phieuThu->nam)
@@ -541,7 +522,7 @@ class PhieuThuController extends Controller
                 ->theoKy($phieuThu->thang, $phieuThu->nam)
                 ->sum('thanhTien');
 
-            // 1b. Cập nhật các khoản phát sinh / dịch vụ ngoài danh mục riêng của phiếu thu này
+            // Ghi đè danh sách khoản phát sinh ngoài danh mục của phiếu
             if ($yeuCau->boolean('coGuiKhoanPhatSinh') || $yeuCau->has('khoanPhatSinh')) {
                 KhoanPhatSinhPhieuThu::where('maPhieuThu', $phieuThu->maPhieuThu)->delete();
 
@@ -584,11 +565,10 @@ class PhieuThuController extends Controller
             $tongPhatSinhThucTe = (float) KhoanPhatSinhPhieuThu::where('maPhieuThu', $phieuThu->maPhieuThu)
                 ->sum('thanhTien');
 
-            // 2. Tính toán khoản điều chỉnh khiếu nại an toàn vào cột riêng `tienDieuChinh`
             if ($yeuCau->filled('tienDieuChinh')) {
                 $tienDieuChinh = (float) $duLieuHopLe['tienDieuChinh'];
             } elseif (isset($duLieuHopLe['tongTienDichVu']) && empty($duLieuHopLe['dichVuPhieu'])) {
-                // Tương thích với trường hợp chỉnh nhanh tổng tiền dịch vụ: quy chênh lệch sang `tienDieuChinh` để bảo toàn vĩnh viễn!
+                // Sửa nhanh tổng tiền dịch vụ -> đẩy phần chênh sang tienDieuChinh để trigger không ghi đè
                 $tienDieuChinh = (float) $duLieuHopLe['tongTienDichVu'] - $tongDichVuThucTe;
             } else {
                 $tienDieuChinh = 0.0;
@@ -668,7 +648,7 @@ class PhieuThuController extends Controller
             ->theoKy($phieuThu->thang, $phieuThu->nam)
             ->sum('thanhTien');
 
-        // Nếu phiếu từng có chênh lệch trên tongTienDichVu cũ (chưa qua tienDieuChinh), giữ nguyên; còn lại cập nhật tongTienDichVu và bảo toàn 100% tienDieuChinh!
+        // Đồng bộ lại tongTienDichVu nếu có phát sinh mới, vẫn giữ nguyên tienDieuChinh
         $phieuThu->update([
             'tongTienDichVu' => $tongTienDichVuMoiNhat > 0 ? $tongTienDichVuMoiNhat : $phieuThu->tongTienDichVu,
             'trangThai' => PhieuThu::TRANG_THAI_DA_THANH_TOAN,

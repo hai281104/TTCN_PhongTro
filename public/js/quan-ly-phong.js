@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // Hàm định dạng tiền tệ với dấu chấm phân cách hàng nghìn
     function dinhDangTien(chuoi) {
         if (!chuoi && chuoi !== 0) return '';
         let chuoiSo = chuoi.toString().replace(/\D/g, '');
@@ -8,7 +7,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return chuoiSo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     }
 
-    // Khởi tạo các ô nhập tiền tệ và định dạng khi gõ
     function khoiTaoDinhDangTienTe() {
         document.querySelectorAll('.dinh-dang-tien').forEach(function (oNhap) {
             if (oNhap.dataset.daGanDinhDang) return;
@@ -23,6 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             oNhap.addEventListener('input', function () {
+                // Giữ lại vị trí con trỏ sau khi chèn dấu chấm phân cách
                 const viTriHienTai = this.selectionStart;
                 const giaTriHienTai = this.value;
                 const chuSoTruoc = (giaTriHienTai.slice(0, viTriHienTai).match(/\d/g) || []).length;
@@ -46,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
 
-        // Tự động bỏ dấu chấm trước khi submit form để gửi số nguyên chuẩn
+        // Bỏ dấu chấm trước khi submit để backend nhận số nguyên
         document.querySelectorAll('form').forEach(function (form) {
             if (form.dataset.daGanSubmitTien) return;
             form.dataset.daGanSubmitTien = 'true';
@@ -92,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Xử lý chế độ Sửa loại phòng ngay trong modal Quản lý loại phòng
+    // Chuyển form loại phòng giữa chế độ thêm và sửa ngay trong modal
     const bieuMauLoaiPhong = document.getElementById('bieuMauLoaiPhong');
     const phuongThucLoaiPhong = document.getElementById('phuongThucLoaiPhong');
     const tieuDeFormLoaiPhong = document.getElementById('tieuDeFormLoaiPhong');
@@ -159,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Tự động gợi ý đơn giá, tiền cọc, diện tích và sức chứa khi chọn thể loại phòng (modal thêm)
+    // Điền gợi ý đơn giá, cọc, diện tích theo loại phòng đã chọn
     const chonLoaiPhongThem = document.getElementById('maLoaiPhongThem');
     const oDonGiaThem = document.getElementById('donGiaThem');
     const oTienCocThem = document.getElementById('tienCocThem');
@@ -210,7 +209,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // MODAL SỬA PHÒNG
+    // Modal sửa phòng
     const modalSua = document.getElementById('modalSuaPhong');
     const bieuMauSua = document.getElementById('bieuMauSuaPhong');
     const oSoPhongSua = document.getElementById('soPhongSua');
@@ -246,7 +245,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (oDonGiaSua) oDonGiaSua.value = dinhDangTien(donGia);
                 if (oGhiChuSua) oGhiChuSua.value = ghiChu;
 
-                // Nạp trạng thái các checkbox tiện nghi
                 let danhSachTienNghiDaChon = [];
                 try {
                     danhSachTienNghiDaChon = JSON.parse(tienNghiRaw);
@@ -266,7 +264,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // MODAL XÓA PHÒNG
+    // Modal xóa phòng
     const modalXoa = document.getElementById('modalXacNhanXoa');
     const bieuMauXoa = document.getElementById('bieuMauXoaPhong');
     const nhanSoPhongXoa = document.getElementById('nhanSoPhongXoa');
@@ -286,7 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // MODAL CHI TIẾT PHÒNG
+    // Modal chi tiết phòng
     const modalChiTiet = document.getElementById('modalChiTietPhong');
     const tieuDeChiTiet = document.getElementById('chiTietSoPhong');
     const noiDungChiTiet = document.getElementById('noiDungChiTietPhong');
@@ -339,7 +337,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 const sucChua = (p.soNguoiToiDa || 2) + ' người';
                 const viTriTang = p.tang || 'Tầng 1';
 
-                // Render danh sách tiện nghi
                 let htmlTienNghi = '';
                 let mangTienNghi = [];
                 if (Array.isArray(p.tienNghi)) {

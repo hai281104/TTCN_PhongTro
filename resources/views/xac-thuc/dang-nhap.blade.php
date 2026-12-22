@@ -61,7 +61,7 @@
                             </svg>
                         </div>
                         <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
-                            placeholder="chutro@example.com"
+                            placeholder="Nhập địa chỉ email"
                             class="block w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border @error('email') border-red-300 focus:border-red-500 focus:ring-red-500 @else border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900 @enderror rounded-lg text-zinc-900 placeholder:text-zinc-400 transition-colors focus:outline-none focus:ring-1">
                     </div>
                 </div>
@@ -111,24 +111,6 @@
                     </button>
                 </div>
             </form>
-        </div>
-
-        <div class="mt-6 p-4 rounded-xl border border-zinc-200 bg-white/70 backdrop-blur-sm shadow-xs text-xs text-zinc-600 space-y-2.5">
-            <div class="font-medium text-zinc-800 flex items-center justify-between">
-                <span>Tài khoản kiểm thử nhanh (Mật khẩu: 123456)</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-email="chutro@example.com" data-mat-khau="123456"
-                    class="p-2 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-left transition-colors">
-                    <div class="font-medium text-zinc-900">Chủ trọ</div>
-                    <div class="text-[11px] text-zinc-500 truncate">chutro@example.com</div>
-                </button>
-                <button type="button" data-email="nguyenvana@example.com" data-mat-khau="123456"
-                    class="p-2 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-left transition-colors">
-                    <div class="font-medium text-zinc-900">Khách thuê</div>
-                    <div class="text-[11px] text-zinc-500 truncate">nguyenvana@example.com</div>
-                </button>
-            </div>
         </div>
     </div>
 </body>

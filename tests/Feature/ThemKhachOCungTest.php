@@ -47,7 +47,6 @@ class ThemKhachOCungTest extends TestCase
 
         $chuTro = $this->layTaiKhoanChuTro();
 
-        // Tạo 1 khách rảnh và 1 khách đang ở phòng để kiểm tra bộ lọc
         $khachRanh = KhachThue::create([
             'hoTen' => 'Khách Rảnh Chọn Nhanh',
             'ngaySinh' => '2001-05-12',
@@ -171,7 +170,7 @@ class ThemKhachOCungTest extends TestCase
         $phanHoi->assertSee('data-mo-them-nhanh-khach="maKhachOCungThem"', false);
         $phanHoi->assertSee('id="modalThemNhanhKhach"', false);
 
-        // Kiểm tra riêng đoạn #hopChonPhongOCung chỉ có phòng còn chỗ (P101), không có phòng đủ người (P201)
+        // Vùng #hopChonPhongOCung chỉ hiện phòng còn chỗ (P101), ẩn phòng đã đủ người (P201)
         $khopHopChon = [];
         $timThay = preg_match('/id="hopChonPhongOCung"(.*?)id="khungThongTinPhongChon"/s', $noiDung, $khopHopChon);
         $this->assertEquals(1, $timThay);
@@ -314,14 +313,12 @@ class ThemKhachOCungTest extends TestCase
             'dangHoatDong' => 1,
         ]);
 
-        // Sai định dạng và trùng CCCD -> 422
         $this->actingAs($chuTro)->patchJson("/khach-thue/{$khachChuaDu->maKhach}/dinh-danh", [
             'soDienThoai' => '123',
             'soCCCD' => $cccdTrung,
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['soDienThoai', 'soCCCD']);
 
-        // Hợp lệ -> 200 kèm duDieuKienOGhep = true
         $cccdMoi = '079' . rand(100000000, 999999999);
         $this->actingAs($chuTro)->patchJson("/khach-thue/{$khachChuaDu->maKhach}/dinh-danh", [
             'soDienThoai' => '0918777888',
@@ -337,7 +334,6 @@ class ThemKhachOCungTest extends TestCase
                 ],
             ]);
 
-        // Sau khi đủ định danh, thêm vào ở ghép thành công
         $this->actingAs($chuTro)->post('/khach-o-cung', [
             'maHopDong' => $hd->maHopDong,
             'maKhach' => $khachChuaDu->maKhach,
@@ -440,7 +436,7 @@ class ThemKhachOCungTest extends TestCase
             'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
         ]);
 
-        // Người ở cùng được phép để trống SĐT và CCCD (vd: trẻ nhỏ chưa có giấy tờ)
+        // Người ở cùng được phép bỏ trống SĐT/CCCD
         $phanHoi = $this->actingAs($chuTro)->put("/khach-thue/{$nguoiOGhep->maKhach}", [
             'hoTen' => $nguoiOGhep->hoTen,
             'ngaySinh' => '2000-10-10',
@@ -453,7 +449,7 @@ class ThemKhachOCungTest extends TestCase
         $this->assertNull($nguoiOGhep->fresh()->soCCCD);
         $this->assertNull($nguoiOGhep->fresh()->soDienThoai);
 
-        // Ngược lại, người đại diện đứng tên hợp đồng vẫn KHÔNG được để trống SĐT và CCCD
+        // Người đại diện HĐ vẫn bắt buộc có SĐT và CCCD
         $phanHoiDaiDien = $this->actingAs($chuTro)->put("/khach-thue/{$daiDien->maKhach}", [
             'hoTen' => $daiDien->hoTen,
             'ngaySinh' => '1996-01-01',
@@ -473,7 +469,7 @@ class ThemKhachOCungTest extends TestCase
             ->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN])
             ->firstOrFail();
 
-        // 1. Chi tiết phòng P101 hiển thị cả người đang ở và người đã rời đi
+        // Chi tiết phòng hiển thị cả người đang ở lẫn người đã rời đi
         $resPhong = $this->actingAs($chuTro)->get("/phong-tro/{$phongP101->maPhong}");
         $resPhong->assertStatus(200)
             ->assertSee('id="khungLichSuCuTruPhong"', false)
@@ -484,7 +480,6 @@ class ThemKhachOCungTest extends TestCase
             ->assertSee('Đã rời đi')
             ->assertSee('Đang cư trú');
 
-        // 2. Chi tiết hợp đồng P101 hiển thị lịch sử người đã rời đi của hợp đồng đó
         $resHopDong = $this->actingAs($chuTro)->get("/hop-dong/{$hdP101->maHopDong}");
         $resHopDong->assertStatus(200)
             ->assertSee('id="khungLichSuRoiDiHopDong"', false);
@@ -497,7 +492,6 @@ class ThemKhachOCungTest extends TestCase
         $this->assertStringContainsString('15/01/2026', $doanLichSuHd);
         $this->assertStringContainsString('30/06/2026', $doanLichSuHd);
 
-        // 3. Trang Lịch sử lưu trú riêng biệt lọc theo trạng thái Đã rời đi hiển thị đúng danh sách lịch sử
         $resLichSu = $this->actingAs($chuTro)->get('/lich-su-luu-tru?trangThaiCuTru=DA_ROI_DI');
         $resLichSu->assertStatus(200)
             ->assertSee('id="khungBangLichSuLuuTru"', false);
@@ -584,7 +578,7 @@ class ThemKhachOCungTest extends TestCase
             'quanHeVoiNguoiKy' => 'Em họ',
         ]);
 
-        // 1. Màn hình chính (/khach-o-cung) chỉ liệt kê danh sách phòng cốt lõi, KHÔNG nhồi chi tiết khách ở cùng của mọi phòng vào DOM
+        // Chưa chọn phòng thì không render khung chi tiết người ở cùng
         $resManHinhChinh = $this->actingAs($chuTro)->get('/khach-o-cung');
         $resManHinhChinh->assertStatus(200)
             ->assertSee('id="khungDanhSachPhongOCung"', false)
@@ -593,7 +587,7 @@ class ThemKhachOCungTest extends TestCase
             ->assertDontSee('id="khungChiTietKhachOCung"', false)
             ->assertDontSee('Bạn Ở Cùng Sẽ Rời Phòng');
 
-        // 2. Khi chọn 1 phòng cụ thể (?maHopDong=...) mới mở giao diện chi tiết riêng của đúng phòng đó
+        // Chọn đúng hợp đồng mới load chi tiết của riêng phòng đó
         $resGiaoDien = $this->actingAs($chuTro)->get("/khach-o-cung?maHopDong={$hd->maHopDong}");
         $resGiaoDien->assertStatus(200)
             ->assertSee('id="khungDanhSachPhongOCung"', false)
@@ -605,20 +599,20 @@ class ThemKhachOCungTest extends TestCase
             ->assertSee('Bạn Ở Cùng Sẽ Rời Phòng')
             ->assertDontSee('Lê Quốc Bảo');
 
-        // Kiểm tra màn hình chi tiết hợp đồng cũng ẩn nút Báo rời đi ở dòng khách thuê chính nhưng hiện cho khách ở cùng
+        // Ẩn nút báo rời đi ở dòng khách thuê chính
         $resChiTietHd = $this->actingAs($chuTro)->get("/hop-dong/{$hd->maHopDong}");
         $resChiTietHd->assertStatus(200)
             ->assertDontSee("/khach-o-cung/{$cuTruChinh->maCuTru}/roi-phong")
             ->assertSee("/khach-o-cung/{$cuTruOCung1->maCuTru}/roi-phong");
 
-        // 3. Chặn tuyệt đối gỡ khách thuê chính (cả DELETE và PATCH roi-phong)
+        // Chặn gỡ khách thuê chính ở cả DELETE lẫn PATCH roi-phong
         $this->actingAs($chuTro)->delete("/khach-o-cung/{$cuTruChinh->maCuTru}")
             ->assertSessionHas('thongBaoLoi');
         $this->actingAs($chuTro)->patch("/khach-o-cung/{$cuTruChinh->maCuTru}/roi-phong")
             ->assertSessionHas('thongBaoLoi');
         $this->assertNull($cuTruChinh->fresh()->ngayRoiDi);
 
-        // 3. Gỡ khách ở cùng 1 (lưu lịch sử rời đi) -> khách thuê chính và hợp đồng hoàn toàn không bị xóa
+        // Gỡ người ở cùng chỉ chốt ngayRoiDi, không ảnh hưởng khách chính hay hợp đồng
         $this->actingAs($chuTro)->delete("/khach-o-cung/{$cuTruOCung1->maCuTru}", [
             'ngayRoiDi' => '2026-11-20',
         ])->assertSessionHas('thongBaoThanhCong');
@@ -626,15 +620,22 @@ class ThemKhachOCungTest extends TestCase
         $this->assertEquals('2026-11-20', $cuTruOCung1->fresh()->ngayRoiDi->format('Y-m-d'));
         $this->assertEquals(2, $hd->fresh()->soLuongNguoi);
 
-        // 4. Gỡ khách ở cùng 2 theo chế độ nhập nhầm -> xóa dòng liên kết nhưng giữ nguyên khách chính & hồ sơ khách
+        // Kể cả gửi kèm cờ cũ xoaDoNhapNham=1 vẫn chỉ chốt ngayRoiDi để giữ lịch sử
         $this->actingAs($chuTro)->delete("/khach-o-cung/{$cuTruOCung2->maCuTru}", [
             'xoaDoNhapNham' => '1',
+            'ngayRoiDi' => '2026-11-25',
+            'ghiChu' => 'Chuyển đi nơi khác',
         ])->assertSessionHas('thongBaoThanhCong');
 
-        $this->assertDatabaseMissing('LichSuCuTru', ['maCuTru' => $cuTruOCung2->maCuTru]);
+        $this->assertDatabaseHas('LichSuCuTru', [
+            'maCuTru' => $cuTruOCung2->maCuTru,
+            'maHopDong' => $hd->maHopDong,
+            'maKhach' => $khachOCung2->maKhach,
+            'ngayVaoO' => '2026-10-06',
+            'ngayRoiDi' => '2026-11-25',
+        ]);
         $this->assertEquals(1, $hd->fresh()->soLuongNguoi);
 
-        // Xác nhận thông tin khách thuê chính và hồ sơ khách thuê không bị xóa
         $this->assertDatabaseHas('KhachThue', [
             'maKhach' => $khachChinh->maKhach,
             'hoTen' => 'Khách Thuê Chính Không Xóa',

@@ -10,7 +10,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -115,7 +114,7 @@
                 @csrf
                 @method('PUT')
 
-                <!-- BẢNG KÊ & GỠ BỎ / CHỈNH SỬA TRỰC TIẾP TỪNG DÒNG DỊCH VỤ TRÊN PHIẾU THU -->
+                <!-- Khoản dịch vụ trên phiếu -->
                 <section class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
                     <div class="px-5 py-4 bg-white border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <h3 class="text-sm font-semibold text-zinc-900">1. Khoản dịch vụ trên phiếu</h3>
@@ -209,7 +208,7 @@
                     </div>
                 </section>
 
-                <!-- KHOẢN PHÁT SINH / DỊCH VỤ NGOÀI DANH MỤC (CHỈ ÁP DỤNG RIÊNG CHO PHIẾU NÀY) -->
+                <!-- Khoản phát sinh ngoài danh mục -->
                 <section id="khungKhoanPhatSinhPhieu" class="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
                     <input type="hidden" name="coGuiKhoanPhatSinh" value="1">
 
@@ -285,7 +284,7 @@
                     </div>
                 </section>
 
-                <!-- TIỀN PHÒNG, KHOẢN ĐIỀU CHỈNH KHIẾU NẠI & LÝ DO -->
+                <!-- Tiền phòng & điều chỉnh -->
                 <section class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs space-y-5 text-xs">
                     <h3 class="text-sm font-semibold text-zinc-900">3. Tiền phòng, điều chỉnh &amp; xác nhận</h3>
 

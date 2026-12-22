@@ -1,9 +1,7 @@
-/* Token giao diện chuẩn ui-ux-pro-max (B2B Slate tối giản, mật độ dashboard 8/10).
-   Đồng bộ trực tiếp với design-system/quan-ly-nha-tro/tokens.json và MASTER.md. */
 :root {
     color-scheme: light;
 
-    /* Bảng màu cốt lõi (B2B Service — Slate & Ocean Accent, WCAG AA >= 4.5:1) */
+    /* Màu chủ đạo */
     --color-primary: #0F172A;
     --color-primary-hover: #1E293B;
     --color-on-primary: #FFFFFF;
@@ -16,7 +14,7 @@
     --color-accent-border: #BAE6FD;
     --color-on-accent: #FFFFFF;
 
-    /* Bề mặt, chữ và đường viền */
+    /* Nền, chữ, viền */
     --color-background: #F8FAFC;
     --color-surface-subtle: #F1F5F9;
     --color-foreground: #020617;
@@ -30,7 +28,7 @@
     --color-border-strong: #CBD5E1;
     --color-border-hover: #94A3B8;
 
-    /* Màu trạng thái nghiệp vụ */
+    /* Màu trạng thái */
     --color-success: #047857;
     --color-success-hover: #065F46;
     --color-success-soft: #ECFDF5;
@@ -45,13 +43,13 @@
     --color-destructive-border: #FECACA;
     --color-on-destructive: #FFFFFF;
 
-    /* Vòng lấy nét bàn phím */
+    /* Focus ring */
     --color-ring: #0F172A;
     --color-focus: #0369A1;
     --color-focus-ring: rgba(3, 105, 161, 0.18);
     --color-focus-ring-error: rgba(220, 38, 38, 0.18);
 
-    /* Kiểu chữ đồng nhất toàn hệ thống (subset vietnamese đầy đủ từ Google Fonts) */
+    /* Font & cỡ chữ */
     --font-heading: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --tracking-heading: -0.02em;
@@ -59,7 +57,7 @@
     --text-sm: 0.875rem;
     --text-md: 1rem;
 
-    /* Thang khoảng cách mật độ dashboard (Density 8/10) */
+    /* Khoảng cách */
     --space-xs: 2px;
     --space-sm: 4px;
     --space-md: 8px;
@@ -76,18 +74,18 @@
     --radius-card: 12px;
     --radius-pill: 9999px;
 
-    /* Độ nổi tối giản kiểu Swiss (tránh bóng dày kiểu 3D) */
+    /* Đổ bóng */
     --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
     --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
     --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
     --shadow-lg: 0 14px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
 
-    /* Chuyển động tinh tế (Motion 2/10) */
+    /* Transition */
     --dur-micro: 150ms;
     --dur-short: 200ms;
     --ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-    /* Kiến trúc token 3 lớp (design-system skill) cho badge trạng thái, chip dữ liệu và nút bảng */
+    /* Thang màu Slate / Red gốc */
     --slate-50: #F8FAFC;
     --slate-100: #F1F5F9;
     --slate-200: #E2E8F0;
@@ -101,7 +99,7 @@
     --red-700: #B91C1C;
     --red-800: #991B1B;
 
-    /* Semantic — chấm trạng thái tiết chế đồng bộ B2B Slate */
+    /* Màu badge trạng thái */
     --trang-thai-nen: var(--slate-50);
     --trang-thai-vien: var(--slate-200);
     --trang-thai-chu: var(--slate-800);
@@ -118,7 +116,7 @@
     --trang-thai-trung-tinh-nen: var(--slate-100);
     --trang-thai-trung-tinh-chu: var(--slate-600);
 
-    /* Component — kích thước chuẩn hóa giúp badge, chip và nút tách biệt rõ hình khối */
+    /* Kích thước & style badge, chip, nút bảng, modal */
     --chieu-cao-trang-thai: 24px;
     --dem-ngang-trang-thai: 9px;
     --co-cham-trang-thai: 6px;
@@ -137,7 +135,7 @@
     --chieu-cao-truong-modal: 38px;
     --chieu-cao-nut-modal: 36px;
 
-    /* Bí danh tương thích cho CSS chi tiết từng màn hình hiện có */
+    /* Alias giữ tương thích với các file CSS màn hình cũ */
     --color-accent-wash: var(--color-accent-soft);
     --color-accent-deep: var(--color-accent-hover);
     --color-accent-ink: var(--color-on-accent);

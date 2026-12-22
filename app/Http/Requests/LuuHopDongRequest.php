@@ -11,11 +11,6 @@ use Illuminate\Validation\Rule;
 
 class LuuHopDongRequest extends FormRequest
 {
-    /**
-     * Xác định xem người dùng có quyền gửi yêu cầu này không.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         return true;
@@ -35,11 +30,6 @@ class LuuHopDongRequest extends FormRequest
         }
     }
 
-    /**
-     * Quy tắc xác thực dữ liệu khi lập hợp đồng thuê phòng mới.
-     *
-     * @return array
-     */
     public function rules()
     {
         return [
@@ -63,12 +53,21 @@ class LuuHopDongRequest extends FormRequest
             'tienDatCoc' => ['required', 'numeric', 'min:0'],
             'daiDienVaoO' => ['nullable', 'boolean'],
             'ghiChu' => ['nullable', 'string', 'max:255'],
+            'danhSachNguoiOCung' => ['nullable', 'array'],
+            'danhSachNguoiOCung.*.maKhach' => [
+                'required',
+                'integer',
+                Rule::exists('KhachThue', 'maKhach')->where(function ($query) {
+                    $query->where('dangHoatDong', 1);
+                }),
+            ],
+            'danhSachNguoiOCung.*.ngayVaoO' => ['nullable', 'date'],
+            'danhSachNguoiOCung.*.quanHeVoiNguoiKy' => ['nullable', 'string', 'max:100'],
+            'danhSachNguoiOCung.*.ghiChu' => ['nullable', 'string', 'max:255'],
         ];
     }
 
-    /**
-     * Kiểm tra bổ sung nghiệp vụ trước khi lưu.
-     */
+    // Check trạng thái phòng, thông tin định danh/chỗ ở của khách và sức chứa tối đa
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
@@ -116,14 +115,66 @@ class LuuHopDongRequest extends FormRequest
                     }
                 }
             }
+
+            $danhSachOCung = $this->input('danhSachNguoiOCung', []);
+            if (is_array($danhSachOCung) && !empty($danhSachOCung)) {
+                $phong = $this->filled('maPhong') ? PhongTro::find($this->input('maPhong')) : null;
+                $maDaiDien = (int) $this->input('maKhach', 0);
+                $daiDienVaoO = $this->has('daiDienVaoO') ? $this->boolean('daiDienVaoO') : true;
+
+                if ($phong && $phong->trangThaiPhong === PhongTro::TRANG_THAI_SAP_TRA) {
+                    $validator->errors()->add(
+                        'danhSachNguoiOCung',
+                        'Hợp đồng chờ hiệu lực chưa thể thêm người ở cùng ngay lúc lập; vui lòng bổ sung sau khi hợp đồng có hiệu lực.'
+                    );
+                }
+
+                $daChon = [];
+                foreach ($danhSachOCung as $chiSo => $dong) {
+                    $maKhachOCung = isset($dong['maKhach']) ? (int) $dong['maKhach'] : 0;
+                    if ($maKhachOCung <= 0) {
+                        continue;
+                    }
+
+                    if ($maDaiDien > 0 && $maKhachOCung === $maDaiDien) {
+                        $validator->errors()->add(
+                            "danhSachNguoiOCung.{$chiSo}.maKhach",
+                            'Người đại diện ký hợp đồng không cần chọn lặp lại trong danh sách người ở cùng.'
+                        );
+                        continue;
+                    }
+
+                    if (isset($daChon[$maKhachOCung])) {
+                        $validator->errors()->add(
+                            "danhSachNguoiOCung.{$chiSo}.maKhach",
+                            'Một khách thuê bị chọn trùng nhiều lần trong danh sách người ở cùng.'
+                        );
+                        continue;
+                    }
+                    $daChon[$maKhachOCung] = true;
+
+                    $khachOCung = KhachThue::find($maKhachOCung);
+                    if ($khachOCung && $khachOCung->dangOPhong()) {
+                        $validator->errors()->add(
+                            "danhSachNguoiOCung.{$chiSo}.maKhach",
+                            "Khách {$khachOCung->hoTen} hiện đang ở một phòng khác, không thể thêm làm người ở cùng."
+                        );
+                    }
+                }
+
+                if ($phong) {
+                    $tongNguoiVaoO = ($daiDienVaoO ? 1 : 0) + count($daChon);
+                    if ($tongNguoiVaoO > (int) $phong->soNguoiToiDa) {
+                        $validator->errors()->add(
+                            'danhSachNguoiOCung',
+                            "Tổng số người vào ở ({$tongNguoiVaoO} người) vượt quá sức chứa tối đa của phòng {$phong->soPhong} ({$phong->soNguoiToiDa} người)."
+                        );
+                    }
+                }
+            }
         });
     }
 
-    /**
-     * Thông báo lỗi tùy chỉnh bằng tiếng Việt.
-     *
-     * @return array
-     */
     public function messages()
     {
         return [
@@ -142,6 +193,11 @@ class LuuHopDongRequest extends FormRequest
             'tienDatCoc.numeric' => 'Tiền đặt cọc phải là số hợp lệ.',
             'tienDatCoc.min' => 'Tiền đặt cọc không được âm.',
             'ghiChu.max' => 'Ghi chú không được vượt quá 255 ký tự.',
+            'danhSachNguoiOCung.*.maKhach.required' => 'Vui lòng chọn khách thuê ở cùng hợp lệ.',
+            'danhSachNguoiOCung.*.maKhach.exists' => 'Khách thuê ở cùng không tồn tại hoặc đã ngừng hoạt động.',
+            'danhSachNguoiOCung.*.ngayVaoO.date' => 'Ngày vào ở của người ở cùng không đúng định dạng.',
+            'danhSachNguoiOCung.*.quanHeVoiNguoiKy.max' => 'Quan hệ với người đại diện không được vượt quá 100 ký tự.',
+            'danhSachNguoiOCung.*.ghiChu.max' => 'Ghi chú người ở cùng không được vượt quá 255 ký tự.',
         ];
     }
 }

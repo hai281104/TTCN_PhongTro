@@ -1,2 +1,28 @@
-/* Định dạng giao diện hệ thống quản lý nhà trọ */
 @import url("./giao-dien-he-thong.css?v=8");
+
+.chip-quan-he-nho {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 500;
+    background-color: var(--color-card);
+    border: var(--rule-hair) solid var(--color-border-strong);
+    color: var(--color-secondary);
+    transition: background-color var(--dur-micro) var(--ease-out),
+        border-color var(--dur-micro) var(--ease-out),
+        color var(--dur-micro) var(--ease-out);
+}
+
+.chip-quan-he-nho:hover {
+    background-color: var(--color-surface-subtle);
+    color: var(--color-foreground);
+}
+
+.chip-quan-he-nho.dang-chon {
+    background-color: var(--color-accent-soft);
+    border-color: var(--color-accent);
+    color: var(--color-accent-active);
+    font-weight: 600;
+}

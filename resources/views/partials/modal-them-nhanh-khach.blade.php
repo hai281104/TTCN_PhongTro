@@ -3,10 +3,9 @@
         ? $danhSachLoaiQuanHe
         : \App\Models\MoiQuanHeKhach::DANH_SACH_LOAI_QUAN_HE;
 @endphp
-<!-- MODAL PHỤ: THÊM NHANH KHÁCH THUÊ (TÁI SỬ DỤNG) -->
+<!-- Modal thêm nhanh khách thuê -->
 <div id="modalThemNhanhKhach" role="dialog" aria-modal="true" class="hop-thoai-modal-phu modal-an fixed inset-0 z-[60] bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
     <div class="chuyen-dong-modal hop-thoai-rong khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-        <!-- Đầu hộp thoại -->
         <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
@@ -36,7 +35,6 @@
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                 <div class="lg:col-span-7 space-y-3.5">
-                <!-- Khối 1: Thông tin định danh cơ bản -->
                 <div class="bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-semibold text-zinc-900">1. Thông tin cơ bản</span>
@@ -106,7 +104,6 @@
                     </div>
                 </div>
 
-                <!-- Khối 2: Liên kết mối quan hệ -->
                 <div class="bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-semibold text-zinc-900">2. Mối quan hệ với khách trong hệ thống</span>
@@ -144,7 +141,6 @@
                 </div>
                 </div>
 
-                <!-- Khối 3: Ảnh chân dung & CCCD (tùy chọn) -->
                 <div class="lg:col-span-5 bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3">
                     <div class="font-semibold text-zinc-900">3. Ảnh chân dung &amp; CCCD</div>
 
@@ -175,7 +171,6 @@
                 </div>
             </div>
 
-            <!-- Chân hộp thoại cố định -->
             <div class="px-6 py-3.5 bg-zinc-50 border-t border-zinc-200 flex items-center justify-end gap-3 shrink-0">
                 <div class="flex items-center gap-2">
                     <button type="button" data-dong-modal-phu

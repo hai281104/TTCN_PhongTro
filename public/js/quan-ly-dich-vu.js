@@ -1,6 +1,3 @@
-/**
- * Tương tác giao diện màn hình Quản lý Danh mục Dịch vụ
- */
 document.addEventListener('DOMContentLoaded', function () {
     const modalThem = document.getElementById('modalThemDichVu');
     const modalSua = document.getElementById('modalSuaDichVu');

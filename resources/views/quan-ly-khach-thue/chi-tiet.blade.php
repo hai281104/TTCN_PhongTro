@@ -181,7 +181,7 @@
                 </div>
             </div>
 
-            <!-- THẺ ĐỊNH DANH KHÁCH HÀNG -->
+            <!-- Thông tin định danh -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
                 <div class="flex items-start justify-between pb-4 border-b border-zinc-100 mb-4">
                     <div class="flex items-center gap-3.5">
@@ -255,7 +255,6 @@
                     </div>
                 </div>
 
-                <!-- CÁC KHỐI THÔNG TIN CHI TIẾT -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     <div class="p-3 bg-zinc-50 rounded-lg border border-zinc-200">
                         <span class="font-semibold text-zinc-700 block mb-2 uppercase text-[11px] tracking-wider">Giấy tờ tùy thân (CCCD)</span>
@@ -276,7 +275,7 @@
                 </div>
             </div>
 
-            <!-- HÌNH ẢNH HỒ SƠ (CHÂN DUNG & CCCD ĐỂ ĐỐI CHIẾU / KIỂM TRA) -->
+            <!-- Ảnh chân dung & CCCD -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-100">
                     <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Hình ảnh chân dung &amp; CCCD</h3>
@@ -322,7 +321,7 @@
                 </form>
             </div>
 
-            <!-- MỐI QUAN HỆ GIA ĐÌNH & LIÊN KẾT (NHIỀU - NHIỀU) -->
+            <!-- Mối quan hệ liên kết -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
                     <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">
@@ -431,7 +430,7 @@
                 </form>
             </div>
 
-            <!-- THÔNG TIN NƠI Ở HIỆN TẠI -->
+            <!-- Nơi ở hiện tại -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Thông tin nơi ở hiện tại</h3>
@@ -491,7 +490,7 @@
                         </div>
 
                         @if ($thongTinPhong['laDaiDien'])
-                            <!-- DANH SÁCH BẠN CÙNG PHÒNG -->
+                            <!-- Người ở cùng phòng -->
                             @php
                                 $danhSachBanOCung = $hd->cuTruHienTai
                                     ? $hd->cuTruHienTai->filter(fn ($ct) => (int) $ct->maKhach !== (int) $khachThue->maKhach)
@@ -540,7 +539,7 @@
                                 @endif
                             </div>
                         @else
-                            <!-- THÔNG TIN NGƯỜI ĐẠI DIỆN HỢP ĐỒNG KHI LÀ NGƯỜI Ở CÙNG -->
+                            <!-- Thông tin người đại diện hợp đồng -->
                             <div class="pt-3 border-t border-sky-200/60 p-3 bg-white/80 rounded-lg border border-zinc-200 space-y-1.5">
                                 <div class="text-xs font-semibold text-zinc-800 uppercase mb-1">Thông tin đại diện hợp đồng</div>
                                 <div class="flex items-center justify-between">
@@ -590,7 +589,7 @@
                 @endif
             </div>
 
-            <!-- LỊCH SỬ CƯ TRÚ -->
+            <!-- Lịch sử cư trú -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
                 <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử cư trú (Các phòng đã & đang ở)</h3>
 
@@ -645,7 +644,7 @@
                 @endif
             </div>
 
-            <!-- LỊCH SỬ THUÊ TRỌ (HỢP ĐỒNG ĐẠI DIỆN) -->
+            <!-- Lịch sử hợp đồng -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                 <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử các hợp đồng đại diện ký</h3>
 
@@ -712,7 +711,7 @@
         </main>
     </div>
 
-    <!-- MODAL SỬA KHÁCH THUÊ -->
+    <!-- Modal sửa khách thuê -->
     <div id="modalSuaKhach" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal hop-thoai-vua bg-white rounded-xl border border-zinc-200 shadow-xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
@@ -730,7 +729,6 @@
                 @csrf
                 @method('PUT')
                 <div class="space-y-4 text-xs">
-                    <!-- KHỐI THÔNG TIN CÁ NHÂN & CCCD (GỘP CHUNG) -->
                     <div class="bg-zinc-50 p-4 rounded-lg border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider">Thông tin cá nhân & CCCD</div>
 
@@ -814,7 +812,7 @@
             </form>
         </div>
     </div>
-    <!-- MODAL KHÓA QUYỀN TỰ KHAI BÁO -->
+    <!-- Modal khóa quyền khai báo -->
     <div id="modalKhoaKhaiBao" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-md w-full p-6">
             <div class="flex items-center justify-between gap-4 pb-3 border-b border-zinc-100 mb-4">

@@ -18,7 +18,6 @@ use Illuminate\Validation\Rule;
 
 class KhachThueController extends Controller
 {
-    // Hiển thị danh sách hồ sơ khách thuê kèm bộ lọc và thẻ KPI thống kê.
     public function danhSach(Request $yeuCau)
     {
         $truyVan = KhachThue::query()->where('dangHoatDong', 1);
@@ -34,7 +33,6 @@ class KhachThueController extends Controller
             });
         }
 
-        // Lọc theo tình trạng thuê/ở phòng
         if ($yeuCau->filled('tinhTrang')) {
             $tinhTrang = $yeuCau->input('tinhTrang');
             if ($tinhTrang === 'DANG_THUE' || $tinhTrang === 'DANG_O') {
@@ -59,7 +57,6 @@ class KhachThueController extends Controller
             }
         }
 
-        // Lọc theo phòng cụ thể
         if ($yeuCau->filled('maPhong')) {
             $maPhong = $yeuCau->input('maPhong');
             if ($maPhong === 'CHUA_CO') {
@@ -146,7 +143,6 @@ class KhachThueController extends Controller
         ));
     }
 
-    // Lưu hồ sơ khách thuê mới kèm tùy chọn ảnh hồ sơ và liên kết mối quan hệ nhiều-nhiều.
     public function taoMoi(LuuKhachThueRequest $yeuCau)
     {
         $cacTepDaLuu = [];
@@ -237,10 +233,7 @@ class KhachThueController extends Controller
             ->with('thongBaoThanhCong', "Thêm hồ sơ khách thuê {$khachMoi->hoTen} thành công.");
     }
 
-    /**
-     * API tìm kiếm / lọc danh sách khách thuê cho dropdown (giới hạn kết quả, tránh tải toàn bộ bảng).
-     * Hỗ trợ lọc theo mối quan hệ liên kết với người thuê chính (maHopDong / maKhachChinh + phamVi).
-     */
+    // API tìm khách cho dropdown, giới hạn kết quả tránh load cả bảng
     public function danhSachChon(Request $yeuCau)
     {
         $chiChuaDangO = $yeuCau->input('chiChuaDangO', '1') !== '0';
@@ -336,12 +329,7 @@ class KhachThueController extends Controller
         ]);
     }
 
-    /**
-     * Xây dựng ánh xạ [maKhachLienKet => loaiQuanHe] mô tả quan hệ của từng người đối với $maKhachChinh.
-     *
-     * @param int $maKhachChinh
-     * @return array<int, string>
-     */
+    // Trả về map [maKhachLienKet => loaiQuanHe] tính theo góc nhìn của $maKhachChinh
     public static function layBanDoQuanHeCuaKhach($maKhachChinh)
     {
         $ma = (int) $maKhachChinh;
@@ -369,13 +357,6 @@ class KhachThueController extends Controller
         return $banDo;
     }
 
-    /**
-     * Chuẩn hóa dữ liệu khách thuê dùng cho dropdown chọn nhanh và thẻ xem trước.
-     *
-     * @param KhachThue $khach
-     * @param string|null $quanHeVoiNguoiChinh
-     * @return array<string, mixed>
-     */
     public static function chuanHoaDuLieuKhachChon(KhachThue $khach, $quanHeVoiNguoiChinh = null)
     {
         $gioiTinhMap = [
@@ -408,7 +389,6 @@ class KhachThueController extends Controller
         ];
     }
 
-    // Xem thông tin chi tiết một hồ sơ khách thuê, mối quan hệ, hình ảnh và toàn bộ lịch sử cư trú.
     public function chiTiet(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::with([
@@ -470,7 +450,6 @@ class KhachThueController extends Controller
         ));
     }
 
-    // Cập nhật thông tin nhân thân và hình ảnh hồ sơ khách thuê.
     public function capNhat(CapNhatKhachThueRequest $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -518,7 +497,6 @@ class KhachThueController extends Controller
             ->with('thongBaoThanhCong', "Cập nhật hồ sơ khách {$khachThue->hoTen} thành công.");
     }
 
-    // Cập nhật nhanh ảnh chân dung hoặc ảnh CCCD trực tiếp từ trang chi tiết hồ sơ khách.
     public function capNhatAnh(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -543,7 +521,6 @@ class KhachThueController extends Controller
         return back()->with('thongBaoThanhCong', "Đã cập nhật hình ảnh hồ sơ của {$khachThue->hoTen}.");
     }
 
-    // Thêm hoặc cập nhật mối quan hệ nhiều-nhiều giữa hai hồ sơ khách thuê.
     public function luuMoiQuanHe(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::where('dangHoatDong', 1)->findOrFail($maKhach);
@@ -565,7 +542,7 @@ class KhachThueController extends Controller
             'loaiQuanHe.max' => 'Loại mối quan hệ không được vượt quá 50 ký tự.',
         ]);
 
-        // Người được chọn (maKhachLienKet) có quan hệ loaiQuanHe đối với hồ sơ đang xem ($khachThue)
+        // Chiều quan hệ: maKhachLienKet là [loaiQuanHe] của $khachThue
         MoiQuanHeKhach::luuHaiChieu(
             (int) $duLieu['maKhachLienKet'],
             (int) $khachThue->maKhach,
@@ -584,7 +561,6 @@ class KhachThueController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Xóa liên kết mối quan hệ hai chiều giữa hai hồ sơ khách thuê.
     public function xoaMoiQuanHe(Request $yeuCau, $maKhach, $maKhachLienKet)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -598,7 +574,6 @@ class KhachThueController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Khóa hoặc mở lại quyền tự khai báo người ở cùng của tài khoản khách thuê.
     public function doiQuyenTuKhaiBao(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -636,7 +611,6 @@ class KhachThueController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Cập nhật nhanh số điện thoại và số CCCD để khách đủ điều kiện ở ghép hoặc ký hợp đồng.
     public function capNhatDinhDanh(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -683,7 +657,6 @@ class KhachThueController extends Controller
         ]);
     }
 
-    // Chuyển đổi nhanh trạng thái đăng ký tạm trú của khách thuê.
     public function doiTrangThaiTamTru(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -704,7 +677,6 @@ class KhachThueController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Cấp tài khoản đăng nhập cho khách thuê chưa có tài khoản.
     public function capTaiKhoan(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -752,7 +724,6 @@ class KhachThueController extends Controller
             ->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Xóa mềm hồ sơ khách thuê (cập nhật dangHoatDong = 0).
     public function xoaMem(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::with(['hopDongHieuLuc', 'cuTruHienTai'])->findOrFail($maKhach);
@@ -788,7 +759,6 @@ class KhachThueController extends Controller
             ->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Khôi phục hồ sơ khách thuê đã xóa mềm.
     public function khoiPhuc(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);

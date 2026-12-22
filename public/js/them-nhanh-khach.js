@@ -1,7 +1,3 @@
-/**
- * Thành phần tái sử dụng: Modal thêm nhanh hồ sơ khách thuê qua AJAX (hỗ trợ ảnh và gắn mối quan hệ)
- * và thông báo để màn hình chính tự chọn khách vừa tạo mà không tải toàn bộ bảng.
- */
 document.addEventListener('DOMContentLoaded', function () {
     const modalPhu = document.getElementById('modalThemNhanhKhach');
     const bieuMau = document.getElementById('bieuMauThemNhanhKhach');
@@ -122,6 +118,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // Chặn ESC ở pha capture để chỉ đóng modal phụ, không đóng luôn modal cha bên dưới
     document.addEventListener(
         'keydown',
         function (suKien) {
@@ -161,6 +158,7 @@ document.addEventListener('DOMContentLoaded', function () {
             nhan += ' [Chưa có CCCD]';
         }
         opt.textContent = nhan;
+        opt.setAttribute('data-ho-ten', khachMoi.hoTen || '');
         if (khachMoi.quanHeVoiNguoiChinh) {
             opt.setAttribute('data-quan-he', khachMoi.quanHeVoiNguoiChinh);
         }

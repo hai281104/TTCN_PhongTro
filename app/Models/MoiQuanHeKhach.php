@@ -10,11 +10,6 @@ class MoiQuanHeKhach extends Model
 {
     use HasFactory;
 
-    /**
-     * Danh sách loại mối quan hệ gợi ý chuẩn trong hệ thống.
-     *
-     * @var array<int, string>
-     */
     public const DANH_SACH_LOAI_QUAN_HE = [
         'Con',
         'Cha',
@@ -62,14 +57,7 @@ class MoiQuanHeKhach extends Model
         return $this->belongsTo(KhachThue::class, 'maKhachDich', 'maKhach');
     }
 
-    /**
-     * Suy luận tên mối quan hệ chiều ngược lại của khách B đối với khách A.
-     * Ví dụ: A là "Con" của B (giới tính NAM) -> B là "Cha" của A.
-     *
-     * @param string $loaiQuanHe
-     * @param string|null $gioiTinhKhachDich
-     * @return string
-     */
+    // Suy ra quan hệ chiều ngược (vd: A là Con của B nam -> B là Cha của A)
     public static function suyRaQuanHeNguoc($loaiQuanHe, $gioiTinhKhachDich = null)
     {
         $chuan = mb_strtolower(trim((string) $loaiQuanHe), 'UTF-8');
@@ -115,15 +103,7 @@ class MoiQuanHeKhach extends Model
         return mb_substr(trim((string) $loaiQuanHe) ?: 'Khác', 0, 50, 'UTF-8');
     }
 
-    /**
-     * Lưu hoặc cập nhật đồng thời hai chiều mối quan hệ giữa khách nguồn A và khách đích B.
-     *
-     * @param int $maKhachNguon
-     * @param int $maKhachDich
-     * @param string $loaiQuanHe Quan hệ của A đối với B
-     * @param string|null $ghiChu
-     * @return void
-     */
+    // Lưu đồng thời cả 2 chiều A->B và B->A trong transaction
     public static function luuHaiChieu($maKhachNguon, $maKhachDich, $loaiQuanHe, $ghiChu = null)
     {
         $maA = (int) $maKhachNguon;
@@ -153,15 +133,7 @@ class MoiQuanHeKhach extends Model
         });
     }
 
-    /**
-     * Chỉ tạo mối quan hệ hai chiều nếu cặp khách chưa có liên kết trước đó.
-     *
-     * @param int $maKhachNguon
-     * @param int $maKhachDich
-     * @param string $loaiQuanHe
-     * @param string|null $ghiChu
-     * @return void
-     */
+    // Chỉ tạo quan hệ 2 chiều khi cặp khách chưa có liên kết
     public static function taoNeuChuaCo($maKhachNguon, $maKhachDich, $loaiQuanHe, $ghiChu = null)
     {
         $maA = (int) $maKhachNguon;
@@ -179,13 +151,6 @@ class MoiQuanHeKhach extends Model
         }
     }
 
-    /**
-     * Xóa cả hai chiều mối quan hệ giữa hai khách thuê.
-     *
-     * @param int $maKhachA
-     * @param int $maKhachB
-     * @return void
-     */
     public static function xoaHaiChieu($maKhachA, $maKhachB)
     {
         $a = (int) $maKhachA;

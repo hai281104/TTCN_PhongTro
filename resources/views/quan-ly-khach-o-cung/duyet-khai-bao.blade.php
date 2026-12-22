@@ -12,7 +12,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -81,7 +80,6 @@
                 $bangGioiTinh = ['NAM' => 'Nam', 'NU' => 'Nữ', 'KHAC' => 'Khác'];
             @endphp
 
-            <!-- TIÊU ĐỀ & CHUYỂN TAB -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex flex-wrap items-center gap-3">
@@ -101,7 +99,6 @@
                 </div>
             </div>
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium">
                     {{ session('thongBaoThanhCong') }}
@@ -119,7 +116,7 @@
                 </div>
             @endif
 
-            <!-- KPI -->
+            <!-- Thống kê -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <a href="{{ route('khai-bao-o-cung.danh-sach', ['trangThaiDuyet' => 'CHO_DUYET']) }}"
                     class="bg-white border {{ $trangThaiDangLoc === 'CHO_DUYET' ? 'the-kpi-loc-dang-chon' : 'border-zinc-200 hover:border-zinc-300' }} rounded-xl p-4 shadow-xs transition-all">
@@ -133,7 +130,7 @@
                 </a>
                 <a href="{{ route('khai-bao-o-cung.danh-sach', ['trangThaiDuyet' => 'TU_CHOI']) }}"
                     class="bg-white border {{ $trangThaiDangLoc === 'TU_CHOI' ? 'the-kpi-loc-dang-chon' : 'border-zinc-200 hover:border-zinc-300' }} rounded-xl p-4 shadow-xs transition-all">
-                    <div class="text-xs font-medium text-zinc-500">Đã từ chối</div>
+                    <div class="text-xs font-medium text-zinc-500">Không xác nhận</div>
                     <div class="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">{{ $soTuChoi }}</div>
                 </a>
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
@@ -142,7 +139,7 @@
                 </div>
             </div>
 
-            <!-- BỘ LỌC -->
+            <!-- Bộ lọc -->
             <div class="bg-white border border-zinc-200 rounded-xl px-4 py-3 shadow-xs">
                 <form action="{{ route('khai-bao-o-cung.danh-sach') }}" method="GET" class="bo-loc-bieu-mau flex flex-wrap items-center gap-2.5 text-xs">
                     <input type="text" name="tuKhoa" value="{{ request('tuKhoa') }}"
@@ -152,7 +149,7 @@
                     <select name="trangThaiDuyet">
                         <option value="CHO_DUYET" {{ $trangThaiDangLoc === 'CHO_DUYET' ? 'selected' : '' }}>Chờ duyệt</option>
                         <option value="DA_DUYET" {{ $trangThaiDangLoc === 'DA_DUYET' ? 'selected' : '' }}>Đã xác nhận</option>
-                        <option value="TU_CHOI" {{ $trangThaiDangLoc === 'TU_CHOI' ? 'selected' : '' }}>Đã từ chối</option>
+                        <option value="TU_CHOI" {{ $trangThaiDangLoc === 'TU_CHOI' ? 'selected' : '' }}>Không xác nhận</option>
                         <option value="TAT_CA" {{ $trangThaiDangLoc === 'TAT_CA' ? 'selected' : '' }}>Tất cả trạng thái</option>
                     </select>
 
@@ -176,7 +173,7 @@
                 </form>
             </div>
 
-            <!-- DANH SÁCH KHAI BÁO -->
+            <!-- Danh sách khai báo -->
             @if ($danhSachKhaiBao->isEmpty())
                 <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                     <div class="text-sm font-semibold text-zinc-900">Không có yêu cầu khai báo nào trong mục này</div>
@@ -222,7 +219,7 @@
                                             @elseif ($kb->trangThaiDuyet === 'DA_DUYET')
                                                 <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">Đã xác nhận</span>
                                             @else
-                                                <span class="nhan-trang-thai nhan-trang-thai-nguy-hiem">Đã từ chối</span>
+                                                <span class="nhan-trang-thai nhan-trang-thai-nguy-hiem">Không xác nhận</span>
                                             @endif
                                         </div>
 
@@ -281,7 +278,7 @@
                                             data-ma-khai-bao="{{ $kb->maKhaiBao }}"
                                             data-ho-ten="{{ $kb->hoTen }}"
                                             class="nut-thao-tac nut-thao-tac-canh-bao">
-                                            Từ chối
+                                            Không xác nhận
                                         </button>
                                     @endif
 
@@ -432,7 +429,7 @@
         </main>
     </div>
 
-    <!-- MODAL SỬA KHAI BÁO TRƯỚC KHI DUYỆT -->
+    <!-- Modal sửa khai báo -->
     <div id="modalSuaKhaiBao" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
         <div class="chuyen-dong-modal hop-thoai-rong bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -546,11 +543,11 @@
         </div>
     </div>
 
-    <!-- MODAL TỪ CHỐI KHAI BÁO -->
+    <!-- Modal không xác nhận khai báo -->
     <div id="modalTuChoiKhaiBao" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-md w-full p-6">
             <div class="flex items-center justify-between gap-4 pb-3 border-b border-zinc-100 mb-4">
-                <h3 class="text-sm font-semibold text-zinc-900">Từ chối yêu cầu khai báo</h3>
+                <h3 class="text-sm font-semibold text-zinc-900">Không xác nhận yêu cầu khai báo</h3>
                 <button type="button" data-dong-modal class="nut-dong-modal" aria-label="Đóng hộp thoại">
                     <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -561,10 +558,10 @@
                 @csrf
                 @method('PATCH')
                 <p class="text-zinc-600 leading-relaxed">
-                    Từ chối khai báo người ở cùng <strong id="tenKhaiBaoTuChoi" class="text-zinc-900"></strong>?
+                    Không xác nhận (từ chối) khai báo người ở cùng <strong id="tenKhaiBaoTuChoi" class="text-zinc-900"></strong>?
                 </p>
                 <div>
-                    <label for="lyDoTuChoiInput" class="block font-medium text-zinc-700 mb-1">Lý do từ chối</label>
+                    <label for="lyDoTuChoiInput" class="block font-medium text-zinc-700 mb-1">Lý do không xác nhận</label>
                     <input type="text" name="lyDoTuChoi" id="lyDoTuChoiInput" maxlength="255"
                         placeholder="Ví dụ: Ảnh CCCD bị mờ, sai ngày sinh..."
                         class="w-full">
@@ -574,14 +571,14 @@
                         Hủy
                     </button>
                     <button type="submit" class="nut-xac-nhan-tu-choi rounded-lg font-medium">
-                        Xác nhận từ chối
+                        Không xác nhận
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL KHÓA QUYỀN KHAI BÁO CỦA KHÁCH GỬI -->
+    <!-- Modal khóa quyền khai báo -->
     <div id="modalKhoaQuyenGui" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-md w-full p-6">
             <div class="flex items-center justify-between gap-4 pb-3 border-b border-zinc-100 mb-4">

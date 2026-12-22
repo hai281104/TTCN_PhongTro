@@ -17,20 +17,4 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
-
-    const danhSachNutDien = document.querySelectorAll('[data-email][data-mat-khau]');
-    danhSachNutDien.forEach(function (nut) {
-        nut.addEventListener('click', function () {
-            const email = this.getAttribute('data-email');
-            const matKhau = this.getAttribute('data-mat-khau');
-            dienTaiKhoan(email, matKhau);
-        });
-    });
 });
-
-function dienTaiKhoan(email, matKhau) {
-    const oEmail = document.getElementById('email');
-    const oMatKhau = document.getElementById('matKhau');
-    if (oEmail) oEmail.value = email;
-    if (oMatKhau) oMatKhau.value = matKhau;
-}

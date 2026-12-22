@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Quản Lý Hợp Đồng Thuê - Hệ Thống Quản Lý Nhà Trọ</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="{{ asset('css/quan-ly-hop-dong.css') }}">
+    <script src="{{ asset('js/xem-truoc-anh-va-phong-to.js') }}" defer></script>
+    <script src="{{ asset('js/them-nhanh-khach.js') }}" defer></script>
     <script src="{{ asset('js/quan-ly-hop-dong.js') }}" defer></script>
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -80,10 +82,8 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -106,7 +106,6 @@
                 </div>
             @endif
 
-            <!-- THANH TIÊU ĐỀ & NÚT LẬP HỢP ĐỒNG -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-lg font-semibold text-zinc-900">Quản Lý Hợp Đồng Thuê Phòng</h2>
@@ -120,7 +119,7 @@
                 </button>
             </div>
 
-            <!-- THẺ THỐNG KÊ (KPIs) -->
+            <!-- Thống kê -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                     <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Tổng số hợp đồng</div>
@@ -145,7 +144,7 @@
                 </div>
             </div>
 
-            <!-- BỘ LỌC VÀ TÌM KIẾM -->
+            <!-- Bộ lọc -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                 <form action="{{ route('hop-dong.danh-sach') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
                     <div class="sm:col-span-6">
@@ -182,7 +181,7 @@
                 </form>
             </div>
 
-            <!-- BẢNG DANH SÁCH HỢP ĐỒNG -->
+            <!-- Danh sách hợp đồng -->
             <div class="bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-zinc-200 text-xs">
@@ -255,6 +254,13 @@
                                                 <span>Chi tiết</span>
                                             </a>
 
+                                            @if ($hd->trangThaiHD !== 'DA_THANH_LY')
+                                                <a href="{{ route('hop-dong.chinh-sua', $hd->maHopDong) }}"
+                                                    class="nut-thao-tac nut-thao-tac-sua" title="Chỉnh sửa hợp đồng và quản lý người ở cùng">
+                                                    <span>Sửa</span>
+                                                </a>
+                                            @endif
+
                                             @if (in_array($hd->trangThaiHD, ['HIEU_LUC', 'SAP_HET_HAN'], true))
                                                 <button type="button"
                                                     data-hanh-dong="mo-modal-ket-thuc"
@@ -289,7 +295,7 @@
         </main>
     </div>
 
-    <!-- MODAL LẬP HỢP ĐỒNG MỚI (1 người đại diện ký, xác định số người ở) -->
+    <!-- Modal lập hợp đồng mới -->
     <div id="modalTaoHopDong" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal hop-thoai-rong bg-white rounded-xl border border-zinc-200 shadow-xl max-w-5xl w-full p-6 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
@@ -306,9 +312,8 @@
             <form action="{{ route('hop-dong.tao-moi') }}" method="POST">
                 @csrf
                 <div class="space-y-4 text-xs">
-                    <!-- Chọn phòng và khách thuê (Có tìm kiếm nhanh theo tên / số phòng) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- CHỌN PHÒNG TRỐNG (CÓ TÌM KIẾM) -->
+                        <!-- Chọn phòng trống -->
                         <div class="relative hop-chon-tim-kiem" id="hopChonPhong">
                             <div class="flex items-center justify-between gap-2 mb-1">
                                 <label class="block font-medium text-zinc-700">
@@ -376,7 +381,7 @@
                             </div>
                         </div>
 
-                        <!-- CHỌN KHÁCH ĐẠI DIỆN KÝ HỢP ĐỒNG (1 NGƯỜI ĐẠI DIỆN DUY NHẤT) -->
+                        <!-- Chọn khách đại diện -->
                         <div class="relative hop-chon-tim-kiem" id="hopChonKhach">
                             <label class="block font-medium text-zinc-700 mb-1">
                                 Người đại diện ký hợp đồng <span class="text-red-500">*</span>
@@ -422,10 +427,9 @@
                         </div>
                     </div>
 
-                    <!-- Khung xem thông tin chi tiết phòng trống đã chọn -->
+                    <!-- Chi tiết phòng đã chọn (JS render) -->
                     <div id="khungThongTinPhongHopDong" class="hidden bg-zinc-50 rounded-xl border border-zinc-200 p-4 space-y-3 text-xs"></div>
 
-                    <!-- Quy tắc số lượng người ở theo từng bước nghiệp vụ -->
                     <div class="p-3 bg-zinc-50 rounded-lg border border-zinc-200 space-y-2">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                             <div>
@@ -434,13 +438,75 @@
                             <span id="nhanSucChuaPhong" class="text-xs text-zinc-600 font-medium shrink-0"></span>
                         </div>
                         <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
-                            <input type="checkbox" name="daiDienVaoO" value="1" checked
+                            <input type="checkbox" name="daiDienVaoO" id="oDaiDienVaoOTaoHD" value="1" checked
                                 class="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900">
                             <span class="text-xs font-medium text-zinc-800">Người đại diện trực tiếp vào ở phòng (bỏ chọn nếu ký thuê hộ)</span>
                         </label>
                     </div>
 
-                    <!-- Thời gian thuê & Giá thuê/tiền cọc trên 1 hàng 4 cột -->
+                    <!-- Người ở cùng ban đầu (tùy chọn) -->
+                    <div id="khungNguoiOCungTaoHD" class="p-3.5 bg-zinc-50 rounded-lg border border-zinc-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="font-semibold text-zinc-800">Người ở cùng ban đầu (tùy chọn)</div>
+                                <div class="text-[11px] text-zinc-500">Có thể bỏ trống nếu ở 1 mình, hoặc chọn thêm ngay bây giờ và tiếp tục thêm/gỡ sau khi đã ký hợp đồng.</div>
+                            </div>
+                            <span id="nhanChoTrongOCungTaoHD" class="px-2 py-0.5 rounded-full bg-white border border-zinc-200 text-[11px] font-medium text-zinc-600 tabular-nums">
+                                Chọn phòng trước
+                            </span>
+                        </div>
+
+                        <div id="loiOCungTaoHD" class="hidden p-2 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[11px]"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div class="sm:col-span-5 relative" id="boTimOCungTaoHD"
+                                data-chi-chua-dang-o="1"
+                                data-tai-khi-mo="1">
+                                <label class="block font-medium text-zinc-700 mb-1">Tìm khách thuê chưa ở phòng</label>
+                                <input type="hidden" id="maKhachOCungTaoHDTam" data-gia-tri-ma-khach value="">
+                                <input type="text" data-o-go-tim-khach placeholder="Gõ họ tên, SĐT hoặc CCCD..."
+                                    class="w-full px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
+                                <div data-the-da-chon class="hidden items-center justify-between gap-2 px-3 py-1.5 bg-white border border-zinc-300 rounded-lg">
+                                    <span data-nhan-da-chon class="text-xs font-medium text-zinc-900 truncate"></span>
+                                    <button type="button" data-bo-chon-khach class="nut-bo-chon-khach" aria-label="Bỏ chọn khách">
+                                        <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div data-ket-qua-tim-khach class="hidden absolute left-0 right-0 z-40 mt-1 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-44 overflow-y-auto"></div>
+                            </div>
+
+                            <div class="sm:col-span-3">
+                                <label for="quanHeOCungTaoHDTam" class="block font-medium text-zinc-700 mb-1">Quan hệ với người ký</label>
+                                <input type="text" id="quanHeOCungTaoHDTam" placeholder="Bạn cùng phòng, Vợ/Chồng..."
+                                    class="w-full px-3 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <button type="button" id="nutThemOCungTaoHD"
+                                    class="w-full px-3 py-1.5 rounded-lg border border-zinc-300 bg-white text-zinc-800 text-xs font-medium hover:bg-zinc-100 transition-colors">
+                                    + Thêm
+                                </button>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <button type="button" id="nutMoThemNhanhOCungTaoHD"
+                                    data-mo-them-nhanh-khach="maKhachOCungTaoHDTam"
+                                    data-bat-buoc-dinh-danh="0"
+                                    title="Khách chưa có trong hệ thống? Tạo mới và tự chọn ngay"
+                                    class="w-full px-3 py-1.5 rounded-lg border border-zinc-300 bg-white text-zinc-800 text-xs font-medium hover:bg-zinc-100 transition-colors whitespace-nowrap">
+                                    + Khách mới
+                                </button>
+                            </div>
+                        </div>
+
+                        <div data-thong-bao-them-nhanh="maKhachOCungTaoHDTam" class="hidden text-[11px] font-medium text-emerald-700"></div>
+
+                        <div id="danhSachOCungTaoHD" class="hidden rounded-lg border border-zinc-200 bg-white divide-y divide-zinc-100"></div>
+                    </div>
+
+                    <!-- Thời gian thuê & chi phí -->
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                         <div>
                             <label for="ngayBatDau" class="block font-medium text-zinc-700 mb-1">
@@ -498,7 +564,7 @@
         </div>
     </div>
 
-    <!-- MODAL THANH LÝ / KẾT THÚC HỢP ĐỒNG -->
+    <!-- Modal thanh lý hợp đồng -->
     <div id="modalKetThucHopDong" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-md w-full p-6">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
@@ -552,5 +618,8 @@
             </form>
         </div>
     </div>
+
+    @include('partials.modal-them-nhanh-khach')
+    @include('partials.modal-phong-to-anh')
 </body>
 </html>

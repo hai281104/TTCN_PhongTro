@@ -11,7 +11,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -76,11 +75,9 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             @include('partials.thanh-tab-dich-vu', ['tabHienTai' => 'su-dung', 'thang' => $thang, 'nam' => $nam])
 
-            <!-- TIÊU ĐỀ -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -104,7 +101,6 @@
                 </div>
             </div>
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs">
                     {{ session('thongBaoThanhCong') }}
@@ -122,7 +118,7 @@
                 </div>
             @endif
 
-            <!-- CHỌN KỲ & CHỌN PHÒNG CỤ THỂ -->
+            <!-- Bộ lọc kỳ & phòng -->
             <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                 <form action="{{ route('su-dung-dich-vu.danh-sach') }}" method="GET" class="flex flex-wrap items-center gap-3 text-xs">
                     <div class="flex items-center gap-2">
@@ -172,7 +168,7 @@
                 </form>
             </div>
 
-            <!-- THẺ KPI TÓM TẮT KỲ -->
+            <!-- Thống kê kỳ -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-xs text-zinc-500">Tiến độ chốt sổ kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</div>
@@ -189,12 +185,12 @@
             </div>
 
             @if ($hopDongDangChon)
-                <!-- GIAO DIỆN CHI TIẾT RIÊNG CHO 1 PHÒNG CỤ THỂ ĐƯỢC CHỌN -->
+                <!-- Chi tiết dịch vụ phòng đang chọn -->
                 @php
                     $phongChon = $hopDongDangChon->phongTro;
                 @endphp
                 <div id="khungQuanLyDichVuPhong" class="space-y-6">
-                    <!-- KHỐI A: ĐĂNG KÝ DỊCH VỤ PHÒNG ĐANG SỬ DỤNG (GIỮ NGUYÊN QUA CÁC THÁNG & PHÂN BIỆT MIỄN PHÍ HĐ) -->
+                    <!-- Đăng ký dịch vụ cố định của phòng -->
                     <section id="khungDangKyDichVuPhong" class="bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
                         <div class="px-5 py-4 bg-zinc-50 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
@@ -307,7 +303,7 @@
                         </form>
                     </section>
 
-                    <!-- KHỐI B: CHỐT CHỈ SỐ & SỬ DỤNG DỊCH VỤ KỲ THÁNG/NĂM CỦA PHÒNG NÀY -->
+                    <!-- Chốt chỉ số dịch vụ theo kỳ -->
                     <section id="khungChotSoPhongChon" class="bg-white border border-zinc-200 rounded-xl shadow-xs overflow-hidden">
                         <div class="px-5 py-4 bg-zinc-50 border-b border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
@@ -456,7 +452,7 @@
                     </section>
                 </div>
             @else
-                <!-- MÀN HÌNH CHÍNH: DANH SÁCH TÓM TẮT CÁC PHÒNG ĐANG THUÊ (CÓ PHÂN TRANG, KHÔNG TẢI TRÀN LỊCH SỬ) -->
+                <!-- Danh sách phòng đang thuê -->
                 @if ($danhSachHopDong->isEmpty())
                     <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                         <div class="text-sm font-semibold text-zinc-900">Không có phòng đang thuê nào phù hợp</div>

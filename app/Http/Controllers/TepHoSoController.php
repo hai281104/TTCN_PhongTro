@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\Storage;
 
 class TepHoSoController extends Controller
 {
-    /**
-     * Trả về ảnh hồ sơ của khách thuê (chân dung, CCCD mặt trước/sau) sau khi kiểm tra phân quyền.
-     */
     public function anhKhachThue($maKhach, $loaiAnh)
     {
         $cot = LuuTruAnhHoSo::layCotTheoLoai($loaiAnh);
@@ -34,9 +31,6 @@ class TepHoSoController extends Controller
         return $this->phanHoiTepAnh($khachDich->{$cot});
     }
 
-    /**
-     * Trả về ảnh đính kèm trong yêu cầu khai báo người ở cùng sau khi kiểm tra phân quyền.
-     */
     public function anhKhaiBao($maKhaiBao, $loaiAnh)
     {
         $cot = LuuTruAnhHoSo::layCotTheoLoai($loaiAnh);
@@ -63,9 +57,7 @@ class TepHoSoController extends Controller
         return $this->phanHoiTepAnh($khaiBao->{$cot});
     }
 
-    /**
-     * Khách thuê chỉ được xem ảnh của chính mình hoặc cư dân đang ở cùng hợp đồng hiệu lực.
-     */
+    // Khách chỉ xem được ảnh của mình và người đang ở cùng hợp đồng
     private function coQuyenXemKhach(KhachThue $khachDangNhap, KhachThue $khachDich)
     {
         if ((int) $khachDangNhap->maKhach === (int) $khachDich->maKhach) {
@@ -88,9 +80,7 @@ class TepHoSoController extends Controller
             ->exists();
     }
 
-    /**
-     * Đọc tệp từ disk local và trả response kèm header hạn chế cache công khai.
-     */
+    // Serve ảnh từ disk local (private) kèm header chống cache công khai
     private function phanHoiTepAnh($duongDan)
     {
         if (!$duongDan || !LuuTruAnhHoSo::kiemTraDuongDanAnToan($duongDan)) {

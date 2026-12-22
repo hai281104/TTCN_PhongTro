@@ -11,7 +11,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -76,11 +75,9 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             @include('partials.thanh-tab-dich-vu', ['tabHienTai' => 'danh-muc'])
 
-            <!-- TIÊU ĐỀ & THAO TÁC -->
             <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -100,7 +97,6 @@
                 </div>
             </div>
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs">
                     {{ session('thongBaoThanhCong') }}
@@ -118,7 +114,7 @@
                 </div>
             @endif
 
-            <!-- THẺ KPI -->
+            <!-- Thống kê -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                     <div class="text-xs text-zinc-500">Tổng dịch vụ trong danh mục</div>
@@ -139,7 +135,7 @@
                 </div>
             </div>
 
-            <!-- BỘ LỌC TÌM KIẾM -->
+            <!-- Bộ lọc -->
             <div class="bg-white border border-zinc-200 rounded-xl p-4 shadow-xs">
                 <form action="{{ route('dich-vu.danh-sach') }}" method="GET" class="flex flex-wrap items-center gap-3">
                     <input type="text" name="tuKhoa" value="{{ request('tuKhoa') }}"
@@ -176,7 +172,7 @@
                 </form>
             </div>
 
-            <!-- BẢNG DANH MỤC DỊCH VỤ -->
+            <!-- Danh sách dịch vụ -->
             @if ($danhSachDichVu->isEmpty())
                 <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                     <div class="text-sm font-semibold text-zinc-900">Không tìm thấy dịch vụ nào phù hợp</div>
@@ -271,7 +267,7 @@
         </main>
     </div>
 
-    <!-- MODAL THÊM DỊCH VỤ MỚI -->
+    <!-- Modal thêm dịch vụ -->
     <div id="modalThemDichVu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -340,7 +336,7 @@
         </div>
     </div>
 
-    <!-- MODAL SỬA DỊCH VỤ -->
+    <!-- Modal sửa dịch vụ -->
     <div id="modalSuaDichVu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">

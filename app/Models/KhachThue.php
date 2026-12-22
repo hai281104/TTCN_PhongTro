@@ -11,32 +11,12 @@ class KhachThue extends Model
 {
     use HasFactory;
 
-    /**
-     * Bảng cơ sở dữ liệu tương ứng.
-     *
-     * @var string
-     */
     protected $table = 'KhachThue';
 
-    /**
-     * Khóa chính của bảng.
-     *
-     * @var string
-     */
     protected $primaryKey = 'maKhach';
 
-    /**
-     * Không sử dụng created_at và updated_at mặc định của Laravel.
-     *
-     * @var bool
-     */
     public $timestamps = false;
 
-    /**
-     * Các trường được phép gán giá trị hàng loạt.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'maNguoiDung',
         'hoTen',
@@ -61,11 +41,6 @@ class KhachThue extends Model
         'dangHoatDong',
     ];
 
-    /**
-     * Ép kiểu dữ liệu cho các trường.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'ngaySinh' => 'date',
         'ngayCapCCCD' => 'date',
@@ -74,92 +49,47 @@ class KhachThue extends Model
         'dangHoatDong' => 'boolean',
     ];
 
-    /**
-     * Tài khoản người dùng liên kết (nếu có).
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
     public function nguoiDung()
     {
         return $this->belongsTo(NguoiDung::class, 'maNguoiDung', 'maNguoiDung');
     }
 
-    /**
-     * Danh sách hợp đồng mà khách thuê đứng tên đại diện ký.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function hopDong()
     {
         return $this->hasMany(HopDong::class, 'maKhach', 'maKhach');
     }
 
-    /**
-     * Hợp đồng đang có hiệu lực hoặc sắp hết hạn hiện tại của khách thuê (với tư cách người đại diện).
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasOne
-     */
     public function hopDongHieuLuc()
     {
         return $this->hasOne(HopDong::class, 'maKhach', 'maKhach')
             ->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
     }
 
-    /**
-     * Toàn bộ lịch sử cư trú của khách thuê (cả vai trò đại diện và ở cùng).
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function lichSuCuTru()
     {
         return $this->hasMany(LichSuCuTru::class, 'maKhach', 'maKhach');
     }
 
-    /**
-     * Bản ghi cư trú hiện tại của khách thuê (ngayRoiDi IS NULL).
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasOne
-     */
     public function cuTruHienTai()
     {
         return $this->hasOne(LichSuCuTru::class, 'maKhach', 'maKhach')->whereNull('ngayRoiDi');
     }
 
-    /**
-     * Các bản ghi mối quan hệ hướng về khách thuê này (khachNguon có quan hệ loaiQuanHe với $this).
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function moiQuanHeDen()
     {
         return $this->hasMany(MoiQuanHeKhach::class, 'maKhachDich', 'maKhach');
     }
 
-    /**
-     * Các bản ghi mối quan hệ xuất phát từ khách thuê này.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function moiQuanHeDi()
     {
         return $this->hasMany(MoiQuanHeKhach::class, 'maKhachNguon', 'maKhach');
     }
 
-    /**
-     * Các yêu cầu khai báo người ở cùng do khách thuê này gửi lên.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function khaiBaoDaGui()
     {
         return $this->hasMany(KhaiBaoNguoiOCung::class, 'maKhachGui', 'maKhach');
     }
 
-    /**
-     * Lấy danh sách mối quan hệ đã chuẩn hóa với các khách thuê đang hoạt động khác.
-     *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
-     */
     public function layDanhSachMoiQuanHe()
     {
         $banDo = [];
@@ -180,7 +110,7 @@ class KhachThue extends Model
             ];
         }
 
-        // Bổ sung chiều ngược nếu dữ liệu cũ chỉ được chèn một chiều trực tiếp trong SQL
+        // Bổ sung chiều ngược phòng trường hợp dữ liệu cũ chỉ insert 1 chiều trong SQL
         $cacDongDi = $this->moiQuanHeDi()
             ->with(['khachDich.hopDongHieuLuc.phongTro', 'khachDich.cuTruHienTai.hopDong.phongTro'])
             ->get();
@@ -202,41 +132,23 @@ class KhachThue extends Model
         })->values();
     }
 
-    /**
-     * Kiểm tra khách thuê có đủ cả SĐT và CCCD hay không.
-     *
-     * @return bool
-     */
     public function coDuThongTinDinhDanh()
     {
         return trim((string) $this->soDienThoai) !== '' && trim((string) $this->soCCCD) !== '';
     }
 
-    /**
-     * Người ở cùng không còn bắt buộc CCCD/SĐT (hỗ trợ trẻ nhỏ chưa có giấy tờ định danh).
-     *
-     * @return bool
-     */
+    // Người ở cùng không bắt buộc CCCD/SĐT (hỗ trợ trẻ nhỏ chưa có giấy tờ)
     public function coDuThongTinCuTru()
     {
         return true;
     }
 
-    /**
-     * Kiểm tra khách thuê đã có đầy đủ SĐT và CCCD để đứng tên ký hợp đồng chưa.
-     *
-     * @return bool
-     */
     public function coDuThongTinKyHopDong()
     {
         return $this->coDuThongTinDinhDanh();
     }
 
-    /**
-     * Kiểm tra khách có phải trẻ em dưới 14 tuổi (độ tuổi thường chưa có CCCD).
-     *
-     * @return bool
-     */
+    // Dưới 14 tuổi thường chưa có CCCD
     public function laTreNho()
     {
         if (!$this->ngaySinh) {
@@ -246,22 +158,12 @@ class KhachThue extends Model
         return Carbon::parse($this->ngaySinh)->age < 14;
     }
 
-    /**
-     * Kiểm tra hồ sơ đã đính kèm ít nhất một mặt ảnh CCCD hay chưa.
-     *
-     * @return bool
-     */
     public function coAnhCCCD()
     {
         return !empty($this->anhCCCDMatTruoc) || !empty($this->anhCCCDMatSau);
     }
 
-    /**
-     * Lấy URL đã xác thực để hiển thị ảnh hồ sơ khách (kèm tham số chống cache khi thay ảnh mới).
-     *
-     * @param string $loaiAnh 'chan-dung' | 'cccd-mat-truoc' | 'cccd-mat-sau'
-     * @return string|null
-     */
+    // Trả về route bảo vệ kèm hash ngắn để tránh cache trình duyệt khi đổi ảnh
     public function layUrlAnh($loaiAnh)
     {
         $cot = LuuTruAnhHoSo::layCotTheoLoai($loaiAnh);
@@ -276,45 +178,25 @@ class KhachThue extends Model
         ]);
     }
 
-    /**
-     * Phạm vi truy vấn: khách đang hoạt động và hiện chưa cư trú ở phòng nào.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $truyVan
-     * @return \Illuminate\Database\Eloquent\Builder
-     */
     public function scopeChuaDangO($truyVan)
     {
         return $truyVan->where('dangHoatDong', 1)
             ->whereDoesntHave('cuTruHienTai');
     }
 
-    /**
-     * Alias giữ tương thích cho phạm vi truy vấn khách chưa ở phòng nào.
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $truyVan
-     * @return \Illuminate\Database\Eloquent\Builder
-     */
+    // Alias giữ tương thích cũ
     public function scopeChuaOPhongNao($truyVan)
     {
         return $this->scopeChuaDangO($truyVan);
     }
 
-    /**
-     * Kiểm tra khách hiện có đang ở phòng nào không (cư trú hiện tại hoặc đang đứng tên hợp đồng hiệu lực).
-     *
-     * @return bool
-     */
     public function dangOPhong()
     {
         return $this->cuTruHienTai()->exists()
             || $this->hopDongHieuLuc()->exists();
     }
 
-    /**
-     * Lấy thông tin phòng trọ và hợp đồng đang ở hiện tại của khách (kể cả đại diện hoặc ở cùng).
-     *
-     * @return array|null
-     */
+    // Ưu tiên bản ghi đang cư trú; fallback sang hợp đồng hiệu lực nếu khách đứng tên thuê hộ
     public function layThongTinPhongHienTai()
     {
         $cuTru = $this->cuTruHienTai;

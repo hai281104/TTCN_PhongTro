@@ -10,26 +10,23 @@ use Illuminate\Http\Request;
 
 class LichSuCuTruController extends Controller
 {
-    /**
-     * Màn hình tra cứu lịch sử khách thuê:
-     * - KHÔNG tải toàn bộ lịch sử ngay khi mở trang (No Load All).
-     * - Chỉ truy vấn khi người dùng nhập ít nhất 1 tiêu chí tìm kiếm / bộ lọc (tên gần đúng, CCCD, giới tính, độ tuổi, phòng, trạng thái).
-     */
+    // Không load toàn bộ lịch sử khi mới mở trang; chỉ query khi có ít nhất 1 bộ lọc
     public function danhSach(Request $yeuCau)
     {
-        $cacThamSoLoc = ['tuKhoa', 'hoTen', 'soCCCD', 'gioiTinh', 'tuTuoi', 'denTuoi', 'maPhong', 'trangThaiCuTru'];
+        $cacThamSoLoc = ['tuKhoa', 'hoTen', 'soCCCD', 'gioiTinh', 'tuTuoi', 'denTuoi', 'maPhong', 'trangThaiCuTru', 'tuNgay', 'denNgay'];
         $daTimKiem = $yeuCau->anyFilled($cacThamSoLoc);
 
         $danhSachPhong = PhongTro::where('dangHoatDong', 1)
             ->orderBy('soPhong', 'asc')
             ->get(['maPhong', 'soPhong', 'tang']);
 
-        // Chưa nhập điều kiện tìm kiếm -> Không chạy bất kỳ câu truy vấn nặng nào trên bảng LichSuCuTru / KhachThue
         if (!$daTimKiem) {
             $danhSachKhachKetQua = collect();
+            $danhSachHoSoChuaTungO = collect();
             return view('quan-ly-lich-su-luu-tru.danh-sach', compact(
                 'daTimKiem',
                 'danhSachKhachKetQua',
+                'danhSachHoSoChuaTungO',
                 'danhSachPhong'
             ));
         }
@@ -37,7 +34,6 @@ class LichSuCuTruController extends Controller
         $ngayHomNay = Carbon::today();
         $truyVanKhach = KhachThue::query();
 
-        // 1. Tìm kiếm gần đúng theo tên (hoặc từ khóa thông tin cá nhân)
         $tuKhoaTen = trim((string) ($yeuCau->input('hoTen') ?: $yeuCau->input('tuKhoa', '')));
         if ($tuKhoaTen !== '') {
             $truyVanKhach->where(function ($sub) use ($tuKhoaTen) {
@@ -49,19 +45,17 @@ class LichSuCuTruController extends Controller
             });
         }
 
-        // 2. Lọc theo số CMND / CCCD riêng biệt
         if ($yeuCau->filled('soCCCD')) {
             $soCccd = trim((string) $yeuCau->input('soCCCD'));
             $truyVanKhach->where('soCCCD', 'like', "%{$soCccd}%");
         }
 
-        // 3. Lọc theo giới tính
         $cacGioiTinh = ['NAM', 'NU', 'KHAC'];
         if ($yeuCau->filled('gioiTinh') && in_array($yeuCau->input('gioiTinh'), $cacGioiTinh, true)) {
             $truyVanKhach->where('gioiTinh', $yeuCau->input('gioiTinh'));
         }
 
-        // 4. Lọc theo độ tuổi (quy đổi sang khoảng ngaySinh để tối ưu truy vấn SQL)
+        // Quy đổi tuổi sang khoảng ngaySinh để DB dùng được index
         if ($yeuCau->filled('tuTuoi') && is_numeric($yeuCau->input('tuTuoi'))) {
             $tuTuoi = max(0, min(120, (int) $yeuCau->input('tuTuoi')));
             $ngaySinhToiDa = $ngayHomNay->copy()->subYears($tuTuoi)->toDateString();
@@ -74,13 +68,33 @@ class LichSuCuTruController extends Controller
             $truyVanKhach->whereDate('ngaySinh', '>=', $ngaySinhToiThieu);
         }
 
-        // 5. Chỉ lấy khách có lịch sử lưu trú khớp điều kiện phòng / trạng thái cư trú (nếu có chọn)
+        // Giữ bản clone để fallback tìm khách có hồ sơ nhưng chưa ở phòng nào
+        $truyVanChuaTungO = clone $truyVanKhach;
+
         $maPhongLoc = ($yeuCau->filled('maPhong') && is_numeric($yeuCau->input('maPhong')))
             ? (int) $yeuCau->input('maPhong')
             : null;
         $trangThaiLoc = $yeuCau->input('trangThaiCuTru');
 
-        $truyVanKhach->whereHas('lichSuCuTru', function ($qCuTru) use ($maPhongLoc, $trangThaiLoc) {
+        $tuNgayLoc = null;
+        if ($yeuCau->filled('tuNgay')) {
+            try {
+                $tuNgayLoc = Carbon::parse($yeuCau->input('tuNgay'))->toDateString();
+            } catch (\Throwable $e) {
+                $tuNgayLoc = null;
+            }
+        }
+
+        $denNgayLoc = null;
+        if ($yeuCau->filled('denNgay')) {
+            try {
+                $denNgayLoc = Carbon::parse($yeuCau->input('denNgay'))->toDateString();
+            } catch (\Throwable $e) {
+                $denNgayLoc = null;
+            }
+        }
+
+        $truyVanKhach->whereHas('lichSuCuTru', function ($qCuTru) use ($maPhongLoc, $trangThaiLoc, $tuNgayLoc, $denNgayLoc) {
             if ($maPhongLoc) {
                 $qCuTru->whereHas('hopDong', fn ($qHd) => $qHd->where('maPhong', $maPhongLoc));
             }
@@ -88,6 +102,15 @@ class LichSuCuTruController extends Controller
                 $qCuTru->whereNull('ngayRoiDi');
             } elseif ($trangThaiLoc === 'DA_ROI_DI') {
                 $qCuTru->whereNotNull('ngayRoiDi');
+            }
+            if ($tuNgayLoc) {
+                $qCuTru->where(function ($subNgay) use ($tuNgayLoc) {
+                    $subNgay->whereNull('ngayRoiDi')
+                        ->orWhereDate('ngayRoiDi', '>=', $tuNgayLoc);
+                });
+            }
+            if ($denNgayLoc) {
+                $qCuTru->whereDate('ngayVaoO', '<=', $denNgayLoc);
             }
         });
 
@@ -104,19 +127,23 @@ class LichSuCuTruController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $danhSachHoSoChuaTungO = collect();
+        if ($danhSachKhachKetQua->isEmpty() && ($tuKhoaTen !== '' || $yeuCau->filled('soCCCD'))) {
+            $danhSachHoSoChuaTungO = $truyVanChuaTungO
+                ->whereDoesntHave('lichSuCuTru')
+                ->orderBy('hoTen', 'asc')
+                ->limit(10)
+                ->get(['maKhach', 'hoTen', 'gioiTinh', 'ngaySinh', 'soCCCD', 'soDienThoai']);
+        }
+
         return view('quan-ly-lich-su-luu-tru.danh-sach', compact(
             'daTimKiem',
             'danhSachKhachKetQua',
+            'danhSachHoSoChuaTungO',
             'danhSachPhong'
         ));
     }
 
-    /**
-     * Xem chi tiết toàn bộ lịch sử lưu trú của một khách thuê cụ thể:
-     * - Thời gian ở (từ ngày đến ngày & tổng thời lượng).
-     * - Đã ở những phòng nào.
-     * - Trong mỗi đợt đã ở chung phòng với những ai (tính giao khoảng thời gian lưu trú).
-     */
     public function chiTietKhach(Request $yeuCau, $maKhach)
     {
         $khachThue = KhachThue::findOrFail($maKhach);
@@ -150,7 +177,7 @@ class LichSuCuTruController extends Controller
             $thoiGian = $this->tinhThoiGianLuuTru($dot->ngayVaoO, $dot->ngayRoiDi, $ngayHomNay);
             $tongNgayTichLuy += $thoiGian['soNgay'];
 
-            // Tìm tất cả những người đã ở chung phòng (cùng hợp đồng) có khoảng thời gian lưu trú giao với đợt ở này
+            // Lọc các cư dân cùng hợp đồng có thời gian lưu trú giao nhau
             $danhSachNguoiOChung = [];
             if ($hd && $hd->lichSuCuTru) {
                 foreach ($hd->lichSuCuTru as $banKhac) {
@@ -161,7 +188,6 @@ class LichSuCuTruController extends Controller
                     $batDauKhac = $banKhac->ngayVaoO ? Carbon::parse($banKhac->ngayVaoO)->startOfDay() : $ngayHomNay->copy();
                     $ketThucKhac = $banKhac->ngayRoiDi ? Carbon::parse($banKhac->ngayRoiDi)->startOfDay() : $ngayHomNay->copy();
 
-                    // Kiểm tra 2 khoảng [batDauDot, ketThucDot] và [batDauKhac, ketThucKhac] có giao nhau không
                     if ($batDauKhac->lte($ketThucDot) && $ketThucKhac->gte($batDauDot)) {
                         $tuNgayChung = $batDauDot->gt($batDauKhac) ? $batDauDot : $batDauKhac;
                         $denNgayChung = $ketThucDot->lt($ketThucKhac) ? $ketThucDot : $ketThucKhac;

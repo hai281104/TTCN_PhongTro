@@ -1,7 +1,6 @@
-/* Định dạng giao diện hệ thống quản lý nhà trọ — màn hình Phiếu thu */
 @import url("./giao-dien-he-thong.css?v=8");
 
-/* Thanh thông báo nhắc lập phiếu thu cuối kỳ tiết chế theo tông B2B Slate */
+/* Thông báo nhắc lập phiếu cuối kỳ */
 .thong-bao-ky-phieu {
     background-color: var(--color-card);
     border: var(--rule-hair) solid var(--color-border);
@@ -10,7 +9,7 @@
     padding: 12px 16px;
 }
 
-/* Chuẩn hóa ô lọc và nút trên thanh bộ lọc /phieu-thu */
+/* Thanh bộ lọc */
 .bo-loc-phieu-thu input:not([type="hidden"]),
 .bo-loc-phieu-thu select {
     height: 36px;
@@ -37,7 +36,7 @@
     white-space: nowrap;
 }
 
-/* Nút phụ dạng nhấn nhẹ (không tranh màu đặc với CTA lưu/phát sinh chính) */
+/* Nút phụ viền mảnh để không tranh màu với CTA chính */
 .nut-hanh-dong-phu-phieu {
     display: inline-flex;
     align-items: center;
@@ -64,7 +63,7 @@
     color: var(--color-accent-hover) !important;
 }
 
-/* Chuẩn hóa trường nhập liệu trực tiếp trên trang chỉnh sửa phiếu thu */
+/* Form chỉnh sửa trực tiếp phiếu thu */
 #bieuMauChinhSuaTrucTiepPhieu input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 #bieuMauChinhSuaTrucTiepPhieu select,
 #bieuMauChinhSuaTrucTiepPhieu textarea {
@@ -100,7 +99,7 @@
     box-shadow: 0 0 0 3px var(--color-focus-ring) !important;
 }
 
-/* Phân biệt rõ ô đơn giá bị khóa khi chọn Miễn phí HĐ */
+/* Làm rõ ô đơn giá bị khóa khi chọn miễn phí HĐ */
 #bieuMauChinhSuaTrucTiepPhieu :is(input, select):is([readonly], :disabled) {
     background-color: var(--slate-100) !important;
     border-color: var(--slate-200) !important;
@@ -115,7 +114,6 @@
     margin-bottom: 5px;
 }
 
-/* Khung tổng kết tiền dự kiến trung tính, dễ đối chiếu */
 .khung-tong-ket-phieu {
     background-color: var(--slate-50);
     border: var(--rule-hair) solid var(--color-border);
@@ -133,7 +131,7 @@
     font-size: 0.8125rem;
 }
 
-/* Nới gọn khung chứa bảng phân trang của danh sách phiếu thu */
+/* Gỡ viền thừa bọc quanh phân trang */
 .chan-phan-trang-phieu > div {
     border: none !important;
     border-radius: 0 !important;

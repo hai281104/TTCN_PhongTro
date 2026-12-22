@@ -1,8 +1,4 @@
-/**
- * Quản lý tương tác giao diện trang Tổng quan / Cổng khách thuê
- */
 document.addEventListener('DOMContentLoaded', function () {
-    // Bật/tắt bảng chi tiết các khoản phí trong phiếu thu
     document.querySelectorAll('[data-hanh-dong="xem-chi-tiet-hoa-don"]').forEach(function (nut) {
         nut.addEventListener('click', function () {
             const maHoaDon = this.getAttribute('data-ma-hoa-don');

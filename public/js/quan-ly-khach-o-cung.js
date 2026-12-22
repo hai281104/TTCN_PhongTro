@@ -1,8 +1,3 @@
-/**
- * Tương tác giao diện màn hình Quản lý khách ở cùng.
- * Tối ưu hộp chọn khách thuê: chỉ tải những người có mối quan hệ liên kết với người thuê chính,
- * và tìm kiếm người ngoài theo từ khóa (tối đa 20 kết quả/lần) thay vì tải toàn bộ bảng.
- */
 document.addEventListener('DOMContentLoaded', function () {
     const modalThem = document.getElementById('modalThemNguoiOCung');
     const modalSua = document.getElementById('modalSuaNguoiOCung');
@@ -216,6 +211,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .join('');
     }
 
+    // Chỉ tải nhóm liên kết trước, tìm người ngoài qua AJAX (tối đa 20 bản ghi/lần)
     function taiDanhSachKhachTheoHopDong(tuKhoa) {
         const vungMuc = khungHopChonKhach ? khungHopChonKhach.querySelector('.danh-sach-muc') : null;
         const thongBaoTrong = khungHopChonKhach ? khungHopChonKhach.querySelector('.thong-bao-khong-tim-thay') : null;
@@ -321,7 +317,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         khungPhong.classList.remove('hidden');
 
-        // Reset người chọn trước đó và mặc định lọc đúng những người có quan hệ với chủ hợp đồng
+        // Đổi phòng thì reset khách đã chọn và quay về tab người có quan hệ
         phamViHienTai = 'lien_ket';
         capNhatGiaoDienTabPhamVi();
         const oTim = khungHopChonKhach ? khungHopChonKhach.querySelector('.o-nhap-tim-kiem') : null;
@@ -585,6 +581,7 @@ document.addEventListener('DOMContentLoaded', function () {
             taiDanhSachKhachTheoHopDong(oTim ? oTim.value : '');
         },
         khiTim: function (tuKhoa) {
+            // Debounce 220ms tránh gọi API liên tục khi gõ
             clearTimeout(boHenGioTim);
             boHenGioTim = setTimeout(function () {
                 taiDanhSachKhachTheoHopDong(tuKhoa);
@@ -723,7 +720,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Modal sửa quan hệ khách ở cùng
     const bieuMauSua = document.getElementById('bieuMauSuaOCung');
     const oHoTenSua = document.getElementById('hoTenOCungSua');
     const oQuanHeSua = document.getElementById('quanHeOCungSua');
@@ -743,21 +739,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Modal gỡ / xóa mối quan hệ khách ở cùng
+    // Gỡ người ở cùng: chốt ngày rời đi thay vì xóa để giữ lịch sử
     const modalGo = document.getElementById('modalGoKhachOCung');
     const bieuMauGo = document.getElementById('bieuMauGoOCung');
     const moTaGoOCung = document.getElementById('moTaGoOCung');
     const tenKhachChinhGo = document.getElementById('tenKhachChinhGoOCung');
     const oNgayRoiGo = document.getElementById('ngayRoiDiGoOCung');
-    const oXoaNhapNham = document.getElementById('xoaDoNhapNhamOCung');
-    const khungNgayRoiGo = document.getElementById('khungNgayRoiGoOCung');
-
-    if (oXoaNhapNham && khungNgayRoiGo) {
-        oXoaNhapNham.addEventListener('change', function () {
-            khungNgayRoiGo.classList.toggle('opacity-50', this.checked);
-            if (oNgayRoiGo) oNgayRoiGo.disabled = this.checked;
-        });
-    }
+    const oGhiChuGo = document.getElementById('ghiChuGoOCung');
 
     document.querySelectorAll('[data-hanh-dong="go-o-cung"]').forEach(function (nut) {
         nut.addEventListener('click', function () {
@@ -769,12 +757,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (tenKhachChinhGo) {
                     tenKhachChinhGo.textContent = this.getAttribute('data-ten-khach-chinh') || 'Khách đại diện';
                 }
-                if (oXoaNhapNham) oXoaNhapNham.checked = false;
-                if (khungNgayRoiGo) khungNgayRoiGo.classList.remove('opacity-50');
+                if (oGhiChuGo) oGhiChuGo.value = '';
                 if (oNgayRoiGo) {
-                    oNgayRoiGo.disabled = false;
                     const ngayVao = this.getAttribute('data-ngay-vao') || '';
-                    if (ngayVao) oNgayRoiGo.min = ngayVao;
+                    const homNay = new Date().toISOString().slice(0, 10);
+                    if (ngayVao) {
+                        oNgayRoiGo.min = ngayVao;
+                        oNgayRoiGo.value = homNay >= ngayVao ? homNay : ngayVao;
+                    } else {
+                        oNgayRoiGo.removeAttribute('min');
+                        oNgayRoiGo.value = homNay;
+                    }
                 }
                 modalGo.classList.remove('modal-an');
                 modalGo.classList.add('modal-hien');
@@ -794,6 +787,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.addEventListener('keydown', function (suKien) {
         if (suKien.key === 'Escape') {
+            // Ưu tiên đóng dropdown hoặc giữ nguyên nếu modal thêm nhanh đang mở đè lên
             if (modalPhu && modalPhu.classList.contains('modal-hien')) return;
             if ((hopChonPhong && hopChonPhong.dangMo()) || (hopChonKhach && hopChonKhach.dangMo())) {
                 if (hopChonPhong) hopChonPhong.dongBang();

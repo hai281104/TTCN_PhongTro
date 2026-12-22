@@ -55,7 +55,6 @@ class DichVuVaSuDungTest extends TestCase
     {
         $chuTro = $this->layTaiKhoanChuTro();
 
-        // 1. Xem trang danh mục dịch vụ có đầy đủ các nhóm mẫu và thanh 3 tab quy trình
         $phanHoi = $this->actingAs($chuTro)->get('/dich-vu');
         $phanHoi->assertStatus(200)
             ->assertSee('id="thanhTabDichVu"', false)
@@ -71,7 +70,6 @@ class DichVuVaSuDungTest extends TestCase
             ->assertSee('Theo số lượng')
             ->assertSee('Cố định hàng tháng');
 
-        // 2. Thêm mới một dịch vụ
         $this->actingAs($chuTro)->post('/dich-vu', [
             'tenDichVu' => 'Vệ sinh hành lang',
             'loaiTinhPhi' => DichVu::LOAI_CO_DINH,
@@ -84,7 +82,7 @@ class DichVuVaSuDungTest extends TestCase
         $dvMoi = DichVu::where('tenDichVu', 'Vệ sinh hành lang')->firstOrFail();
         $this->assertEquals(50000, (int) $dvMoi->donGia);
 
-        // 3. Tăng đơn giá Điện nhưng bản ghi SuDungDichVu cũ vẫn giữ nguyên donGiaApDung cũ
+        // Đổi đơn giá Điện không được làm đổi donGiaApDung của các kỳ đã chốt
         $dvDien = DichVu::where('tenDichVu', 'Điện')->firstOrFail();
         $suDungCu = SuDungDichVu::where('maDichVu', $dvDien->maDichVu)->firstOrFail();
         $donGiaCuSnapshot = (int) $suDungCu->donGiaApDung;
@@ -101,7 +99,7 @@ class DichVuVaSuDungTest extends TestCase
         $this->assertEquals(4000, (int) $dvDien->fresh()->donGia);
         $this->assertEquals($donGiaCuSnapshot, (int) $suDungCu->fresh()->donGiaApDung);
 
-        // 4. Chặn xóa dịch vụ đã có dữ liệu sử dụng, nhưng cho phép xóa dịch vụ mới chưa dùng
+        // Không cho xóa dịch vụ đã phát sinh sử dụng; dịch vụ mới chưa dùng thì xóa được
         $this->actingAs($chuTro)->delete("/dich-vu/{$dvDien->maDichVu}")
             ->assertSessionHas('thongBaoLoi');
         $this->assertDatabaseHas('DichVu', ['maDichVu' => $dvDien->maDichVu]);
@@ -120,13 +118,11 @@ class DichVuVaSuDungTest extends TestCase
     {
         $chuTro = $this->layTaiKhoanChuTro();
 
-        // 1. Xem trang sử dụng dịch vụ có thanh chuyển tab cụm Dịch vụ
         $this->actingAs($chuTro)->get('/su-dung-dich-vu')
             ->assertStatus(200)
             ->assertSee('id="thanhTabDichVu"', false)
             ->assertSee('Quản Lý Sử Dụng Dịch Vụ');
 
-        // 2. Tạo phòng + hợp đồng + phiếu thu chưa thanh toán để test chốt sổ kỳ 11/2026
         $phong = PhongTro::create([
             'soPhong' => 'P_DV_' . substr(uniqid(), -5),
             'soNguoiToiDa' => 2,
@@ -167,7 +163,7 @@ class DichVuVaSuDungTest extends TestCase
         $dvWifi = DichVu::where('tenDichVu', 'Wi-Fi')->firstOrFail();
         $dvGiuXe = DichVu::where('tenDichVu', 'Giữ xe máy')->firstOrFail();
 
-        // 3. Chặn khi chỉ số mới < chỉ số cũ
+        // Chặn chỉ số mới nhỏ hơn chỉ số cũ
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/chot-so', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 11,
@@ -181,7 +177,6 @@ class DichVuVaSuDungTest extends TestCase
             ],
         ])->assertSessionHasErrors(["dichVu.{$dvDien->maDichVu}.chiSoMoi"]);
 
-        // 4. Chốt sổ hợp lệ cho cả 3 loại tính phí cùng lúc
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/chot-so', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 11,
@@ -218,7 +213,7 @@ class DichVuVaSuDungTest extends TestCase
         $this->assertEquals(580000, (int) $phieuThu->tongTienDichVu);
         $this->assertEquals(3580000, (int) $phieuThu->tongTienPhaiTra);
 
-        // 5. Khi phiếu thu đã thanh toán -> chặn chỉnh sửa dịch vụ kỳ đó
+        // Phiếu thu đã thanh toán thì khóa không cho chốt lại dịch vụ kỳ đó
         $phieuThu->update(['trangThai' => PhieuThu::TRANG_THAI_DA_THANH_TOAN]);
 
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/chot-so', [
@@ -268,7 +263,6 @@ class DichVuVaSuDungTest extends TestCase
             'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
         ]);
 
-        // Đảm bảo ban đầu chưa có phiếu thu kỳ 12/2026
         $this->assertDatabaseMissing('PhieuThu', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 12,
@@ -278,7 +272,7 @@ class DichVuVaSuDungTest extends TestCase
         $dvDien = DichVu::where('tenDichVu', 'Điện')->firstOrFail();
         $dvWifi = DichVu::where('tenDichVu', 'Wi-Fi')->firstOrFail();
 
-        // Chốt dịch vụ cho phòng -> hệ thống tự động phát sinh Phiếu thu kỳ 12/2026
+        // Chốt dịch vụ khi chưa có phiếu thu thì phải tự tạo phiếu thu kỳ đó
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/chot-so', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 12,
@@ -338,7 +332,7 @@ class DichVuVaSuDungTest extends TestCase
             'trangThaiHD' => HopDong::TRANG_THAI_HIEU_LUC,
         ]);
 
-        // 1. Màn hình chính không tải tràn chi tiết lịch sử sử dụng của mọi phòng
+        // Trang danh sách chỉ hiển thị bảng phòng, chưa load khung chi tiết
         $this->actingAs($chuTro)->get('/su-dung-dich-vu?thang=10&nam=2026')
             ->assertStatus(200)
             ->assertSee('id="bangDanhSachPhongDichVu"', false)
@@ -349,7 +343,7 @@ class DichVuVaSuDungTest extends TestCase
         $dvGiuXe = DichVu::where('tenDichVu', 'Giữ xe máy')->firstOrFail();
         $dvRac = DichVu::where('tenDichVu', 'Rác')->firstOrFail();
 
-        // 2. Thiết lập danh sách dịch vụ phòng đang sử dụng: Wi-Fi miễn phí theo HĐ, Giữ xe 2 chiếc tính phí, Rác không dùng
+        // Đăng ký dịch vụ định kỳ: Wi-Fi miễn phí, giữ xe 2 chiếc, bỏ rác
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/dang-ky', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 10,
@@ -377,14 +371,14 @@ class DichVuVaSuDungTest extends TestCase
             'laMienPhi' => 0,
         ]);
 
-        // 3. Chuyển sang kỳ tháng sau (11/2026): cấu hình dịch vụ phòng tự động giữ nguyên, phân biệt rõ Miễn phí theo hợp đồng
+        // Sang kỳ sau cấu hình đăng ký phải giữ nguyên
         $resThangSau = $this->actingAs($chuTro)->get("/su-dung-dich-vu?thang=11&nam=2026&maHopDong={$hd->maHopDong}");
         $resThangSau->assertStatus(200)
             ->assertSee('id="khungQuanLyDichVuPhong"', false)
             ->assertSee('id="khungDangKyDichVuPhong"', false)
             ->assertSee('Miễn phí theo hợp đồng (0 đ)');
 
-        // Chốt dịch vụ kỳ 11/2026 với Wi-Fi miễn phí theo HĐ -> đơn giá & thành tiền Wi-Fi bắt buộc bằng 0 đ
+        // Dịch vụ miễn phí theo HĐ phải ép đơn giá và thành tiền về 0 dù request có gửi giá
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/chot-so', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 11,
@@ -421,11 +415,11 @@ class DichVuVaSuDungTest extends TestCase
         $this->assertEquals(0, (int) $sdWifi->donGiaApDung);
         $this->assertEquals(0, (int) $sdWifi->thanhTien);
 
-        // Điện 20 * 3500 = 70.000 + Giữ xe 2 * 100.000 = 200.000 + Wi-Fi miễn phí 0 = 270.000
+        // Điện 70k + giữ xe 200k + Wi-Fi 0đ = 270k
         $phieuKy11 = PhieuThu::where('maHopDong', $hd->maHopDong)->theoKy(11, 2026)->firstOrFail();
         $this->assertEquals(270000, (int) $phieuKy11->tongTienDichVu);
 
-        // 4. Khách thay đổi nhu cầu ở kỳ 12/2026 (ngưng gửi xe máy) -> cập nhật DangKyDichVu không làm ảnh hưởng kỳ 11/2026
+        // Ngưng giữ xe ở kỳ sau không làm thay đổi phiếu thu kỳ 11/2026
         $this->actingAs($chuTro)->post('/su-dung-dich-vu/dang-ky', [
             'maHopDong' => $hd->maHopDong,
             'thang' => 12,

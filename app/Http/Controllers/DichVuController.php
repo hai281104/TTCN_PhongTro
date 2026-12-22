@@ -8,7 +8,6 @@ use Illuminate\Validation\Rule;
 
 class DichVuController extends Controller
 {
-    // Hiển thị danh mục dịch vụ và bảng quản lý đơn giá hiện hành.
     public function danhSach(Request $yeuCau)
     {
         $truyVan = DichVu::query();
@@ -56,7 +55,6 @@ class DichVuController extends Controller
         ));
     }
 
-    // Thêm dịch vụ mới vào danh mục.
     public function taoMoi(Request $yeuCau)
     {
         $duLieuHopLe = $this->xacThucDuLieuDichVu($yeuCau);
@@ -73,7 +71,7 @@ class DichVuController extends Controller
             ->with('thongBaoThanhCong', "Đã thêm dịch vụ \"{$dichVu->tenDichVu}\" vào danh mục.");
     }
 
-    // Cập nhật thông tin dịch vụ & đơn giá hiện hành (không làm thay đổi đơn giá đã chốt của tháng cũ).
+    // Đổi đơn giá ở đây không ảnh hưởng các kỳ đã chốt trước đó
     public function capNhat(Request $yeuCau, $maDichVu)
     {
         $dichVu = DichVu::findOrFail($maDichVu);
@@ -91,7 +89,6 @@ class DichVuController extends Controller
             ->with('thongBaoThanhCong', "Đã cập nhật dịch vụ \"{$dichVu->tenDichVu}\". Các kỳ sử dụng cũ vẫn giữ nguyên đơn giá đã chốt.");
     }
 
-    // Bật / tắt trạng thái áp dụng của dịch vụ.
     public function doiTrangThai($maDichVu)
     {
         $dichVu = DichVu::findOrFail($maDichVu);
@@ -103,7 +100,7 @@ class DichVuController extends Controller
         return back()->with('thongBaoThanhCong', "Dịch vụ \"{$dichVu->tenDichVu}\" đã chuyển sang trạng thái {$nhan}.");
     }
 
-    // Xóa dịch vụ khỏi danh mục (chỉ cho phép khi chưa từng phát sinh sử dụng theo kỳ).
+    // Không xóa nếu đã có lịch sử sử dụng để tránh hỏng hóa đơn cũ
     public function xoa($maDichVu)
     {
         $dichVu = DichVu::findOrFail($maDichVu);
@@ -122,7 +119,6 @@ class DichVuController extends Controller
             ->with('thongBaoThanhCong', "Đã xóa dịch vụ \"{$tenDichVu}\" khỏi danh mục.");
     }
 
-    // Làm sạch định dạng tiền tệ và xác thực dữ liệu đầu vào cho dịch vụ.
     private function xacThucDuLieuDichVu(Request $yeuCau, $maDichVuBoQua = null)
     {
         if ($yeuCau->has('donGia') && is_string($yeuCau->input('donGia'))) {

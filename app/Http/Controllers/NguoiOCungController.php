@@ -15,11 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class NguoiOCungController extends Controller
 {
-    /**
-     * Màn hình Quản lý khách ở cùng:
-     * - Mặc định: Chỉ liệt kê danh sách phòng đang thuê với các cột cốt lõi (có phân trang, không tải chi tiết cư dân mọi phòng).
-     * - Khi chọn 1 phòng cụ thể (?maHopDong=...): Mở giao diện chi tiết riêng của đúng phòng đó để xem/thêm/gỡ khách ở cùng.
-     */
+    // Mặc định chỉ load danh sách phòng đang thuê; chỉ nạp chi tiết cư dân khi chọn ?maHopDong=...
     public function danhSach(Request $yeuCau)
     {
         $trangThaiHieuLuc = [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN];
@@ -60,13 +56,19 @@ class NguoiOCungController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        // Chỉ nạp chi tiết khách ở cùng khi người dùng bấm chọn 1 phòng cụ thể (?maHopDong=...)
         $hopDongDangChon = null;
         if ($yeuCau->filled('maHopDong') && is_numeric($yeuCau->input('maHopDong'))) {
             $hopDongDangChon = HopDong::with([
                 'phongTro.loaiPhong',
                 'khachThue',
                 'cuTruHienTai.khachThue',
+                'lichSuCuTru' => function ($q) {
+                    $q->with('khachThue')
+                        ->whereNotNull('ngayRoiDi')
+                        ->orderByDesc('ngayRoiDi')
+                        ->orderByDesc('ngayVaoO')
+                        ->orderByDesc('maCuTru');
+                },
                 'khaiBaoChoDuyet' => function ($q) {
                     $q->with('khachGui')->orderByDesc('ngayGui');
                 },
@@ -79,7 +81,7 @@ class NguoiOCungController extends Controller
             ->orderBy('soPhong', 'asc')
             ->get(['maPhong', 'soPhong', 'tang']);
 
-        // Phục vụ hộp chọn trong modal Thêm khách ở cùng (chỉ lấy phòng đang thuê còn chỗ trống)
+        // Danh sách phòng còn chỗ cho modal thêm người ở cùng
         $danhSachHopDongChon = HopDong::with(['phongTro.loaiPhong', 'khachThue', 'cuTruHienTai.khachThue'])
             ->whereIn('trangThaiHD', $trangThaiHieuLuc)
             ->get()
@@ -153,7 +155,7 @@ class NguoiOCungController extends Controller
         $soKhaiBaoChoDuyet = KhaiBaoNguoiOCung::where('trangThaiDuyet', KhaiBaoNguoiOCung::TRANG_THAI_CHO_DUYET)->count();
         $danhSachLoaiQuanHe = MoiQuanHeKhach::DANH_SACH_LOAI_QUAN_HE;
 
-        // Không tải trước toàn bộ bảng KhachThue vào DOM; JS gọi /khach-thue/danh-sach-chon lọc theo người thuê chính khi chọn phòng.
+        // Không preload toàn bộ KhachThue; dropdown sẽ gọi API lọc theo người thuê chính
         return view('quan-ly-khach-o-cung.danh-sach', compact(
             'danhSachHopDong',
             'hopDongDangChon',
@@ -168,15 +170,49 @@ class NguoiOCungController extends Controller
         ));
     }
 
-    /**
-     * Thêm mối quan hệ khách ở cùng vào hợp đồng đang hiệu lực.
-     */
     public function taoMoi(LuuNguoiOCungRequest $yeuCau)
     {
-        $banCuTru = DB::transaction(function () use ($yeuCau) {
-            $maKhach = $yeuCau->input('maKhach');
+        return $this->xuLyThemNguoiOCung($yeuCau, false);
+    }
 
-            if (!$maKhach && $yeuCau->filled('hoTen')) {
+    public function themNhieuVaoHopDong(LuuNguoiOCungRequest $yeuCau, $maHopDong)
+    {
+        return $this->xuLyThemNguoiOCung($yeuCau, true);
+    }
+
+    private function xuLyThemNguoiOCung(LuuNguoiOCungRequest $yeuCau, $macDinhVeHopDong = false)
+    {
+        $maHopDong = (int) $yeuCau->input('maHopDong');
+        $danhSachThem = $yeuCau->layDanhSachThemChuanHoa();
+
+        $ketQua = DB::transaction(function () use ($yeuCau, $maHopDong, $danhSachThem) {
+            $hopDong = HopDong::with('phongTro')->findOrFail($maHopDong);
+            $cacBanMoi = [];
+
+            if (!empty($danhSachThem)) {
+                foreach ($danhSachThem as $muc) {
+                    $maKhach = (int) $muc['maKhach'];
+                    $quanHe = $muc['quanHeVoiNguoiKy'] !== ''
+                        ? $muc['quanHeVoiNguoiKy']
+                        : ($muc['ghiChu'] !== '' ? $muc['ghiChu'] : 'Bạn cùng phòng');
+                    $ghiChu = $muc['ghiChu'] !== '' ? $muc['ghiChu'] : $quanHe;
+
+                    $ban = LichSuCuTru::create([
+                        'maHopDong' => $hopDong->maHopDong,
+                        'maKhach' => $maKhach,
+                        'ngayVaoO' => $muc['ngayVaoO'] ?: now()->toDateString(),
+                        'ngayRoiDi' => null,
+                        'quanHeVoiNguoiKy' => $quanHe,
+                        'ghiChu' => $ghiChu,
+                    ]);
+
+                    if ((int) $hopDong->maKhach !== $maKhach) {
+                        MoiQuanHeKhach::taoNeuChuaCo($maKhach, $hopDong->maKhach, $quanHe);
+                    }
+
+                    $cacBanMoi[] = $ban->load('khachThue');
+                }
+            } elseif ($yeuCau->filled('hoTen')) {
                 $khachMoi = KhachThue::create([
                     'hoTen' => trim($yeuCau->input('hoTen')),
                     'ngaySinh' => $yeuCau->input('ngaySinh', '2000-01-01'),
@@ -185,38 +221,44 @@ class NguoiOCungController extends Controller
                     'soCCCD' => $yeuCau->filled('soCCCD') ? trim($yeuCau->input('soCCCD')) : null,
                     'dangHoatDong' => 1,
                 ]);
-                $maKhach = $khachMoi->maKhach;
+
+                $quanHe = $yeuCau->filled('quanHeVoiNguoiKy')
+                    ? trim($yeuCau->input('quanHeVoiNguoiKy'))
+                    : ($yeuCau->filled('ghiChu') ? trim($yeuCau->input('ghiChu')) : 'Bạn cùng phòng');
+
+                $ban = LichSuCuTru::create([
+                    'maHopDong' => $hopDong->maHopDong,
+                    'maKhach' => $khachMoi->maKhach,
+                    'ngayVaoO' => $yeuCau->input('ngayVaoO') ?: now()->toDateString(),
+                    'ngayRoiDi' => null,
+                    'quanHeVoiNguoiKy' => $quanHe,
+                    'ghiChu' => $yeuCau->filled('ghiChu') ? trim($yeuCau->input('ghiChu')) : $quanHe,
+                ]);
+
+                MoiQuanHeKhach::taoNeuChuaCo($khachMoi->maKhach, $hopDong->maKhach, $quanHe);
+                $cacBanMoi[] = $ban->load('khachThue');
             }
 
-            $quanHe = $yeuCau->filled('quanHeVoiNguoiKy')
-                ? trim($yeuCau->input('quanHeVoiNguoiKy'))
-                : ($yeuCau->filled('ghiChu') ? trim($yeuCau->input('ghiChu')) : 'Bạn cùng phòng');
-
-            $ban = LichSuCuTru::create([
-                'maHopDong' => $yeuCau->input('maHopDong'),
-                'maKhach' => $maKhach,
-                'ngayVaoO' => $yeuCau->input('ngayVaoO') ?: now()->toDateString(),
-                'ngayRoiDi' => null,
-                'quanHeVoiNguoiKy' => $quanHe,
-                'ghiChu' => $yeuCau->filled('ghiChu') ? trim($yeuCau->input('ghiChu')) : $quanHe,
-            ]);
-
-            $hopDong = HopDong::find($yeuCau->input('maHopDong'), ['maHopDong', 'maKhach']);
-            if ($hopDong && (int) $hopDong->maKhach !== (int) $maKhach) {
-                MoiQuanHeKhach::taoNeuChuaCo($maKhach, $hopDong->maKhach, $quanHe);
-            }
-
-            return $ban->load('khachThue', 'hopDong.phongTro');
+            return [
+                'hopDong' => $hopDong,
+                'cacBanMoi' => $cacBanMoi,
+            ];
         });
 
-        $thongDiep = "Đã thêm {$banCuTru->tenHienThi} vào ở cùng phòng " . optional($banCuTru->hopDong->phongTro)->soPhong . '.';
+        $soPhong = optional($ketQua['hopDong']->phongTro)->soPhong ?: '';
+        $cacTen = array_map(fn ($b) => $b->tenHienThi, $ketQua['cacBanMoi']);
+        $soLuong = count($cacTen);
 
-        return $this->chuyenHuongSauThaoTac($banCuTru->maHopDong, $thongDiep);
+        if ($soLuong > 1) {
+            $thongDiep = "Đã thêm {$soLuong} người ở cùng (" . implode(', ', $cacTen) . ") vào phòng {$soPhong}.";
+        } else {
+            $tenDon = $cacTen[0] ?? 'khách thuê';
+            $thongDiep = "Đã thêm {$tenDon} vào ở cùng phòng {$soPhong}.";
+        }
+
+        return $this->chuyenHuongSauThaoTac($maHopDong, $thongDiep, $macDinhVeHopDong);
     }
 
-    /**
-     * Cập nhật mối quan hệ với khách thuê chính và ngày vào ở của khách ở cùng.
-     */
     public function capNhat(Request $yeuCau, $maCuTru)
     {
         $banCuTru = LichSuCuTru::with(['khachThue', 'hopDong.phongTro'])
@@ -252,24 +294,18 @@ class NguoiOCungController extends Controller
         );
     }
 
-    /**
-     * Kết thúc cư trú / báo rời phòng cho khách ở cùng (chỉ cập nhật ngayRoiDi, giữ nguyên hồ sơ khách thuê gốc).
-     */
+    // Chỉ chốt ngayRoiDi để giữ lịch sử cư trú, không xóa cứng
     public function roiPhong(Request $yeuCau, $maCuTru)
     {
-        return $this->xuLyGoKhachOCung($yeuCau, $maCuTru, false);
+        return $this->xuLyGoKhachOCung($yeuCau, $maCuTru);
     }
 
-    /**
-     * Gỡ / xóa mối quan hệ khách ở cùng khỏi phòng (tuyệt đối không hard-delete bảng KhachThue).
-     */
     public function xoaMoiQuanHe(Request $yeuCau, $maCuTru)
     {
-        $xoaDoNhapNham = $yeuCau->boolean('xoaDoNhapNham');
-        return $this->xuLyGoKhachOCung($yeuCau, $maCuTru, $xoaDoNhapNham);
+        return $this->xuLyGoKhachOCung($yeuCau, $maCuTru);
     }
 
-    private function xuLyGoKhachOCung(Request $yeuCau, $maCuTru, $xoaDoNhapNham)
+    private function xuLyGoKhachOCung(Request $yeuCau, $maCuTru)
     {
         $banCuTru = LichSuCuTru::with('khachThue', 'hopDong.phongTro')
             ->whereNull('ngayRoiDi')
@@ -282,34 +318,48 @@ class NguoiOCungController extends Controller
             );
         }
 
+        $duLieu = $yeuCau->validate([
+            'ngayRoiDi' => ['nullable', 'date'],
+            'ghiChu' => ['nullable', 'string', 'max:255'],
+        ], [
+            'ngayRoiDi.date' => 'Ngày kết thúc cư trú không đúng định dạng ngày tháng.',
+            'ghiChu.max' => 'Ghi chú không được vượt quá 255 ký tự.',
+        ]);
+
         $maHopDong = $banCuTru->maHopDong;
         $tenHienThi = $banCuTru->tenHienThi;
         $soPhong = optional(optional($banCuTru->hopDong)->phongTro)->soPhong ?: '';
+        $ngayVaoO = $banCuTru->ngayVaoO ? Carbon::parse($banCuTru->ngayVaoO)->toDateString() : now()->toDateString();
 
-        if ($xoaDoNhapNham) {
-            // Chỉ xóa dòng liên kết ở cùng nhập nhầm trong bảng trung gian LichSuCuTru, không đụng tới bảng KhachThue
-            $banCuTru->delete();
-            $thongDiep = "Đã xóa mối quan hệ ở cùng (nhập nhầm) của {$tenHienThi} khỏi phòng {$soPhong}. Hồ sơ khách thuê gốc được giữ nguyên.";
-            return $this->chuyenHuongSauThaoTac($maHopDong, $thongDiep);
-        }
-
-        $ngayRoiDi = $yeuCau->filled('ngayRoiDi') ? $yeuCau->input('ngayRoiDi') : now()->toDateString();
-        $ngayVaoO = $banCuTru->ngayVaoO ? Carbon::parse($banCuTru->ngayVaoO)->toDateString() : $ngayRoiDi;
+        $coNhapNgayRoiDi = !empty($duLieu['ngayRoiDi']);
+        $ngayRoiDi = $coNhapNgayRoiDi
+            ? Carbon::parse($duLieu['ngayRoiDi'])->toDateString()
+            : now()->toDateString();
 
         if (Carbon::parse($ngayRoiDi)->lt(Carbon::parse($ngayVaoO))) {
+            if ($coNhapNgayRoiDi) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'ngayRoiDi' => 'Ngày rời đi phải lớn hơn hoặc bằng ngày vào ở (' . Carbon::parse($ngayVaoO)->format('d/m/Y') . ').',
+                    ]);
+            }
+            // Tránh lỗi trigger DB nếu gỡ nhanh khi ngày vào ở đang hẹn ở tương lai
             $ngayRoiDi = $ngayVaoO;
         }
 
         $duLieuCapNhat = ['ngayRoiDi' => $ngayRoiDi];
-        if ($yeuCau->filled('ghiChu')) {
-            $duLieuCapNhat['ghiChu'] = trim((string) $yeuCau->input('ghiChu'));
+        if (!empty($duLieu['ghiChu'])) {
+            $duLieuCapNhat['ghiChu'] = trim((string) $duLieu['ghiChu']);
         }
 
         $banCuTru->update($duLieuCapNhat);
 
-        $thongDiep = "Đã gỡ mối quan hệ ở cùng của {$tenHienThi} khỏi phòng {$soPhong} (lưu lịch sử rời đi ngày "
+        $thongDiep = "Đã gỡ {$tenHienThi} khỏi phòng {$soPhong} và lưu lịch sử cư trú từ ngày "
+            . Carbon::parse($ngayVaoO)->format('d/m/Y')
+            . ' đến ngày '
             . Carbon::parse($ngayRoiDi)->format('d/m/Y')
-            . '). Hồ sơ khách thuê được giữ nguyên.';
+            . '. Dữ liệu không bị xóa khỏi hệ thống.';
 
         return $this->chuyenHuongSauThaoTac($maHopDong, $thongDiep);
     }
@@ -319,11 +369,17 @@ class NguoiOCungController extends Controller
         return $banCuTru->hopDong && (int) $banCuTru->maKhach === (int) $banCuTru->hopDong->maKhach;
     }
 
-    private function chuyenHuongSauThaoTac($maHopDong, $thongDiep)
+    private function chuyenHuongSauThaoTac($maHopDong, $thongDiep, $macDinhVeHopDong = false)
     {
         $urlTruoc = (string) url()->previous();
         if (strpos($urlTruoc, '/hop-dong/') !== false) {
             return back()->with('thongBaoThanhCong', $thongDiep);
+        }
+
+        if ($macDinhVeHopDong) {
+            return redirect()
+                ->route('hop-dong.chi-tiet', $maHopDong)
+                ->with('thongBaoThanhCong', $thongDiep);
         }
 
         return redirect()

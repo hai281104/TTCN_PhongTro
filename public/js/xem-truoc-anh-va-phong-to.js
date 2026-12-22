@@ -1,7 +1,3 @@
-/**
- * Tiện ích dùng chung: xem trước ảnh tải lên/chụp camera, phóng to ảnh (lightbox)
- * và ô tìm kiếm khách thuê bất đồng bộ không tải toàn bộ bảng.
- */
 (function () {
     function thoatHtml(giaTri) {
         if (giaTri === null || giaTri === undefined) return '';
@@ -232,6 +228,7 @@
                     anKetQua();
                     return;
                 }
+                // Debounce 220ms trước khi gọi API tìm khách
                 boHenGio = setTimeout(function () {
                     chayTim(giaTri);
                 }, 220);
@@ -336,6 +333,7 @@
         }
     });
 
+    // Chặn ESC ở pha capture để chỉ đóng lightbox ảnh, không đóng modal bên dưới
     document.addEventListener(
         'keydown',
         function (suKien) {

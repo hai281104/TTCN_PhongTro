@@ -1,6 +1,3 @@
-/**
- * Tương tác màn hình Thiết lập Dịch vụ Phòng đang sử dụng & Chốt chỉ số theo kỳ
- */
 document.addEventListener('DOMContentLoaded', function () {
     const danhSachDong = document.getElementById('danhSachDongChotSo');
     const bieuMauChotSo = document.getElementById('bieuMauChotSo');
@@ -18,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
     }
 
-    // 1. Tương tác khối Đăng ký dịch vụ phòng: khi đổi sang "Miễn phí theo hợp đồng" -> tự gán giá 0đ và khóa sửa giá
+    // Chọn miễn phí theo HĐ thì ép giá về 0 và khóa ô nhập
     document.querySelectorAll('.o-chon-mien-phi-dk').forEach(function (selectMienPhi) {
         selectMienPhi.addEventListener('change', function () {
             const dong = this.closest('tr[data-dong-dang-ky]');
@@ -44,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 2. Tương tác khối Chốt chỉ số & sản lượng kỳ
+    // Tính tạm sản lượng và tổng tiền khi chốt chỉ số
     function tinhLaiDongVaTong() {
         if (!danhSachDong) return true;
         let tongTien = 0;

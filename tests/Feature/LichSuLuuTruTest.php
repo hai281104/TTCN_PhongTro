@@ -48,7 +48,7 @@ class LichSuLuuTruTest extends TestCase
 
         $chuTro = $this->layTaiKhoanChuTro();
 
-        // Mở trang không kèm bộ lọc -> KHÔNG tải toàn bộ lịch sử (No Load All)
+        // Chưa nhập bộ lọc thì không load dữ liệu lịch sử
         $phanHoi = $this->actingAs($chuTro)->get('/lich-su-luu-tru');
         $phanHoi->assertStatus(200)
             ->assertSee('Quản Lý &amp; Tra Cứu Lịch Sử Khách Thuê', false)
@@ -138,7 +138,7 @@ class LichSuLuuTruTest extends TestCase
             'quanHeVoiNguoiKy' => 'Người đại diện',
         ]);
 
-        // Đợt 1 của khách cần tra cứu: ở Phòng A từ 01/02/2026 đến 30/04/2026
+        // Đợt 1: ở Phòng A (01/02 - 30/04/2026)
         LichSuCuTru::create([
             'maHopDong' => $hdA->maHopDong,
             'maKhach' => $khachHanhTrinh->maKhach,
@@ -147,7 +147,7 @@ class LichSuLuuTruTest extends TestCase
             'quanHeVoiNguoiKy' => 'Đồng nghiệp',
         ]);
 
-        // Bạn ở chung có thời gian giao nhau (10/02/2026 -> 20/05/2026)
+        // Có thời gian ở trùng đợt 1
         LichSuCuTru::create([
             'maHopDong' => $hdA->maHopDong,
             'maKhach' => $banOChungGiaoThoiGian->maKhach,
@@ -156,7 +156,7 @@ class LichSuLuuTruTest extends TestCase
             'quanHeVoiNguoiKy' => 'Bạn cùng phòng',
         ]);
 
-        // Người vào ở từ 01/06/2026 -> 01/08/2026 (sau khi khách đã rời Phòng A, không giao thời gian)
+        // Vào sau khi khách đã đi, không tính là ở chung
         LichSuCuTru::create([
             'maHopDong' => $hdA->maHopDong,
             'maKhach' => $nguoiKhongGiaoThoiGian->maKhach,
@@ -165,7 +165,7 @@ class LichSuLuuTruTest extends TestCase
             'quanHeVoiNguoiKy' => 'Em họ',
         ]);
 
-        // Đợt 2 của khách cần tra cứu: đứng tên thuê chính tại Phòng B từ 01/05/2026 đến hiện tại
+        // Đợt 2: đứng tên Phòng B từ 01/05/2026
         $hdB = HopDong::create([
             'maPhong' => $phongB->maPhong,
             'maKhach' => $khachHanhTrinh->maKhach,
@@ -184,7 +184,7 @@ class LichSuLuuTruTest extends TestCase
             'quanHeVoiNguoiKy' => 'Người đại diện',
         ]);
 
-        // 1. Tìm kiếm gần đúng theo tên + CCCD + giới tính Nữ + độ tuổi 26..28 -> Khớp đúng khách 27 tuổi
+        // Lọc kết hợp tên, CCCD, giới tính và khoảng tuổi
         $resTimKiem = $this->actingAs($chuTro)->get('/lich-su-luu-tru?' . http_build_query([
             'hoTen' => 'Nhật Ký',
             'soCCCD' => substr($cccdTraCuu, 0, 8),
@@ -202,7 +202,7 @@ class LichSuLuuTruTest extends TestCase
             ->assertSee('Phòng ' . $phongB->soPhong)
             ->assertSee("/lich-su-luu-tru/{$khachHanhTrinh->maKhach}");
 
-        // 2. Kiểm tra bộ lọc độ tuổi ngoài khoảng (35..45 tuổi) loại bỏ chính xác khách 27 tuổi
+        // Khoảng tuổi không khớp phải loại ra
         $this->actingAs($chuTro)->get('/lich-su-luu-tru?' . http_build_query([
             'hoTen' => 'Nhật Ký',
             'tuTuoi' => 35,
@@ -210,7 +210,6 @@ class LichSuLuuTruTest extends TestCase
         ]))->assertStatus(200)
             ->assertDontSee('Lê Minh Nhật Ký Lưu Trú');
 
-        // 3. Từ kết quả tìm kiếm, chọn khách thuê để xem trang chi tiết lịch sử lưu trú đầy đủ
         $resChiTiet = $this->actingAs($chuTro)->get("/lich-su-luu-tru/{$khachHanhTrinh->maKhach}");
         $resChiTiet->assertStatus(200)
             ->assertSee('id="danhSachDotLuuTruChiTiet"', false)
@@ -221,11 +220,10 @@ class LichSuLuuTruTest extends TestCase
             ->assertSee('30/04/2026')
             ->assertSee('01/05/2026')
             ->assertSee('Hiện tại')
-            // Hiển thị đúng những người đã ở chung trong cùng khoảng thời gian ở Phòng A
+            // Chỉ hiện người có thời gian giao nhau ở Phòng A
             ->assertSee('Trần Đại Diện Phòng A')
             ->assertSee('Võ Bạn Cùng Phòng Đợt Một')
             ->assertSee('10/02/2026 đến 30/04/2026')
-            // Không hiển thị người vào ở sau khi khách đã chuyển đi
             ->assertDontSee('Phạm Người Vào Sau Không Chung');
     }
 }

@@ -34,6 +34,7 @@ class DangNhapController extends Controller
 
         $khoaGioiHan = Str::lower($request->input('email')) . '|' . $request->ip();
 
+        // Chặn brute-force: tối đa 5 lần sai/phút theo email + IP
         if (RateLimiter::tooManyAttempts($khoaGioiHan, 5)) {
             $giayConLai = RateLimiter::availableIn($khoaGioiHan);
             return back()
@@ -91,6 +92,7 @@ class DangNhapController extends Controller
             ? (Route::has('phong-tro.danh-sach') ? route('phong-tro.danh-sach') : '/phong-tro')
             : (Route::has('khach-thue.phong-cua-toi') ? route('khach-thue.phong-cua-toi') : '/khach-thue/phong-cua-toi');
 
+        // Bỏ url.intended nếu trỏ về trang chủ hoặc trang login để tránh redirect vòng lặp
         $intended = session()->get('url.intended');
         if (!$intended || rtrim($intended, '/') === rtrim(url('/'), '/') || $intended === route('dang-nhap.hien-thi') || rtrim($intended, '/') === rtrim(url('/login'), '/')) {
             session()->forget('url.intended');

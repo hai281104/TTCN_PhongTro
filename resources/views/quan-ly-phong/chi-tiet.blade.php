@@ -125,7 +125,7 @@
                 </div>
             </div>
 
-            <!-- THÔNG TIN TỔNG QUAN PHÒNG -->
+            <!-- Thông tin phòng -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
                 <div class="flex items-start justify-between pb-4 border-b border-zinc-100 mb-4">
                     <div>
@@ -179,7 +179,6 @@
                     </div>
                 </div>
 
-                <!-- TIỆN NGHI NỘI THẤT -->
                 <div>
                     <span class="font-semibold text-zinc-800 text-xs block mb-2">Tiện nghi & Trang thiết bị phòng:</span>
                     @php
@@ -202,7 +201,7 @@
                 </div>
             </div>
 
-            <!-- HỢP ĐỒNG HIỆN TẠI -->
+            <!-- Hợp đồng hiện tại -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs mb-6">
                 <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Hợp đồng thuê hiện tại</h3>
 
@@ -261,7 +260,7 @@
                 @endif
             </div>
 
-            <!-- LỊCH SỬ NGƯỜI Ở TẠI PHÒNG (TẤT CẢ HỢP ĐỒNG & TẠM TRÚ) -->
+            <!-- Lịch sử người ở -->
             @php
                 $lichSuPhong = $phongTro->lichSuCuTru ?? collect();
                 $soLuotDangO = $lichSuPhong->whereNull('ngayRoiDi')->count();
@@ -354,7 +353,7 @@
                 @endif
             </div>
 
-            <!-- LỊCH SỬ SỬ DỤNG DỊCH VỤ GẦN ĐÂY -->
+            <!-- Lịch sử sử dụng dịch vụ -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                 <h3 class="text-sm font-semibold text-zinc-900 mb-4 uppercase tracking-wider">Lịch sử sử dụng dịch vụ gần nhất</h3>
 
@@ -398,7 +397,7 @@
         </main>
     </div>
 
-    <!-- MODAL SỬA PHÒNG -->
+    <!-- Modal sửa phòng -->
     <div id="modalSuaPhong" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal hop-thoai-rong bg-white rounded-xl border border-zinc-200 shadow-xl max-w-5xl w-full p-6 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
@@ -417,7 +416,6 @@
                 @method('PUT')
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start text-xs">
                     <div class="lg:col-span-7 space-y-3.5">
-                    <!-- KHỐI 1: ĐỊNH DANH & VỊ TRÍ -->
                     <div class="bg-zinc-50 p-3 rounded-lg border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider">1. Thông tin vị trí & Thể loại</div>
 
@@ -459,7 +457,6 @@
                         </div>
                     </div>
 
-                    <!-- KHỐI 2: CHI PHÍ & SỨC CHỨA -->
                     <div class="bg-zinc-50 p-3 rounded-lg border border-zinc-200 space-y-3">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider">2. Chi phí & Sức chứa</div>
 
@@ -486,7 +483,6 @@
                     </div>
 
                     <div class="lg:col-span-5 space-y-3.5">
-                    <!-- KHỐI 3: TIỆN NGHI NỘI THẤT -->
                     <div class="bg-zinc-50 p-3.5 rounded-lg border border-zinc-200 space-y-2.5">
                         <div class="text-[11px] font-semibold text-zinc-700 uppercase tracking-wider">3. Tiện nghi & Nội thất</div>
                         <div class="grid grid-cols-2 gap-1.5">
@@ -500,7 +496,6 @@
                         </div>
                     </div>
 
-                    <!-- KHỐI 4: GHI CHÚ -->
                     <div>
                         <label for="ghiChuSua" class="block font-medium text-zinc-700 mb-1">Ghi chú đặc điểm phòng</label>
                         <textarea name="ghiChu" id="ghiChuSua" rows="2" class="w-full"></textarea>

@@ -15,9 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 class KhaiBaoNguoiOCungController extends Controller
 {
-    /**
-     * Hiển thị hàng đợi kiểm duyệt khai báo người ở cùng do khách thuê gửi lên.
-     */
     public function danhSach(Request $yeuCau)
     {
         $trangThaiMacDinh = $yeuCau->has('trangThaiDuyet')
@@ -106,9 +103,7 @@ class KhaiBaoNguoiOCungController extends Controller
         ));
     }
 
-    /**
-     * Chủ trọ chỉnh sửa nội dung bản khai báo trước khi xác nhận duyệt (CCCD và SĐT không bắt buộc).
-     */
+    // Cho phép chủ trọ chỉnh sửa trước khi duyệt (CCCD/SĐT không bắt buộc vì có thể là trẻ nhỏ)
     public function capNhat(Request $yeuCau, $maKhaiBao)
     {
         $khaiBao = KhaiBaoNguoiOCung::findOrFail($maKhaiBao);
@@ -171,9 +166,7 @@ class KhaiBaoNguoiOCungController extends Controller
         return back()->with('thongBaoThanhCong', "Đã cập nhật thông tin khai báo của {$khaiBao->hoTen}.");
     }
 
-    /**
-     * Chủ trọ xác nhận duyệt: chuyển dữ liệu từ hàng đợi sang hồ sơ chính thức KhachThue, LichSuCuTru và MoiQuanHeKhach.
-     */
+    // Duyệt khai báo: tạo/cập nhật KhachThue, ghi LichSuCuTru và lưu quan hệ hai chiều
     public function duyet($maKhaiBao)
     {
         $cacTepDaChep = [];
@@ -231,7 +224,7 @@ class KhaiBaoNguoiOCungController extends Controller
                     ]);
                 }
 
-                // Sao chép ảnh sang thư mục riêng của KhachThue để tách biệt vòng đời tệp với bản khai báo
+                // Copy ảnh sang thư mục khach-thue để sau này xóa bản khai báo không mất ảnh hồ sơ
                 $anhCapNhat = [];
                 $banDoTienTo = [
                     'anhChanDung' => 'chan-dung',
@@ -307,9 +300,6 @@ class KhaiBaoNguoiOCungController extends Controller
         }
     }
 
-    /**
-     * Chủ trọ từ chối yêu cầu khai báo người ở cùng (không lưu vào bảng KhachThue/LichSuCuTru).
-     */
     public function tuChoi(Request $yeuCau, $maKhaiBao)
     {
         $khaiBao = KhaiBaoNguoiOCung::findOrFail($maKhaiBao);
@@ -331,12 +321,10 @@ class KhaiBaoNguoiOCungController extends Controller
             'ngayDuyet' => now(),
         ]);
 
-        return back()->with('thongBaoThanhCong', "Đã từ chối khai báo người ở cùng {$khaiBao->hoTen}.");
+        return back()->with('thongBaoThanhCong', "Đã không xác nhận (từ chối) khai báo người ở cùng {$khaiBao->hoTen}.");
     }
 
-    /**
-     * Chủ trọ xóa bản khai báo khỏi hàng đợi (không xóa hồ sơ KhachThue chính thức nếu đã duyệt trước đó).
-     */
+    // Chỉ xóa bản ghi hàng đợi và ảnh tạm, không ảnh hưởng hồ sơ KhachThue đã duyệt
     public function xoa($maKhaiBao)
     {
         $khaiBao = KhaiBaoNguoiOCung::findOrFail($maKhaiBao);

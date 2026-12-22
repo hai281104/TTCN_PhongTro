@@ -11,7 +11,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -81,11 +80,9 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
             @include('partials.thanh-tab-dich-vu', ['tabHienTai' => 'phieu-thu', 'thang' => $thang, 'nam' => $nam])
 
-            <!-- TIÊU ĐỀ & NÚT PHÁT SINH HÀNG LOẠT CUỐI THÁNG -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                 <h2 class="text-xl font-semibold text-zinc-900 tabular-nums">
                     Quản Lý Phiếu Thu · Kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}
@@ -102,7 +99,6 @@
                 </div>
             </div>
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="hop-thong-bao px-4 py-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium">
                     {{ session('thongBaoThanhCong') }}
@@ -138,7 +134,7 @@
                 </div>
             @endif
 
-            <!-- THẺ KPI KỲ -->
+            <!-- Thống kê kỳ -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white border border-zinc-200 rounded-xl px-5 py-4 shadow-xs flex flex-col justify-between">
                     <div class="text-xs font-medium text-zinc-500">Phiếu thu kỳ {{ str_pad($thang, 2, '0', STR_PAD_LEFT) }}/{{ $nam }}</div>
@@ -162,7 +158,7 @@
                 </div>
             </div>
 
-            <!-- BỘ LỌC THEO KỲ, TRẠNG THÁI, PHÒNG -->
+            <!-- Bộ lọc -->
             <div class="bg-white border border-zinc-200 rounded-xl px-4 py-3 shadow-xs">
                 <form action="{{ route('phieu-thu.danh-sach') }}" method="GET" class="bo-loc-phieu-thu flex flex-wrap items-center gap-2.5 text-xs">
                     <div class="flex items-center gap-2">
@@ -216,7 +212,7 @@
                 </form>
             </div>
 
-            <!-- BẢNG DANH SÁCH PHIẾU THU -->
+            <!-- Danh sách phiếu thu -->
             @if ($danhSachPhieuThu->isEmpty())
                 <div class="bg-white border border-zinc-200 rounded-xl p-12 text-center shadow-xs">
                     <div class="text-sm font-semibold text-zinc-900">
@@ -377,7 +373,7 @@
         </main>
     </div>
 
-    <!-- MODAL XEM CHI TIẾT PHIẾU THU (NẠP THEO YÊU CẦU KHI BẤM VÀO) -->
+    <!-- Modal chi tiết phiếu thu -->
     <div id="modalChiTietPhieuThu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -415,7 +411,7 @@
         </div>
     </div>
 
-    <!-- MODAL PHÁT SINH HÀNG LOẠT PHIẾU THU CUỐI THÁNG -->
+    <!-- Modal phát sinh phiếu thu -->
     <div id="modalLapPhieuThu" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-lg w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -492,7 +488,7 @@
         </div>
     </div>
 
-    <!-- MODAL XÁC NHẬN THANH TOÁN PHIẾU THU -->
+    <!-- Modal xác nhận thanh toán -->
     <div id="modalXacNhanThanhToan" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal khung-bieu-mau-dep bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-md w-full flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">

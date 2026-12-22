@@ -20,7 +20,7 @@
         $tienDieuChinh = (int) ($phieuThu->tienDieuChinh ?? 0);
     @endphp
 
-    <!-- THANH CÔNG CỤ IN (ẨN KHI IN) -->
+    <!-- Thanh công cụ in -->
     <div class="an-khi-in max-w-3xl mx-auto mb-5 flex items-center justify-between gap-3">
         <a href="{{ route('phieu-thu.danh-sach', ['thang' => $phieuThu->thang, 'nam' => $phieuThu->nam]) }}"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors shadow-xs">
@@ -33,7 +33,7 @@
         </button>
     </div>
 
-    <!-- CHỨNG TỪ PHIẾU BÁO / HÓA ĐƠN -->
+    <!-- Nội dung phiếu in -->
     <div class="khung-in-phieu max-w-3xl mx-auto bg-white border border-zinc-200 rounded-2xl p-8 shadow-sm space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-zinc-200">
             <div>

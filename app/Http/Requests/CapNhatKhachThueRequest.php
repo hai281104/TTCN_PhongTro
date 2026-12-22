@@ -10,11 +10,6 @@ use Illuminate\Validation\Rule;
 
 class CapNhatKhachThueRequest extends FormRequest
 {
-    /**
-     * Xác định người dùng có quyền thực hiện yêu cầu này không.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         return $this->user() && $this->user()->laChuTro();
@@ -34,11 +29,6 @@ class CapNhatKhachThueRequest extends FormRequest
         }
     }
 
-    /**
-     * Lấy các quy tắc xác thực áp dụng cho yêu cầu.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
     {
         $maKhach = $this->route('maKhach') ?? $this->maKhach;
@@ -116,10 +106,7 @@ class CapNhatKhachThueRequest extends FormRequest
         ] + LuuTruAnhHoSo::layQuyTacXacThuc();
     }
 
-    /**
-     * Chỉ bắt buộc giữ SĐT/CCCD nếu khách đang là người đại diện đứng tên hợp đồng;
-     * người ở cùng (vd: trẻ nhỏ) được phép để trống CCCD và SĐT.
-     */
+    // Chỉ bắt buộc giữ SĐT/CCCD khi khách đang đứng tên hợp đồng; người ở cùng được để trống
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
@@ -148,11 +135,6 @@ class CapNhatKhachThueRequest extends FormRequest
         });
     }
 
-    /**
-     * Lấy các thông báo lỗi xác thực tùy chỉnh bằng tiếng Việt.
-     *
-     * @return array<string, string>
-     */
     public function messages()
     {
         return [

@@ -13,7 +13,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -83,10 +82,8 @@
             </div>
         </header>
 
-        <!-- MAIN -->
         <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-            <!-- THÔNG BÁO -->
             @if (session('thongBaoThanhCong'))
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -109,7 +106,6 @@
                 </div>
             @endif
 
-            <!-- THANH ĐIỀU HƯỚNG QUAY LẠI & HÀNH ĐỘNG -->
             <div class="flex items-center justify-between">
                 <a href="{{ route('hop-dong.danh-sach') }}"
                     class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
@@ -119,21 +115,27 @@
                     <span>Quay lại danh sách hợp đồng</span>
                 </a>
 
-                @if ($hopDong->dangHieuLuc())
+                @if ($hopDong->trangThaiHD !== 'DA_THANH_LY')
                     <div class="flex items-center gap-2">
-                        <button type="button"
-                            data-hanh-dong="mo-modal-ket-thuc"
-                            data-ma-hop-dong="{{ $hopDong->maHopDong }}"
-                            data-so-phong="{{ optional($hopDong->phongTro)->soPhong }}"
-                            data-tien-coc="{{ $hopDong->tienDatCoc }}"
-                            class="px-3.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-medium hover:bg-red-700 transition-colors shadow-xs">
-                            Thanh lý hợp đồng
-                        </button>
+                        <a href="{{ route('hop-dong.chinh-sua', $hopDong->maHopDong) }}"
+                            class="px-3.5 py-1.5 rounded-lg border border-zinc-300 bg-white text-zinc-800 text-xs font-medium hover:bg-zinc-100 transition-colors shadow-xs">
+                            Chỉnh sửa hợp đồng
+                        </a>
+                        @if ($hopDong->dangHieuLuc())
+                            <button type="button"
+                                data-hanh-dong="mo-modal-ket-thuc"
+                                data-ma-hop-dong="{{ $hopDong->maHopDong }}"
+                                data-so-phong="{{ optional($hopDong->phongTro)->soPhong }}"
+                                data-tien-coc="{{ $hopDong->tienDatCoc }}"
+                                class="px-3.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-medium hover:bg-red-700 transition-colors shadow-xs">
+                                Thanh lý hợp đồng
+                            </button>
+                        @endif
                     </div>
                 @endif
             </div>
 
-            <!-- THẺ TỔNG QUAN HỢP ĐỒNG -->
+            <!-- Thông tin hợp đồng -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                 <div class="flex items-start justify-between pb-4 border-b border-zinc-100 mb-4">
                     <div>
@@ -207,9 +209,8 @@
                 @endif
             </div>
 
-            <!-- 2 CỘT: PHÒNG & KHÁCH THUÊ ĐẠI DIỆN -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- THÔNG TIN PHÒNG & THỂ LOẠI -->
+                <!-- Thông tin phòng -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                         <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Thông tin phòng trọ</h3>
@@ -254,7 +255,7 @@
                     @endif
                 </div>
 
-                <!-- THÔNG TIN NGƯỜI ĐẠI DIỆN DUY NHẤT -->
+                <!-- Khách thuê đại diện -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                         <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Khách thuê đại diện ký hợp đồng</h3>
@@ -296,247 +297,10 @@
                 </div>
             </div>
 
-            <!-- BƯỚC 4: CƯ DÂN & LỊCH SỬ CƯ TRÚ TRONG HỢP ĐỒNG -->
-            <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-100">
-                    <div>
-                        <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">
-                            Người đang cư trú trong phòng ({{ $hopDong->cuTruHienTai ? $hopDong->cuTruHienTai->count() : 0 }} người)
-                        </h3>
-                        <p class="text-xs text-zinc-500 mt-0.5">
-                            Quy mô hiện tại: <strong class="text-zinc-900">{{ $hopDong->layTongSoNguoiHienTai() }} / {{ optional($hopDong->phongTro)->soNguoiToiDa ?? 1 }} người</strong>.
-                        </p>
-                    </div>
-                    <a href="{{ route('khach-o-cung.danh-sach') }}" class="text-xs font-medium text-sky-700 hover:underline">
-                        Đi tới Quản lý khách ở cùng
-                    </a>
-                </div>
+            <!-- Người ở cùng & lịch sử cư trú -->
+            @include('quan-ly-hop-dong.partials.quan-ly-nguoi-o-cung')
 
-                @if ($hopDong->cuTruHienTai && $hopDong->cuTruHienTai->isNotEmpty())
-                    <div class="overflow-x-auto rounded-lg border border-zinc-200">
-                        <table class="min-w-full divide-y divide-zinc-200 text-xs">
-                            <thead class="bg-zinc-50 text-zinc-600 font-medium text-left">
-                                <tr>
-                                    <th class="px-4 py-2.5">Họ và tên</th>
-                                    <th class="px-4 py-2.5">CCCD & SĐT</th>
-                                    <th class="px-4 py-2.5">Quan hệ với người ký</th>
-                                    <th class="px-4 py-2.5">Ngày vào ở</th>
-                                    @if ($hopDong->dangHieuLuc())
-                                        <th class="px-4 py-2.5 text-right">Thao tác</th>
-                                    @endif
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-zinc-200 bg-white">
-                                @foreach ($hopDong->cuTruHienTai as $ct)
-                                    @php
-                                        $kCt = $ct->khachThue;
-                                        $avtHd = $kCt ? $kCt->layUrlAnh('chan-dung') : null;
-                                        $cccdHd = $kCt ? ($kCt->layUrlAnh('cccd-mat-truoc') ?: $kCt->layUrlAnh('cccd-mat-sau')) : null;
-                                    @endphp
-                                    <tr class="hover:bg-zinc-50">
-                                        <td class="px-4 py-2.5 font-semibold text-zinc-900">
-                                            <div class="flex items-center gap-2">
-                                                @if ($avtHd)
-                                                    <img src="{{ $avtHd }}" alt="{{ $ct->tenHienThi }}"
-                                                        data-phong-to-anh="{{ $avtHd }}"
-                                                        data-tieu-de-anh="Ảnh chân dung - {{ $ct->tenHienThi }}"
-                                                        class="w-7 h-7 rounded-full object-cover border border-zinc-200 cursor-zoom-in shrink-0">
-                                                @endif
-                                                <span>{{ $ct->tenHienThi }}</span>
-                                                @if ((int) $ct->maKhach === (int) $hopDong->maKhach)
-                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">Đại diện</span>
-                                                @endif
-                                                @if ($cccdHd)
-                                                    <button type="button" data-phong-to-anh="{{ $cccdHd }}"
-                                                        data-tieu-de-anh="Ảnh CCCD - {{ $ct->tenHienThi }}"
-                                                        class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
-                                                        Ảnh CCCD
-                                                    </button>
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td class="px-4 py-2.5 text-zinc-600 tabular-nums">
-                                            {{ $ct->cccdHienThi ?: 'Chưa có CCCD' }} · {{ $ct->sdtHienThi ?: 'Chưa có SĐT' }}
-                                        </td>
-                                        <td class="px-4 py-2.5 text-zinc-700">{{ $ct->quanHeVoiNguoiKy ?: ($ct->ghiChu ?: 'Bạn cùng phòng') }}</td>
-                                        <td class="px-4 py-2.5 text-zinc-600">{{ $ct->ngayVaoO ? \Carbon\Carbon::parse($ct->ngayVaoO)->format('d/m/Y') : '-' }}</td>
-                                        @if ($hopDong->dangHieuLuc())
-                                            <td class="px-4 py-2.5 text-right">
-                                                @if ((int) $ct->maKhach !== (int) $hopDong->maKhach)
-                                                    <form action="{{ route('khach-o-cung.roi-phong', $ct->maCuTru) }}" method="POST" class="inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <button type="submit"
-                                                            class="px-2.5 py-1 rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-[11px] font-medium transition-colors">
-                                                            Báo rời đi
-                                                        </button>
-                                                    </form>
-                                                @else
-                                                    <span class="text-[11px] text-zinc-400 italic">Đại diện HĐ</span>
-                                                @endif
-                                            </td>
-                                        @endif
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <div class="p-4 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg border border-zinc-200">
-                        Chưa có người nào được ghi nhận cư trú trong hợp đồng này.
-                    </div>
-                @endif
-
-                @if ($hopDong->dangHieuLuc())
-                    @if ($hopDong->conChoTrong())
-                        <form action="{{ route('khach-o-cung.tao-moi') }}" method="POST" class="p-4 bg-zinc-50 rounded-lg border border-zinc-200 space-y-3 text-xs">
-                            @csrf
-                            <input type="hidden" name="maHopDong" value="{{ $hopDong->maHopDong }}">
-                            <div class="font-semibold text-zinc-800">Thêm người vào ở phòng {{ optional($hopDong->phongTro)->soPhong }}</div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                                <div class="sm:col-span-2 space-y-1.5">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <label for="maKhachOCungCT" class="block font-medium text-zinc-700">
-                                            Người có quan hệ với {{ optional($hopDong->khachThue)->hoTen }} <span class="text-red-500">*</span>
-                                        </label>
-                                        <button type="button" id="nutBatTimNguoiNgoaiCT"
-                                            class="text-[11px] font-medium text-sky-700 hover:underline shrink-0">
-                                            Tìm người ngoài
-                                        </button>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <select name="maKhach" id="maKhachOCungCT" required
-                                            class="flex-1 min-w-0 px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
-                                            <option value="">
-                                                {{ $danhSachKhachLienKet->isNotEmpty() ? '-- Chọn người có quan hệ (' . $danhSachKhachLienKet->count() . ') --' : '-- Chưa có người liên kết sẵn --' }}
-                                            </option>
-                                            @foreach ($danhSachKhachLienKet as $k)
-                                                @php
-                                                    $coSdt = trim((string) $k->soDienThoai) !== '';
-                                                    $coCccd = trim((string) $k->soCCCD) !== '';
-                                                    $quanHeSan = $banDoQuanHe[$k->maKhach] ?? '';
-                                                @endphp
-                                                <option value="{{ $k->maKhach }}" data-quan-he="{{ $quanHeSan }}">
-                                                    {{ $k->hoTen }}{{ $quanHeSan ? ' — ' . $quanHeSan : '' }}{{ $coSdt ? ' (' . $k->soDienThoai . ')' : '' }}{{ !$coCccd ? ' [Chưa có CCCD]' : '' }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <button type="button"
-                                            data-mo-them-nhanh-khach="maKhachOCungCT"
-                                            data-bat-buoc-dinh-danh="0"
-                                            data-ma-khach-lien-ket="{{ $hopDong->maKhach }}"
-                                            data-ten-khach-lien-ket="{{ optional($hopDong->khachThue)->hoTen }}"
-                                            title="Thêm hồ sơ khách thuê mới (không bắt buộc CCCD)"
-                                            class="px-2.5 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-800 font-medium hover:bg-zinc-100 shrink-0 transition-colors">
-                                            +
-                                        </button>
-                                    </div>
-
-                                    <div id="khungTimNguoiNgoaiCT" class="hidden relative"
-                                        data-chi-chua-dang-o="1"
-                                        data-ma-hop-dong="{{ $hopDong->maHopDong }}"
-                                        data-pham-vi="nguoi_ngoai"
-                                        data-tai-khi-mo="1">
-                                        <input type="text" data-o-go-tim-khach placeholder="Gõ tên, SĐT hoặc CCCD người ngoài..."
-                                            class="w-full px-3 py-1.5 bg-white border border-sky-300 rounded-lg text-xs text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
-                                        <div data-ket-qua-tim-khach class="hidden absolute left-0 right-0 z-40 mt-1 bg-white border border-zinc-200 rounded-xl shadow-lg max-h-48 overflow-y-auto"></div>
-                                    </div>
-
-                                    <div data-thong-bao-them-nhanh="maKhachOCungCT" class="hidden text-[11px] font-medium text-emerald-700"></div>
-                                </div>
-                                <div>
-                                    <label for="ngayVaoOCungCT" class="block font-medium text-zinc-700 mb-1">Ngày vào ở</label>
-                                    <input type="date" name="ngayVaoO" id="ngayVaoOCungCT" value="{{ date('Y-m-d') }}"
-                                        class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
-                                </div>
-                                <div>
-                                    <label for="quanHeOCungCT" class="block font-medium text-zinc-700 mb-1">Quan hệ</label>
-                                    <input type="text" name="quanHeVoiNguoiKy" id="quanHeOCungCT" placeholder="Bạn cùng phòng..."
-                                        class="w-full px-3 py-2 bg-white border border-zinc-300 rounded-lg text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
-                                </div>
-                                <div class="flex items-end">
-                                    <button type="submit"
-                                        class="w-full px-4 py-2 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shadow-xs">
-                                        + Thêm vào phòng
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                    @else
-                        <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-                            Phòng đã đạt sức chứa tối đa ({{ optional($hopDong->phongTro)->soNguoiToiDa }} người), không thể thêm người ở cùng.
-                        </div>
-                    @endif
-                @endif
-
-                @php
-                    $lichSuDaRoiDi = $hopDong->lichSuCuTru
-                        ? $hopDong->lichSuCuTru->filter(fn ($ct) => $ct->ngayRoiDi !== null)
-                        : collect();
-                @endphp
-                <div id="khungLichSuRoiDiHopDong" class="pt-4 border-t border-zinc-100 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-semibold text-zinc-800 uppercase tracking-wider">
-                            Lịch sử người từng ở theo hợp đồng này ({{ $lichSuDaRoiDi->count() }} lượt đã rời đi)
-                        </h4>
-                    </div>
-
-                    @if ($lichSuDaRoiDi->isNotEmpty())
-                        <div class="overflow-x-auto rounded-lg border border-zinc-200">
-                            <table class="min-w-full divide-y divide-zinc-200 text-xs">
-                                <thead class="bg-zinc-50 text-zinc-600 font-medium text-left">
-                                    <tr>
-                                        <th class="px-4 py-2.5">Họ và tên</th>
-                                        <th class="px-4 py-2.5">CCCD &amp; SĐT</th>
-                                        <th class="px-4 py-2.5">Quan hệ / Ghi chú</th>
-                                        <th class="px-4 py-2.5">Từ ngày</th>
-                                        <th class="px-4 py-2.5">Đến ngày</th>
-                                        <th class="px-4 py-2.5 text-center">Trạng thái</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-zinc-200 bg-white">
-                                    @foreach ($lichSuDaRoiDi as $ct)
-                                        <tr class="hover:bg-zinc-50">
-                                            <td class="px-4 py-2.5 font-semibold text-zinc-900">
-                                                @if ($ct->khachThue)
-                                                    <a href="{{ route('khach-thue.chi-tiet', $ct->maKhach) }}" class="hover:text-sky-700 hover:underline">
-                                                        {{ $ct->tenHienThi }}
-                                                    </a>
-                                                @else
-                                                    {{ $ct->tenHienThi }}
-                                                @endif
-                                            </td>
-                                            <td class="px-4 py-2.5 text-zinc-600 tabular-nums">
-                                                {{ $ct->cccdHienThi ?: '-' }} - {{ $ct->sdtHienThi ?: '-' }}
-                                            </td>
-                                            <td class="px-4 py-2.5 text-zinc-700">
-                                                <span>{{ $ct->quanHeVoiNguoiKy ?: 'Bạn cùng phòng' }}</span>
-                                                @if ($ct->ghiChu && $ct->ghiChu !== $ct->quanHeVoiNguoiKy)
-                                                    <span class="text-zinc-500"> - {{ $ct->ghiChu }}</span>
-                                                @endif
-                                            </td>
-                                            <td class="px-4 py-2.5 text-zinc-600 tabular-nums">{{ $ct->ngayVaoO ? \Carbon\Carbon::parse($ct->ngayVaoO)->format('d/m/Y') : '-' }}</td>
-                                            <td class="px-4 py-2.5 text-zinc-600 tabular-nums">{{ $ct->ngayRoiDi ? \Carbon\Carbon::parse($ct->ngayRoiDi)->format('d/m/Y') : '-' }}</td>
-                                            <td class="px-4 py-2.5 text-center">
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                                    Đã rời đi
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @else
-                        <div class="p-3.5 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg border border-zinc-200">
-                            Chưa có người nào rời đi khỏi hợp đồng này.
-                        </div>
-                    @endif
-                </div>
-            </div>
-
-            <!-- LỊCH SỬ PHIẾU THU CỦA HỢP ĐỒNG -->
+            <!-- Lịch sử phiếu thu -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                 <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                     <div>
@@ -595,7 +359,7 @@
         </main>
     </div>
 
-    <!-- MODAL THANH LÝ / KẾT THÚC HỢP ĐỒNG -->
+    <!-- Modal thanh lý hợp đồng -->
     <div id="modalKetThucHopDong" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 bg-zinc-900/50 backdrop-blur-xs items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-xl border border-zinc-200 shadow-xl max-w-md w-full p-6">
             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">

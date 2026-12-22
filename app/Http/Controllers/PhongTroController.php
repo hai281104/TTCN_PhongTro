@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 
 class PhongTroController extends Controller
 {
-    // Hiển thị danh sách phòng trọ kèm bộ lọc và các thẻ thống kê.
     public function danhSach(Request $yeuCau)
     {
         $truyVan = PhongTro::query()->where('dangHoatDong', 1);
@@ -91,7 +90,6 @@ class PhongTroController extends Controller
         ));
     }
 
-    // Lưu thông tin phòng trọ mới vào hệ thống.
     public function taoMoi(LuuPhongTroRequest $yeuCau)
     {
         $phongMoi = PhongTro::create([
@@ -120,7 +118,6 @@ class PhongTroController extends Controller
             ->with('thongBaoThanhCong', "Thêm phòng {$phongMoi->soPhong} thành công.");
     }
 
-    // Lấy dữ liệu chi tiết của một phòng trọ.
     public function chiTiet(Request $yeuCau, $maPhong)
     {
         $phongTro = PhongTro::with([
@@ -160,7 +157,6 @@ class PhongTroController extends Controller
         return view('quan-ly-phong.chi-tiet', compact('phongTro', 'danhSachLoaiPhong', 'danhSachTienNghi'));
     }
 
-    // Cập nhật thông tin phòng trọ đã có.
     public function capNhat(CapNhatPhongTroRequest $yeuCau, $maPhong)
     {
         $phongTro = PhongTro::findOrFail($maPhong);
@@ -189,7 +185,7 @@ class PhongTroController extends Controller
             ->with('thongBaoThanhCong', "Cập nhật phòng {$phongTro->soPhong} thành công.");
     }
 
-    // Chuyển đổi trạng thái vận hành giữa TRONG và DANG_SUA_CHUA.
+    // Chỉ cho chuyển tay giữa TRONG <-> DANG_SUA_CHUA khi phòng không vướng hợp đồng
     public function doiTrangThai(Request $yeuCau, $maPhong)
     {
         $phongTro = PhongTro::with(['hopDongHieuLuc', 'hopDongChoHieuLuc'])->findOrFail($maPhong);
@@ -234,7 +230,6 @@ class PhongTroController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiepThanhCong);
     }
 
-    // Xóa mềm phòng trọ (cập nhật dangHoatDong = 0).
     public function xoaMem(Request $yeuCau, $maPhong)
     {
         $phongTro = PhongTro::with(['hopDongHieuLuc', 'hopDongChoHieuLuc'])->findOrFail($maPhong);
@@ -275,7 +270,6 @@ class PhongTroController extends Controller
             ->with('thongBaoThanhCong', $thongDiepThanhCong);
     }
 
-    // Khôi phục phòng trọ đã xóa mềm.
     public function khoiPhuc(Request $yeuCau, $maPhong)
     {
         $phongTro = PhongTro::findOrFail($maPhong);
@@ -294,7 +288,6 @@ class PhongTroController extends Controller
             ->with('thongBaoThanhCong', $thongDiep);
     }
 
-    // Thêm mới loại phòng (thể loại phòng) ngay trong trang Quản lý phòng.
     public function taoLoaiPhong(Request $yeuCau)
     {
         if ($yeuCau->has('donGiaGoiY') && is_string($yeuCau->input('donGiaGoiY'))) {
@@ -327,7 +320,6 @@ class PhongTroController extends Controller
             ->with('thongBaoThanhCong', "Đã thêm loại phòng '{$loaiPhong->tenLoaiPhong}' thành công.");
     }
 
-    // Cập nhật thông tin loại phòng.
     public function capNhatLoaiPhong(Request $yeuCau, $maLoaiPhong)
     {
         $loaiPhong = LoaiPhong::findOrFail($maLoaiPhong);
@@ -360,7 +352,6 @@ class PhongTroController extends Controller
             ->with('thongBaoThanhCong', "Đã cập nhật loại phòng '{$loaiPhong->tenLoaiPhong}' thành công.");
     }
 
-    // Xóa mềm loại phòng khỏi danh mục hoạt động.
     public function xoaLoaiPhong($maLoaiPhong)
     {
         $loaiPhong = LoaiPhong::findOrFail($maLoaiPhong);

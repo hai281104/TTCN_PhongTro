@@ -11,33 +11,20 @@ class LuuTruAnhHoSo
 {
     public const THU_MUC_GOC = 'ho-so-khach';
 
-    /**
-     * Ánh xạ loại ảnh trên URL sang tên cột lưu trong CSDL.
-     *
-     * @var array<string, string>
-     */
+    // Map slug loại ảnh trên URL sang tên cột trong DB
     public const BAN_DO_LOAI_ANH = [
         'chan-dung' => 'anhChanDung',
         'cccd-mat-truoc' => 'anhCCCDMatTruoc',
         'cccd-mat-sau' => 'anhCCCDMatSau',
     ];
 
-    /**
-     * Ánh xạ cột ảnh chính sang tên input phụ dùng khi chụp trực tiếp bằng camera điện thoại.
-     *
-     * @var array<string, string>
-     */
+    // Input phụ khi chụp trực tiếp từ camera điện thoại
     public const BAN_DO_TRUONG_CHUP = [
         'anhChanDung' => 'anhChanDungChup',
         'anhCCCDMatTruoc' => 'anhCCCDMatTruocChup',
         'anhCCCDMatSau' => 'anhCCCDMatSauChup',
     ];
 
-    /**
-     * Quy tắc xác thực ảnh tải lên / chụp trực tiếp dùng chung cho hồ sơ khách và khai báo.
-     *
-     * @return array<string, array<int, string>>
-     */
     public static function layQuyTacXacThuc()
     {
         $quyTacMotAnh = ['nullable', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'];
@@ -55,11 +42,6 @@ class LuuTruAnhHoSo
         ];
     }
 
-    /**
-     * Thông báo lỗi tiếng Việt cho trường ảnh tải lên.
-     *
-     * @return array<string, string>
-     */
     public static function layThongBaoXacThuc()
     {
         $thongBao = [];
@@ -81,13 +63,7 @@ class LuuTruAnhHoSo
         return $thongBao;
     }
 
-    /**
-     * Lấy tệp tải lên cho một cột ảnh (ưu tiên tệp chụp trực tiếp nếu người dùng vừa chụp).
-     *
-     * @param Request $yeuCau
-     * @param string $tenCot
-     * @return UploadedFile|null
-     */
+    // Ưu tiên file chụp trực tiếp từ camera nếu người dùng gửi cả hai
     public static function layTepTuYeuCau(Request $yeuCau, $tenCot)
     {
         $truongChup = isset(self::BAN_DO_TRUONG_CHUP[$tenCot]) ? self::BAN_DO_TRUONG_CHUP[$tenCot] : null;
@@ -108,15 +84,7 @@ class LuuTruAnhHoSo
         return null;
     }
 
-    /**
-     * Lưu ảnh mới vào disk local (không công khai trực tiếp qua web để bảo vệ dữ liệu CCCD).
-     *
-     * @param UploadedFile $tep
-     * @param string $nhomThucThe 'khach-thue' hoặc 'khai-bao'
-     * @param int|string $maBanGhi
-     * @param string $tienTo
-     * @return string Đường dẫn tương đối trên disk local
-     */
+    // Lưu vào disk local (không public trực tiếp) để tránh lộ ảnh CCCD
     public static function luuTep(UploadedFile $tep, $nhomThucThe, $maBanGhi, $tienTo)
     {
         $duoiGoc = strtolower((string) ($tep->guessExtension() ?: $tep->getClientOriginalExtension() ?: 'jpg'));
@@ -127,16 +95,7 @@ class LuuTruAnhHoSo
         return $tep->storeAs($thuMuc, $tenTep, 'local');
     }
 
-    /**
-     * Cập nhật tập ảnh hồ sơ từ request (hỗ trợ thay ảnh mới và xóa ảnh cũ nếu đánh dấu).
-     *
-     * @param Request $yeuCau
-     * @param string $nhomThucThe
-     * @param int|string $maBanGhi
-     * @param array<string, string|null> $duongDanHienTai
-     * @param array<int, string>|null $danhSachCot
-     * @return array<string, string|null> Các cột thay đổi cần update vào CSDL
-     */
+    // Lưu ảnh mới (xóa ảnh cũ nếu thay thế) hoặc xóa ảnh khi người dùng tích cờ xóa
     public static function xuLyCapNhatAnh(Request $yeuCau, $nhomThucThe, $maBanGhi, array $duongDanHienTai = [], $danhSachCot = null)
     {
         $cacCot = $danhSachCot ?: array_values(self::BAN_DO_LOAI_ANH);
@@ -171,15 +130,7 @@ class LuuTruAnhHoSo
         return $duLieuThayDoi;
     }
 
-    /**
-     * Sao chép tệp ảnh khi duyệt khai báo sang hồ sơ KhachThue để việc xóa khai báo không làm mất ảnh chính thức.
-     *
-     * @param string|null $duongDanNguon
-     * @param string $nhomDich
-     * @param int|string $maBanGhiDich
-     * @param string $tienTo
-     * @return string|null
-     */
+    // Copy sang thư mục đích khi duyệt khai báo, tránh mất ảnh nếu bản khai báo bị xóa
     public static function saoChepTep($duongDanNguon, $nhomDich, $maBanGhiDich, $tienTo)
     {
         if (!$duongDanNguon || !self::kiemTraDuongDanAnToan($duongDanNguon)) {
@@ -198,12 +149,6 @@ class LuuTruAnhHoSo
         return $oDia->copy($duongDanNguon, $duongDanDich) ? $duongDanDich : null;
     }
 
-    /**
-     * Xóa an toàn một tệp ảnh nằm trong thư mục ho-so-khach.
-     *
-     * @param string|null $duongDan
-     * @return void
-     */
     public static function xoaTep($duongDan)
     {
         if (!$duongDan || !self::kiemTraDuongDanAnToan($duongDan)) {
@@ -215,12 +160,7 @@ class LuuTruAnhHoSo
         }
     }
 
-    /**
-     * Chặn path traversal bằng cách chỉ chấp nhận đường dẫn tương đối bên trong ho-so-khach/.
-     *
-     * @param string $duongDan
-     * @return bool
-     */
+    // Chặn path traversal, chỉ cho phép đường dẫn bên trong thư mục ho-so-khach/
     public static function kiemTraDuongDanAnToan($duongDan)
     {
         $chuan = str_replace('\\', '/', (string) $duongDan);
@@ -231,12 +171,6 @@ class LuuTruAnhHoSo
         return strpos($chuan, self::THU_MUC_GOC . '/') === 0;
     }
 
-    /**
-     * Chuyển tên loại ảnh URL sang tên cột DB tương ứng.
-     *
-     * @param string $loaiAnh
-     * @return string|null
-     */
     public static function layCotTheoLoai($loaiAnh)
     {
         return isset(self::BAN_DO_LOAI_ANH[$loaiAnh]) ? self::BAN_DO_LOAI_ANH[$loaiAnh] : null;

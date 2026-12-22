@@ -10,7 +10,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-6">
@@ -80,9 +79,7 @@
             </div>
         </header>
 
-        <!-- NỘI DUNG CHÍNH -->
         <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-            <!-- BANNER CHÀO MỪNG -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-lg font-semibold text-zinc-900">Xin chào, Chủ trọ!</h2>
@@ -110,33 +107,28 @@
                 </div>
             @endif
 
-            <!-- CÁC THẺ THỐNG KÊ (DỮ LIỆU TỪ CONTROLLER / DATABASE) -->
+            <!-- Thống kê nhanh -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <!-- Tổng số phòng -->
                 <a href="{{ route('phong-tro.danh-sach') }}" class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs hover:border-zinc-300 transition-all block">
                     <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Tổng số phòng</div>
                     <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">{{ $tongSoPhong }}</div>
                 </a>
 
-                <!-- Phòng đang thuê -->
                 <a href="{{ route('phong-tro.danh-sach', ['trangThaiPhong' => 'DANG_THUE']) }}" class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs hover:border-zinc-300 transition-all block">
                     <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Phòng đang thuê</div>
                     <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">{{ $phongDangThue }}</div>
                 </a>
 
-                <!-- Phòng trống -->
                 <a href="{{ route('phong-tro.danh-sach', ['trangThaiPhong' => 'TRONG']) }}" class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs hover:border-zinc-300 transition-all block">
                     <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Phòng trống</div>
                     <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">{{ $phongTrong }}</div>
                 </a>
 
-                <!-- Hồ sơ khách thuê -->
                 <a href="{{ route('khach-thue.danh-sach') }}" class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs hover:border-zinc-300 transition-all block">
                     <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Khách thuê</div>
                     <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">{{ $tongKhachThue }}</div>
                 </a>
 
-                <!-- Công nợ chưa thu -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs block">
                     <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Công nợ chưa thu</div>
                     <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">
@@ -148,7 +140,7 @@
                 </div>
             </div>
 
-            <!-- BẢNG PHÒNG TRỌ VÀ TRẠNG THÁI GẦN NHẤT -->
+            <!-- Phòng trọ gần đây -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                 <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                     <div>

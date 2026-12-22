@@ -1,6 +1,3 @@
-/**
- * Tương tác các modal sửa, từ chối và khóa quyền khai báo trên màn hình kiểm duyệt của chủ trọ.
- */
 document.addEventListener('DOMContentLoaded', function () {
     function dongTatCaModal() {
         document.querySelectorAll('.hop-thoai-modal').forEach(function (modal) {

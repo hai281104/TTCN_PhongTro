@@ -1,13 +1,11 @@
-/* Định dạng giao diện hệ thống quản lý nhà trọ */
 @import url("./giao-dien-he-thong.css?v=8");
 
-/* Trạng thái phòng đang được chọn trong cột danh sách bên trái */
 .muc-phong-tach-biet.dang-chon {
     background-color: var(--color-accent-wash) !important;
     box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
-/* Khắc phục viền focus đôi trong khung biểu mẫu modal */
+/* Tránh viền focus kép trong form modal */
 .khung-bieu-mau-dep input:focus,
 .khung-bieu-mau-dep select:focus,
 .khung-bieu-mau-dep textarea:focus {
@@ -16,7 +14,7 @@
     box-shadow: 0 0 0 3px var(--color-accent-wash) !important;
 }
 
-/* Hộp chọn tìm kiếm tùy chỉnh thay thế select gốc */
+/* Searchable dropdown */
 .hop-chon-tim-kiem .nut-kich-hoat-chon {
     min-height: var(--chieu-cao-truong-modal);
     background-color: var(--color-key-face) !important;
@@ -55,7 +53,6 @@
     transform: rotate(180deg);
 }
 
-/* Bảng xổ xuống danh sách lựa chọn */
 .hop-chon-tim-kiem .bang-lua-chon {
     background-color: var(--color-key-face);
     border: var(--rule-hair) solid var(--color-rule-2);
@@ -90,7 +87,6 @@
     font-weight: 500;
 }
 
-/* Nút thêm nhanh khách thuê đồng bộ chiều cao với hộp chọn */
 .nut-them-khach-nhanh {
     min-height: var(--chieu-cao-truong-modal);
     background-color: var(--color-accent-wash);
@@ -109,7 +105,6 @@
     border-color: var(--color-accent);
 }
 
-/* Avatar chữ cái đầu cho khách thuê */
 .anh-dai-dien-chu {
     width: 28px;
     height: 28px;
@@ -124,7 +119,6 @@
     flex-shrink: 0;
 }
 
-/* Chip gợi ý quan hệ cư trú */
 .chip-goi-y-quan-he {
     display: inline-flex;
     align-items: center;
@@ -154,7 +148,6 @@
     font-weight: 600;
 }
 
-/* Thẻ xem trước phòng và khách thuê */
 .the-xem-truoc-phong,
 .the-xem-truoc-khach {
     border-color: var(--color-rule);
@@ -173,7 +166,7 @@
     }
 }
 
-/* Nút lưu khi chưa đủ điều kiện SĐT & CCCD */
+/* Khóa nút lưu khi khách chưa đủ SĐT/CCCD */
 #nutLuuKhachOCung:disabled {
     opacity: 0.48;
     cursor: not-allowed;
@@ -184,7 +177,6 @@
     color: var(--color-ink-2) !important;
 }
 
-/* Nút cập nhật nhanh SĐT & CCCD trong thẻ cảnh báo */
 .nut-cap-nhat-dinh-danh {
     background-color: var(--color-warning);
     border: var(--rule-hair) solid color-mix(in oklab, var(--color-warning) 80%, black);

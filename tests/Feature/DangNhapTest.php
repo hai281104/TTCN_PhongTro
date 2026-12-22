@@ -15,6 +15,7 @@ class DangNhapTest extends TestCase
         $phanHoi->assertSee('Quản Lý Nhà Trọ');
         $phanHoi->assertSee('Địa chỉ Email');
         $phanHoi->assertSee('Mật khẩu');
+        $phanHoi->assertDontSee('Tài khoản kiểm thử nhanh');
     }
 
     public function test_dang_nhap_that_bai_khi_de_trong_du_lieu()

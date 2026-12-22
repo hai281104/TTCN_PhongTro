@@ -1,9 +1,7 @@
-/* Hệ thống giao diện dùng chung theo ui-ux-pro-max (Minimalism & Swiss Style — B2B Slate).
-   Nguồn quy ước: design-system/quan-ly-nha-tro/MASTER.md */
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import url("./token-giao-dien.css?v=4");
 
-/* Nền tảng bố cục và hỗ trợ cuộn không che focus dưới header dính (WCAG 2.2 AA) */
+/* Base layout & trừ chiều cao header dính khi scroll tới focus/anchor */
 *,
 *::before,
 *::after {
@@ -28,7 +26,7 @@ body {
     caret-color: var(--color-accent);
 }
 
-/* Ép đồng nhất một font Inter duy nhất để tránh lớp .font-sans/.font-mono của Tailwind CDN ghi đè */
+/* Ghi đè .font-sans/.font-mono của Tailwind CDN để đồng nhất font Inter */
 html,
 body,
 .font-sans,
@@ -70,7 +68,6 @@ h4 {
     display: none !important;
 }
 
-/* Con trỏ rõ ràng cho mọi thành phần tương tác */
 a[href],
 button:not(:disabled),
 select:not(:disabled),
@@ -87,7 +84,7 @@ textarea:disabled {
     cursor: not-allowed;
 }
 
-/* Thanh điều hướng đầu trang */
+/* Header & điều hướng */
 header {
     background-color: rgba(255, 255, 255, 0.96) !important;
     border-bottom: var(--rule-hair) solid var(--color-border) !important;
@@ -105,7 +102,7 @@ header nav a:not(.bg-zinc-900):hover {
     color: var(--color-primary) !important;
 }
 
-/* Đồng bộ lớp nền, chữ và viền trung tính Zinc sang thang Slate */
+/* Ghi đè màu Zinc của Tailwind CDN sang thang Slate */
 .bg-white {
     background-color: var(--color-card) !important;
 }
@@ -168,7 +165,6 @@ header nav a:not(.bg-zinc-900):hover {
     box-shadow: var(--shadow-sm);
 }
 
-/* Thẻ thống kê có liên kết phản hồi mượt, không làm xô lệch bố cục */
 a.bg-white.border-zinc-200 {
     transition: border-color var(--dur-micro) var(--ease-out),
         box-shadow var(--dur-micro) var(--ease-out),
@@ -180,7 +176,7 @@ a.bg-white.border-zinc-200:hover {
     box-shadow: var(--shadow-sm);
 }
 
-/* Nút hành động chính (CTA phẳng màu Ocean Accent, tách biệt với tab điều hướng Navy) */
+/* Nút CTA chính (tách màu với tab đang active trên nav) */
 button.bg-zinc-900,
 a.bg-zinc-900:not(nav a) {
     background-color: var(--color-accent) !important;
@@ -214,7 +210,7 @@ button.bg-zinc-900:disabled {
     box-shadow: none !important;
 }
 
-/* Mục đang chọn trên thanh điều hướng chính */
+/* Tab đang active trên nav */
 nav a.bg-zinc-900 {
     background-color: var(--color-primary) !important;
     border: var(--rule-hair) solid var(--color-primary) !important;
@@ -227,7 +223,7 @@ nav a.bg-zinc-900:hover {
     border-color: var(--color-primary-hover) !important;
 }
 
-/* Tab đang chọn trên thanh quy trình 3 bước dịch vụ: nền xám nhạt dịu mắt */
+/* Tab quy trình dịch vụ */
 #thanhTabDichVu a.bg-zinc-900 {
     background-color: var(--slate-100) !important;
     border: var(--rule-hair) solid var(--slate-200) !important;
@@ -252,7 +248,7 @@ nav a.bg-zinc-900:hover {
     color: var(--color-primary) !important;
 }
 
-/* Nút viền phụ phẳng, sắc nét */
+/* Nút phụ */
 button.border-zinc-300,
 a.border-zinc-300 {
     background-color: var(--color-card) !important;
@@ -276,7 +272,7 @@ a.border-zinc-300:active {
     background-color: var(--color-muted) !important;
 }
 
-/* Trạng thái lấy nét cho biểu mẫu và điều hướng bàn phím */
+/* Focus form & bàn phím */
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):hover:not(:disabled):not(:focus),
 select:hover:not(:disabled):not(:focus),
 textarea:hover:not(:disabled):not(:focus) {
@@ -322,14 +318,14 @@ textarea::placeholder {
     color: var(--color-placeholder);
 }
 
-/* Bảng dữ liệu đồng bộ 100% theo Colorlib css-table-11 (25 bảng Blade + 3 bảng render bằng JS) */
+/* Bảng dữ liệu */
 div:has(> table) {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     background-color: var(--color-card) !important;
 }
 
-/* Gỡ toàn bộ viền khung hộp bọc sát trực tiếp mọi bảng (chi tiết, modal, JS render, phiếu in) */
+/* Bỏ viền hộp thừa bọc trực tiếp quanh bảng */
 div.border:has(> table),
 section.border:has(> table) {
     border: none !important;
@@ -337,19 +333,17 @@ section.border:has(> table) {
     box-shadow: none !important;
 }
 
-/* Tạo lề thở hai bên cho bảng nằm trong thẻ danh sách chính đúng bố cục thoáng của css-table-11 */
 .overflow-x-auto:not(.border):has(> table) {
     padding: 4px 18px 12px;
 }
 
-/* Bỏ nền xám dải tiêu đề gắn ngay phía trên bảng để toàn khối liền mạch trên nền trắng phẳng */
+/* Đưa dải tiêu đề phía trên bảng về nền trắng liền mạch */
 :has(> .overflow-x-auto > table) > .bg-zinc-50.border-b,
 :has(> form > .overflow-x-auto > table) > .bg-zinc-50.border-b {
     background-color: var(--color-card) !important;
     border-bottom-color: var(--color-border-subtle) !important;
 }
 
-/* Làm dịu khung ngoài thẻ danh sách chỉ bọc bảng */
 div.bg-white.border:has(> .overflow-x-auto > table),
 section.bg-white.border:has(> .overflow-x-auto > table) {
     border-color: var(--color-border-subtle) !important;
@@ -362,7 +356,7 @@ table {
     background-color: var(--color-card) !important;
 }
 
-/* Tránh chồng viền kép từ lớp divide-y của Tailwind CDN khi kẻ ngang trên từng ô */
+/* Chặn viền kép do divide-y của Tailwind CDN chồng lên border-top của td */
 table.divide-y > :not([hidden]) ~ :not([hidden]),
 tbody.divide-y > :not([hidden]) ~ :not([hidden]) {
     border-top: none !important;
@@ -416,7 +410,7 @@ tbody tr > th {
     padding: 10px 12px !important;
 }
 
-/* Giữ toàn bộ ô dữ liệu trên 1 hàng duy nhất, trừ ô gộp cột (trạng thái trống, khung mở rộng) */
+/* Giữ ô dữ liệu trên 1 dòng, trừ ô colspan */
 table:not(.bang-cho-xuong-dong) > tbody > tr > td:not([colspan]),
 table:not(.bang-cho-xuong-dong) > tbody > tr > th:not([colspan]),
 table:not(.bang-cho-xuong-dong) > tfoot > tr > td:not([colspan]),
@@ -424,7 +418,7 @@ table:not(.bang-cho-xuong-dong) > tfoot > tr > th:not([colspan]) {
     white-space: nowrap !important;
 }
 
-/* Cắt gọn chuỗi dài (tên khách, email, loại phòng) bằng dấu ba chấm trên cùng 1 hàng */
+/* Cắt gọn text dài trên 1 dòng */
 .o-cat-gon {
     display: inline-block;
     max-width: 170px;
@@ -450,7 +444,7 @@ table:not(.bang-cho-xuong-dong) > tfoot > tr > th:not([colspan]) {
     }
 }
 
-/* Giữ cột thao tác dính bên phải phẳng liền mạch, không tạo vệt bóng dọc cắt ngang đường kẻ */
+/* Cột thao tác sticky không đổ bóng cắt ngang đường kẻ bảng */
 tbody tr > td.sticky {
     background-color: var(--color-card) !important;
     box-shadow: none !important;
@@ -466,7 +460,6 @@ tbody tr:last-child > th {
     border-bottom: var(--rule-hair) solid var(--color-border) !important;
 }
 
-/* Căn phẳng chữ cột đầu và cột cuối theo mép đường kẻ ngang của bảng */
 table > thead > tr > th:first-child,
 table > tbody > tr > td:first-child,
 table > tbody > tr > th:first-child,
@@ -483,7 +476,7 @@ table > tfoot > tr > th:last-child {
     padding-right: 8px !important;
 }
 
-/* Giữ khoảng đệm gọn cho bảng con lồng trong dòng chi tiết */
+/* Bảng con lồng trong dòng chi tiết */
 td table thead th,
 td table tbody td,
 td table tbody th {
@@ -519,7 +512,7 @@ td a {
     line-height: 1.25;
 }
 
-/* 1. Nhãn trạng thái thống nhất (pill nền trung tính + chấm màu semantic 6px) */
+/* Badge trạng thái (pill nền sáng + chấm màu) */
 .nhan-trang-thai,
 :is(header, main, .modal-hien, .khung-in-phieu, [role="dialog"]) :is(span, button).inline-flex.items-center:not(.nut-thao-tac):not(.chip-goi-y-quan-he):not(.nut-them-khach-nhanh):is(.bg-emerald-50, .bg-sky-50, .bg-indigo-50, .bg-amber-50, .bg-orange-50, .bg-red-50)[class*="border-"] {
     display: inline-flex !important;
@@ -596,7 +589,7 @@ td a {
     background-color: var(--trang-thai-trung-tinh);
 }
 
-/* Nhãn trạng thái có thể bấm chuyển đổi (ví dụ: Đã ĐK / Chưa ĐK tạm trú) */
+/* Badge bấm chuyển trạng thái trực tiếp (vd: tạm trú) */
 button.nhan-trang-thai-nut,
 td button.inline-flex.items-center[class*="border-"] {
     transition: background-color var(--dur-micro) var(--ease-out),
@@ -613,7 +606,7 @@ button.nhan-trang-thai-nut.nhan-trang-thai-nguy-hiem:hover:not(:disabled) {
     border-color: #FCA5A5 !important;
 }
 
-/* 2. Chip phân loại / tiện nghi trung tính không viền (tách biệt với pill trạng thái & nút bấm) */
+/* Chip phân loại / tiện nghi */
 .the-thong-tin,
 td span.bg-zinc-100[class*="border-zinc-200"]:not(.nhan-trang-thai) {
     display: inline-flex !important;
@@ -635,7 +628,6 @@ td span.bg-zinc-100[class*="border-zinc-200"]:not(.nhan-trang-thai) {
     font-variant-numeric: tabular-nums;
 }
 
-/* Giữ đồng nhất chip phụ nhỏ trong cột dữ liệu phiếu thu / modal chi tiết */
 td span:not(.inline-flex):not(.nhan-trang-thai):is(.bg-sky-50, .bg-amber-50, .bg-emerald-50)[class*="border-"] {
     display: inline-flex !important;
     align-items: center !important;
@@ -651,7 +643,7 @@ td span:not(.inline-flex):not(.nhan-trang-thai):is(.bg-sky-50, .bg-amber-50, .bg
     white-space: nowrap;
 }
 
-/* 3. Nhóm nút thao tác phẳng kiểu ghost trong bảng (giảm nhiễu hộp viền & bỏ khối xanh đặc lặp lại) */
+/* Nút thao tác trong bảng */
 .nhom-thao-tac {
     display: inline-flex;
     align-items: center;
@@ -698,7 +690,7 @@ td button.border-zinc-300:active:not(:disabled) {
     background-color: var(--slate-200) !important;
 }
 
-/* Thao tác chính của dòng: viền mảnh trung tính, nhấn chữ theo đúng màu accent #0369A1 */
+/* Nút thao tác chính của dòng */
 .nut-thao-tac-chinh {
     background-color: var(--color-card) !important;
     border-color: var(--slate-300) !important;
@@ -765,7 +757,7 @@ td button.border-zinc-300:active:not(:disabled) {
     background-color: var(--color-accent-soft) !important;
 }
 
-/* Hệ thống hộp thoại pop-up & biểu mẫu modal thống nhất (áp dụng toàn bộ 24 modal) */
+/* Modal */
 .modal-an {
     display: none;
 }
@@ -805,7 +797,7 @@ td button.border-zinc-300:active:not(:disabled) {
     animation: hienModal var(--dur-short) var(--ease-out) forwards;
 }
 
-/* Mở rộng các hộp thoại nhiều trường trên màn hình lớn để hạn chế cuộn dọc */
+/* Kích thước modal rộng cho màn hình nhiều trường */
 .chuyen-dong-modal.hop-thoai-vua {
     max-width: min(820px, calc(100vw - 32px)) !important;
 }
@@ -823,7 +815,7 @@ td button.border-zinc-300:active:not(:disabled) {
     padding: 18px 22px !important;
 }
 
-/* Lưới 3 ảnh gọn trong cột phải của modal 2 cột: chân dung nằm ngang phía trên, 2 mặt CCCD cạnh nhau phía dưới */
+/* Lưới ảnh chân dung + 2 mặt CCCD ở cột phải modal */
 .luoi-anh-cot-ben {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -880,7 +872,7 @@ td button.border-zinc-300:active:not(:disabled) {
     }
 }
 
-/* Đầu hộp thoại nền trắng phẳng, bỏ dải xám và giảm độ nặng của ô icon trang trí */
+/* Header modal */
 .chuyen-dong-modal > div:first-child.border-b {
     background-color: var(--color-card) !important;
     border-bottom: var(--rule-hair) solid var(--color-border) !important;
@@ -904,7 +896,6 @@ td button.border-zinc-300:active:not(:disabled) {
     box-shadow: none !important;
 }
 
-/* Nút đóng góc trên chuẩn vùng bấm 32×32px */
 .nut-dong-modal,
 .chuyen-dong-modal button[data-dong-modal]:has(> svg),
 .chuyen-dong-modal button[data-dong-modal-phu]:has(> svg) {
@@ -944,7 +935,6 @@ td button.border-zinc-300:active:not(:disabled) {
     height: 16px !important;
 }
 
-/* Nhóm trường và tiêu đề phân mục bên trong biểu mẫu modal */
 .chuyen-dong-modal form div.bg-zinc-50.border.border-zinc-200 {
     background-color: var(--slate-50) !important;
     border: var(--rule-hair) solid var(--slate-200) !important;
@@ -962,7 +952,7 @@ td button.border-zinc-300:active:not(:disabled) {
     margin-bottom: 5px;
 }
 
-/* Chuẩn hóa ô nhập liệu nền trắng, viền #CBD5E1 rõ ràng, cao đều 38px */
+/* Input/select/textarea trong modal và form nội tuyến */
 .chuyen-dong-modal input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
 .chuyen-dong-modal select,
 .chuyen-dong-modal textarea,
@@ -1029,7 +1019,7 @@ td button.border-zinc-300:active:not(:disabled) {
     flex-shrink: 0;
 }
 
-/* Chân hộp thoại & hàng nút hành động đồng đều (khoảng cách tối thiểu 8px) */
+/* Footer modal */
 :is(.chuyen-dong-modal, .chuyen-dong-modal form) > div.border-t.bg-zinc-50 {
     background-color: var(--slate-50) !important;
     border-top: var(--rule-hair) solid var(--color-border) !important;
@@ -1077,7 +1067,7 @@ td button.border-zinc-300:active:not(:disabled) {
     border-color: var(--red-800) !important;
 }
 
-/* Biểu tượng cảnh báo gọn gàng cho hộp thoại xác nhận xóa/ngưng */
+/* Modal xác nhận xóa/ngưng */
 .chuyen-dong-modal.text-center > .bg-red-100 {
     width: 44px !important;
     height: 44px !important;
@@ -1099,7 +1089,6 @@ td button.border-zinc-300:active:not(:disabled) {
     margin-bottom: 20px !important;
 }
 
-/* Thanh cuộn tinh gọn bên trong nội dung modal dài */
 .chuyen-dong-modal::-webkit-scrollbar,
 .chuyen-dong-modal .overflow-y-auto::-webkit-scrollbar {
     width: 6px;
@@ -1147,7 +1136,6 @@ td button.border-zinc-300:active:not(:disabled) {
         opacity var(--dur-short) var(--ease-out);
 }
 
-/* Thanh cuộn danh sách hộp chọn tìm kiếm */
 .hop-chon-tim-kiem .danh-sach-muc::-webkit-scrollbar {
     width: 6px;
 }
@@ -1170,7 +1158,7 @@ td button.border-zinc-300:active:not(:disabled) {
     font-weight: 600;
 }
 
-/* Thanh chuyển tab phân đoạn gọn nhẹ, nền mục đang chọn xám nhạt dịu mắt */
+/* Segmented tab */
 .nhom-tab-phan-doan {
     display: inline-flex;
     align-items: center;
@@ -1229,7 +1217,6 @@ td button.border-zinc-300:active:not(:disabled) {
     font-variant-numeric: tabular-nums;
 }
 
-/* Thông báo nhắc duyệt tiết chế (nền trắng phẳng, vạch nhấn hổ phách trái 3px) */
 .thong-bao-cho-duyet {
     background-color: var(--color-card) !important;
     border: var(--rule-hair) solid var(--color-border) !important;
@@ -1239,7 +1226,7 @@ td button.border-zinc-300:active:not(:disabled) {
     box-shadow: var(--shadow-xs);
 }
 
-/* Thanh bộ lọc phẳng đồng đều chiều cao 36px */
+/* Thanh bộ lọc */
 .bo-loc-bieu-mau input:not([type="hidden"]),
 .bo-loc-bieu-mau select {
     height: 36px;
@@ -1261,13 +1248,12 @@ td button.border-zinc-300:active:not(:disabled) {
     white-space: nowrap;
 }
 
-/* Thẻ KPI có thể bấm lọc khi đang được chọn */
 .the-kpi-loc-dang-chon {
     border-color: var(--slate-400) !important;
     background-color: var(--slate-50) !important;
 }
 
-/* Thẻ tải / chụp ảnh hồ sơ (chân dung & CCCD) gọn gàng, không tranh nút chính */
+/* Upload & xem trước ảnh hồ sơ */
 .the-tai-anh {
     display: flex;
     flex-direction: column;
@@ -1416,7 +1402,7 @@ td button.border-zinc-300:active:not(:disabled) {
     accent-color: var(--color-destructive);
 }
 
-/* Ô chọn khách thuê tìm kiếm bất đồng bộ */
+/* Ô tìm kiếm khách AJAX */
 [data-bo-tim-khach-don] [data-the-da-chon] {
     min-height: var(--chieu-cao-truong-modal);
     padding: 0 8px 0 12px;
@@ -1449,7 +1435,6 @@ td button.border-zinc-300:active:not(:disabled) {
     box-shadow: var(--shadow-md) !important;
 }
 
-/* Avatar chữ cái trung tính mềm mắt (dùng cho thẻ thành viên/khai báo/gợi ý tìm kiếm) */
 .anh-dai-dien-chu {
     display: inline-flex;
     align-items: center;
@@ -1461,7 +1446,6 @@ td button.border-zinc-300:active:not(:disabled) {
     flex-shrink: 0;
 }
 
-/* Nút từ chối dạng cảnh báo rõ nét bên trong hộp thoại duyệt */
 .chuyen-dong-modal button.nut-xac-nhan-tu-choi {
     background-color: var(--color-primary) !important;
     border: var(--rule-hair) solid var(--color-primary) !important;
@@ -1473,7 +1457,6 @@ td button.border-zinc-300:active:not(:disabled) {
     border-color: var(--color-primary-hover) !important;
 }
 
-/* Hỗ trợ chế độ độ tương phản cao của hệ điều hành */
 @media (forced-colors: active) {
     input:focus,
     select:focus,
@@ -1484,7 +1467,6 @@ td button.border-zinc-300:active:not(:disabled) {
     }
 }
 
-/* Tôn trọng tùy chọn giảm chuyển động của người dùng */
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -1499,7 +1481,7 @@ td button.border-zinc-300:active:not(:disabled) {
     }
 }
 
-/* Bảo toàn bản in sạch cho phiếu báo và hóa đơn */
+/* In phiếu báo / hóa đơn */
 @media print {
     html,
     body {

@@ -85,12 +85,7 @@ class KhaiBaoNguoiOCung extends Model
         return $this->trangThaiDuyet === self::TRANG_THAI_CHO_DUYET;
     }
 
-    /**
-     * Lấy URL bảo vệ để xem ảnh đính kèm trong bản khai báo.
-     *
-     * @param string $loaiAnh 'chan-dung' | 'cccd-mat-truoc' | 'cccd-mat-sau'
-     * @return string|null
-     */
+    // Route xem ảnh có xác thực, thêm tham số v để tránh cache khi đổi ảnh
     public function layUrlAnh($loaiAnh)
     {
         $cot = LuuTruAnhHoSo::layCotTheoLoai($loaiAnh);

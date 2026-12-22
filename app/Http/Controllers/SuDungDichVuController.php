@@ -14,12 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class SuDungDichVuController extends Controller
 {
-    /**
-     * Màn hình Quản lý Dịch vụ Phòng & Chốt sử dụng theo kỳ:
-     * - Danh sách phòng đang thuê được phân trang gọn nhẹ (không tải toàn bộ lịch sử sử dụng của mọi phòng lên cùng lúc).
-     * - Khi chọn 1 phòng cụ thể (?maHopDong=...): Hiển thị giao diện thiết lập/cập nhật danh sách dịch vụ phòng đang dùng
-     *   (phân biệt rõ dịch vụ miễn phí theo hợp đồng vs dịch vụ tính phí, giữ nguyên qua các tháng) và bảng chốt số kỳ hiện tại.
-     */
+    // Danh sách phòng phân trang gọn; chỉ nạp cấu hình dịch vụ & chốt số khi chọn ?maHopDong=...
     public function danhSach(Request $yeuCau)
     {
         $thang = max(1, min(12, (int) $yeuCau->input('thang', now()->month)));
@@ -31,7 +26,6 @@ class SuDungDichVuController extends Controller
 
         $trangThaiHieuLuc = [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN];
 
-        // Truy vấn gọn danh sách phòng đang thuê (phân trang, chỉ lấy số đếm tóm tắt, không nạp tràn toàn bộ lịch sử)
         $truyVanDanhSach = HopDong::with([
             'phongTro.loaiPhong',
             'khachThue',
@@ -73,7 +67,6 @@ class SuDungDichVuController extends Controller
             ->orderBy('maDichVu', 'asc')
             ->get();
 
-        // Chỉ khi người dùng chọn 1 phòng cụ thể (?maHopDong=...) mới nạp chi tiết cấu hình dịch vụ & chốt kỳ của phòng đó
         $hopDongDangChon = null;
         $bangCauHinhDichVuPhong = [];
         $phieuThuPhongChon = null;
@@ -101,7 +94,7 @@ class SuDungDichVuController extends Controller
                 $dangKyMap = $hopDongDangChon->dangKyDichVu->keyBy('maDichVu');
                 $suDungKyMap = $hopDongDangChon->suDungDichVu->keyBy('maDichVu');
 
-                // Tập hợp danh mục dịch vụ đang áp dụng + dịch vụ đã chốt trong kỳ (nếu dịch vụ đó sau này ngưng áp dụng)
+                // Gộp thêm dịch vụ đã chốt trong kỳ phòng trường hợp sau đó bị ngưng áp dụng
                 $cacDichVuXet = $danhSachDichVu->keyBy('maDichVu');
                 foreach ($suDungKyMap as $maDv => $sd) {
                     if (!$cacDichVuXet->has($maDv) && $sd->dichVu) {
@@ -113,7 +106,7 @@ class SuDungDichVuController extends Controller
                     $dangKy = $dangKyMap->get($dv->maDichVu);
                     $suDungHienTai = $suDungKyMap->get($dv->maDichVu);
 
-                    // Tra cứu chỉ số mới gần nhất trước kỳ đang chọn của riêng phòng này để gợi ý làm chỉ số cũ
+                    // Lấy chỉ số mới của kỳ gần nhất trước đó để gợi ý chỉ số cũ
                     $banGanNhatTruocDo = null;
                     if ($dv->loaiTinhPhi === DichVu::LOAI_THEO_CHI_SO && !$suDungHienTai) {
                         $banGanNhatTruocDo = SuDungDichVu::where('maHopDong', $hopDongDangChon->maHopDong)
@@ -162,7 +155,7 @@ class SuDungDichVuController extends Controller
                         $thanhTienKy = round($soLuongKy * $donGiaKy);
                     }
 
-                    // Trạng thái tích chọn khi chốt kỳ: CHỈ tích những dịch vụ phòng thực sự đang dùng hoặc đã chốt trong kỳ!
+                    // Chỉ tick sẵn dịch vụ phòng đang đăng ký dùng hoặc đã chốt trong kỳ
                     $tichChonChotKy = $suDungHienTai ? true : $dangSuDung;
 
                     $bangCauHinhDichVuPhong[] = [
@@ -213,10 +206,7 @@ class SuDungDichVuController extends Controller
         ));
     }
 
-    /**
-     * Thiết lập mới hoặc cập nhật danh sách dịch vụ một phòng cụ thể đang đăng ký sử dụng
-     * (giữ nguyên cấu hình qua các tháng tiếp theo, phân biệt rõ dịch vụ miễn phí theo HĐ và tính phí).
-     */
+    // Lưu danh sách dịch vụ đăng ký cố định cho phòng (tự kế thừa cho các kỳ sau)
     public function luuDangKyTheoPhong(Request $yeuCau)
     {
         $duLieuHopLe = $yeuCau->validate([
@@ -266,7 +256,7 @@ class SuDungDichVuController extends Controller
                     ->where('maDichVu', $dv->maDichVu)
                     ->first();
 
-                // Nếu dịch vụ chưa từng đăng ký và hiện cũng không tích chọn dùng -> bỏ qua không tạo rác DB
+                // Bỏ qua nếu chưa từng đăng ký và không chọn dùng để tránh tạo bản ghi rác
                 if (!$banCu && !$dangSuDung) {
                     continue;
                 }
@@ -303,9 +293,7 @@ class SuDungDichVuController extends Controller
             );
     }
 
-    /**
-     * Chốt chỉ số & số lượng dịch vụ của 1 phòng trong kỳ tháng/năm và tự động phát sinh/đồng bộ Phiếu thu.
-     */
+    // Chốt chỉ số/số lượng dịch vụ kỳ hiện tại và đồng bộ sang phiếu thu
     public function luuTheoHopDong(Request $yeuCau)
     {
         $duLieuHopLe = $yeuCau->validate([
@@ -465,7 +453,7 @@ class SuDungDichVuController extends Controller
                     ]
                 );
 
-                // Đồng bộ luôn vào DangKyDichVu nếu phòng chưa có đăng ký trước đó để giữ cho các tháng sau
+                // Lưu luôn vào DangKyDichVu nếu chưa có để các kỳ sau tự kế thừa
                 if (!$dangKyDv) {
                     DangKyDichVu::create([
                         'maHopDong' => $maHopDong,

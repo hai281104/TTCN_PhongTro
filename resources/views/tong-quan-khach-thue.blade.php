@@ -11,7 +11,6 @@
 </head>
 <body class="h-full font-sans antialiased text-zinc-900 bg-zinc-50" data-mo-modal-mac-dinh="{{ session('moModalKhach', '') }}">
     <div class="min-h-full">
-        <!-- HEADER -->
         <header class="bg-white border-b border-zinc-200 sticky top-0 z-20">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -55,7 +54,6 @@
             </div>
         </header>
 
-        <!-- NỘI DUNG CHÍNH -->
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             @php
                 $urlChanDungToi = $khachThue ? $khachThue->layUrlAnh('chan-dung') : null;
@@ -81,7 +79,6 @@
                 </div>
             @endif
 
-            <!-- THẺ CHÀO MỪNG & TỔNG QUAN NHANH -->
             <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h2 class="text-lg font-semibold text-zinc-900">
@@ -100,9 +97,8 @@
             </div>
 
             @if ($khachThue && $hopDong && $phongTro)
-                <!-- 4 THẺ CHỈ SỐ NHANH -->
+                <!-- Thống kê nhanh -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- Phòng đang thuê -->
                     <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                         <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Phòng đang thuê</div>
                         <div class="text-2xl font-bold text-zinc-900 mt-2">
@@ -113,7 +109,6 @@
                         </div>
                     </div>
 
-                    <!-- Tiền thuê chốt -->
                     <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                         <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Giá thuê phòng</div>
                         <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">
@@ -121,7 +116,6 @@
                         </div>
                     </div>
 
-                    <!-- Tiền đặt cọc -->
                     <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                         <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Tiền cọc giữ chỗ</div>
                         <div class="text-2xl font-bold text-zinc-900 mt-2 tabular-nums">
@@ -129,7 +123,6 @@
                         </div>
                     </div>
 
-                    <!-- Công nợ / Trạng thái phiếu thu -->
                     <div class="bg-white border border-zinc-200 rounded-xl p-5 shadow-xs">
                         <div class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Phiếu thu tháng này</div>
                         @if ($phieuThuChuaThanhToan)
@@ -150,13 +143,11 @@
                     </div>
                 </div>
 
-                <!-- 2 CỘT: CHI TIẾT HỢP ĐỒNG & HỒ SƠ KHÁCH THUÊ -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                    <!-- CỘT 1: HỢP ĐỒNG & ĐIỆN NƯỚC -->
                     <div class="space-y-6">
 
-                        <!-- THÔNG TIN HỢP ĐỒNG -->
+                        <!-- Thông tin hợp đồng -->
                         <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                                 <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Thông tin hợp đồng thuê</h3>
@@ -200,7 +191,7 @@
                             @endif
                         </div>
 
-                        <!-- CHỈ SỐ ĐIỆN NƯỚC GẦN NHẤT -->
+                        <!-- Chỉ số điện nước gần nhất -->
                         <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                             <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider mb-4">Chỉ số điện nước gần nhất</h3>
 
@@ -236,10 +227,9 @@
                         </div>
                     </div>
 
-                    <!-- CỘT 2: HỒ SƠ KHÁCH & NGƯỜI Ở CÙNG -->
                     <div class="space-y-6">
 
-                        <!-- THÔNG TIN HỒ SƠ CÁ NHÂN -->
+                        <!-- Hồ sơ cá nhân -->
                         <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs space-y-4">
                             <div class="flex items-center justify-between gap-2 pb-3 border-b border-zinc-100">
                                 <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">
@@ -300,7 +290,7 @@
                                 </div>
                             @endif
                         </div>
-                        <!-- QUY MÔ & THỂ LOẠI PHÒNG THUÊ -->
+                        <!-- Thông tin phòng thuê -->
                         <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                             <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                                 <h3 class="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Thể loại & Quy mô phòng ở</h3>
@@ -338,7 +328,7 @@
                     </div>
                 </div>
 
-                <!-- THÀNH VIÊN PHÒNG & TỰ KHAI BÁO NGƯỜI Ở CÙNG -->
+                <!-- Thành viên phòng & khai báo ở cùng -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-100">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -348,7 +338,11 @@
                             <span class="the-thong-tin tabular-nums">{{ $danhSachCuDan->count() }}/{{ $phongTro->soNguoiToiDa }} người</span>
                         </div>
 
-                        @if (!$khachThue->choPhepTuKhaiBao)
+                        @if (!$laNguoiDaiDien)
+                            <span class="the-thong-tin the-thong-tin-them self-start sm:self-auto">
+                                Chỉ người đứng tên hợp đồng được gửi khai báo
+                            </span>
+                        @elseif (!$khachThue->choPhepTuKhaiBao)
                             <span class="nhan-trang-thai nhan-trang-thai-nguy-hiem self-start sm:self-auto">
                                 Quyền tự khai báo đang bị khóa
                             </span>
@@ -362,6 +356,10 @@
                                 Phòng đã đủ sức chứa
                             </span>
                         @endif
+                    </div>
+
+                    <div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-[11px] text-zinc-600 leading-relaxed">
+                        <strong class="text-zinc-800">Quy định phân quyền:</strong> Khách thuê đứng tên hợp đồng chỉ có quyền gửi khai báo người ở cùng chờ duyệt và xem thông tin, <strong>không có quyền xóa</strong> (kể cả khi nhập sai hoặc người ở cùng chuyển đi). Khi có sai sót hoặc thay đổi cư trú, vui lòng liên hệ chủ trọ để kiểm duyệt và cập nhật.
                     </div>
 
                     @if (!$khachThue->choPhepTuKhaiBao)
@@ -424,7 +422,7 @@
                                             <th class="px-3.5 py-2.5">Số điện thoại</th>
                                             <th class="px-3.5 py-2.5">Ảnh</th>
                                             <th class="px-3.5 py-2.5 text-center">Trạng thái</th>
-                                            <th class="px-3.5 py-2.5 text-right">Thao tác</th>
+                                            <th class="px-3.5 py-2.5">Phản hồi từ chủ trọ</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-zinc-200 bg-white">
@@ -470,20 +468,16 @@
                                                     @elseif ($kb->trangThaiDuyet === 'DA_DUYET')
                                                         <span class="nhan-trang-thai nhan-trang-thai-thanh-cong">Đã xác nhận</span>
                                                     @else
-                                                        <span class="nhan-trang-thai nhan-trang-thai-nguy-hiem" title="{{ $kb->lyDoTuChoi ?: 'Đã từ chối' }}">Từ chối</span>
+                                                        <span class="nhan-trang-thai nhan-trang-thai-nguy-hiem" title="{{ $kb->lyDoTuChoi ?: 'Không xác nhận' }}">Không xác nhận</span>
                                                     @endif
                                                 </td>
-                                                <td class="px-3.5 py-2.5 text-right">
-                                                    @if ($kb->dangChoDuyet() && (int) $kb->maKhachGui === (int) $khachThue->maKhach)
-                                                        <form action="{{ route('khach-thue.khai-bao-o-cung.huy', $kb->maKhaiBao) }}" method="POST" class="inline">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="nut-thao-tac nut-thao-tac-xoa">
-                                                                Hủy
-                                                            </button>
-                                                        </form>
+                                                <td class="px-3.5 py-2.5 text-zinc-600 text-[11px]">
+                                                    @if ($kb->trangThaiDuyet === 'CHO_DUYET')
+                                                        <span class="text-zinc-500">Đang chờ chủ trọ xác nhận</span>
+                                                    @elseif ($kb->trangThaiDuyet === 'DA_DUYET')
+                                                        <span class="text-emerald-700">Đã thêm vào phòng{{ $kb->ngayDuyet ? ' (' . $kb->ngayDuyet->format('d/m/Y') . ')' : '' }}</span>
                                                     @else
-                                                        <span class="text-zinc-400">-</span>
+                                                        <span class="text-red-700">{{ $kb->lyDoTuChoi ?: 'Chủ trọ không xác nhận yêu cầu này' }}</span>
                                                     @endif
                                                 </td>
                                             </tr>
@@ -499,7 +493,7 @@
                     </div>
                 </div>
 
-                <!-- BẢNG LỊCH SỬ PHIẾU THU & CHI TIẾT CÁC KHOẢN PHÍ -->
+                <!-- Lịch sử phiếu thu -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-6 shadow-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-zinc-100 mb-4">
                         <div>
@@ -552,7 +546,7 @@
                                             </td>
                                         </tr>
 
-                                        <!-- HÀNG CHI TIẾT TỪNG KHOẢN PHÍ (BẬT/TẮT) -->
+                                        <!-- Chi tiết khoản phí (ẩn/hiện khi bấm) -->
                                         <tr id="chiTietHoaDon-{{ $pt->maPhieuThu }}" class="hidden bg-zinc-50 chuyen-dong-chi-tiet">
                                             <td colspan="6" class="px-4 py-3">
                                                 <div class="rounded-lg border border-zinc-200 bg-white p-3 space-y-2">
@@ -612,7 +606,7 @@
                 </div>
 
             @else
-                <!-- TRƯỜNG HỢP CHƯA CÓ HỢP ĐỒNG HOẶC HỒ SƠ -->
+                <!-- Chưa có hợp đồng hiệu lực -->
                 <div class="bg-white border border-zinc-200 rounded-xl p-8 shadow-xs text-center max-w-xl mx-auto space-y-3">
                     <div class="w-12 h-12 rounded-full bg-zinc-100 text-zinc-600 flex items-center justify-center mx-auto">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -632,7 +626,7 @@
         </main>
     </div>
 
-    <!-- MODAL ĐỔI MẬT KHẨU -->
+    <!-- Modal đổi mật khẩu -->
     <div id="modalDoiMatKhau" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
         <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-md w-full p-6">
             <div class="flex items-center justify-between gap-4 pb-3 border-b border-zinc-100 mb-4">
@@ -670,7 +664,7 @@
     </div>
 
     @if ($khachThue)
-        <!-- MODAL CẬP NHẬT ẢNH CÁ NHÂN (CHỤP TRỰC TIẾP / TẢI LÊN) -->
+        <!-- Modal cập nhật ảnh cá nhân -->
         <div id="modalCapNhatAnhCaNhan" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
             <div class="chuyen-dong-modal bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
                 <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">
@@ -721,8 +715,8 @@
         </div>
     @endif
 
-    @if ($khachThue && $hopDong && $khachThue->choPhepTuKhaiBao && $conChoTrong)
-        <!-- MODAL KHÁCH TỰ KHAI BÁO NGƯỜI Ở CÙNG -->
+    @if ($khachThue && $hopDong && $laNguoiDaiDien && $khachThue->choPhepTuKhaiBao && $conChoTrong)
+        <!-- Modal khai báo người ở cùng -->
         <div id="modalKhaiBaoOCung" role="dialog" aria-modal="true" class="hop-thoai-modal modal-an fixed inset-0 z-50 items-center justify-center p-4">
             <div class="chuyen-dong-modal hop-thoai-rong bg-white rounded-2xl border border-zinc-200 shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
                 <div class="px-6 py-4 bg-zinc-50 border-b border-zinc-200 flex items-center justify-between gap-4 shrink-0">

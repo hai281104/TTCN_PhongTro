@@ -53,13 +53,11 @@ class PhieuThuTest extends TestCase
     {
         $chuTro = $this->layTaiKhoanChuTro();
 
-        // 1. Xem danh sách phiếu thu mặc định kèm thanh chuyển tab cụm Dịch vụ
         $this->actingAs($chuTro)->get('/phieu-thu')
             ->assertStatus(200)
             ->assertSee('id="thanhTabDichVu"', false)
             ->assertSee('Quản Lý Phiếu Thu');
 
-        // 2. Tạo phòng + khách + hợp đồng hiệu lực
         $phong = PhongTro::create([
             'soPhong' => 'P_PT_' . substr(uniqid(), -5),
             'soNguoiToiDa' => 2,
@@ -90,7 +88,7 @@ class PhieuThuTest extends TestCase
         $dvDien = DichVu::where('tenDichVu', 'Điện')->firstOrFail();
         $dvWifi = DichVu::where('tenDichVu', 'Wi-Fi')->firstOrFail();
 
-        // Ghi nhận sử dụng dịch vụ cho kỳ 12/2026: 50 kWh x 3500 = 175.000 + Wi-Fi 100.000 = 275.000
+        // Điện 50 kWh (175k) + Wi-Fi (100k) = 275k
         SuDungDichVu::create([
             'maHopDong' => $hd->maHopDong,
             'maDichVu' => $dvDien->maDichVu,
@@ -110,7 +108,6 @@ class PhieuThuTest extends TestCase
             'donGiaApDung' => 100000,
         ]);
 
-        // 3. Lập phiếu thu kỳ 12/2026 -> tự gom Tiền phòng + Dịch vụ ở trạng thái CHUA_THANH_TOAN
         $this->actingAs($chuTro)->post('/phieu-thu/lap-theo-ky', [
             'thang' => 12,
             'nam' => 2026,
@@ -125,14 +122,13 @@ class PhieuThuTest extends TestCase
         $this->assertEquals(275000, (int) $phieuThu->tongTienDichVu);
         $this->assertEquals(3775000, (int) $phieuThu->tongTienPhaiTra);
 
-        // 4. Khi chưa thanh toán -> xuất dưới dạng Phiếu thông báo tiền trọ
+        // Chưa thanh toán thì in ra phiếu báo, chưa phải hóa đơn
         $this->actingAs($chuTro)->get("/phieu-thu/{$phieuThu->maPhieuThu}/xuat-phieu")
             ->assertStatus(200)
             ->assertSee('PHIẾU THÔNG BÁO TIỀN TRỌ HÀNG THÁNG')
             ->assertSee('CHƯA THANH TOÁN')
             ->assertDontSee('HÓA ĐƠN THU TIỀN PHÒNG &amp; DỊCH VỤ', false);
 
-        // 5. Khách trả tiền -> xác nhận chuyển DA_THANH_TOAN và ghi nhận ngayThanhToan
         $this->actingAs($chuTro)->patch("/phieu-thu/{$phieuThu->maPhieuThu}/thanh-toan", [
             'phuongThucThanhToan' => 'CHUYEN_KHOAN',
             'ngayThanhToan' => '2026-12-05',
@@ -145,18 +141,16 @@ class PhieuThuTest extends TestCase
         $this->assertEquals('CHUYEN_KHOAN', $phieuThu->phuongThucThanhToan);
         $this->assertEquals('2026-12-05', $phieuThu->ngayThanhToan->format('Y-m-d'));
 
-        // 6. Sau khi đã thanh toán -> xuất Hóa đơn từ phiếu thu
         $this->actingAs($chuTro)->get("/phieu-thu/{$phieuThu->maPhieuThu}/xuat-phieu?loai=hoa-don")
             ->assertStatus(200)
             ->assertSee('HÓA ĐƠN THU TIỀN PHÒNG &amp; DỊCH VỤ', false)
             ->assertSee('ĐÃ THANH TOÁN');
 
-        // 7. Chặn xóa phiếu thu đã thanh toán
+        // Không cho xóa phiếu đã thanh toán
         $this->actingAs($chuTro)->delete("/phieu-thu/{$phieuThu->maPhieuThu}")
             ->assertSessionHas('thongBaoLoi');
         $this->assertDatabaseHas('PhieuThu', ['maPhieuThu' => $phieuThu->maPhieuThu]);
 
-        // 8. Cho phép xóa phiếu thu chưa thanh toán
         $phieuChuaThu = PhieuThu::create([
             'maHopDong' => $hd->maHopDong,
             'thang' => 11,
@@ -208,7 +202,7 @@ class PhieuThuTest extends TestCase
             ->sum('donGia');
         $this->assertGreaterThan(0, $tongCoDinhDanhMuc);
 
-        // 1. Lập phiếu thu với tùy chọn fallback dịch vụ cố định khi phòng chưa khai báo đăng ký dịch vụ
+        // Phòng chưa đăng ký dịch vụ -> fallback áp các dịch vụ cố định đang bật
         $this->actingAs($chuTro)->post('/phieu-thu/lap-theo-ky', [
             'thang' => 12,
             'nam' => 2026,
@@ -221,14 +215,14 @@ class PhieuThuTest extends TestCase
         $this->assertEquals(3000000, (int) $phieuThu->tienPhong);
         $this->assertEquals($tongCoDinhDanhMuc, (int) $phieuThu->tongTienDichVu);
 
-        // 2. Bắt buộc nhập lý do khi chỉnh sửa thủ công phiếu thu
+        // Sửa tay phiếu thu bắt buộc nhập lý do
         $this->actingAs($chuTro)->put("/phieu-thu/{$phieuThu->maPhieuThu}", [
             'tienPhong' => '2.800.000',
             'tienDieuChinh' => '-50.000',
             'lyDoDieuChinh' => '',
         ])->assertSessionHasErrors(['lyDoDieuChinh']);
 
-        // 3. Chỉnh sửa thủ công thành công khi khách khiếu nại (lưu vào cột riêng tienDieuChinh để bảo toàn tuyệt đối)
+        // Lưu khoản giảm trừ vào cột tienDieuChinh riêng để không bị ghi đè khi tính lại dịch vụ
         $giamTruDichVu = 80000 - $tongCoDinhDanhMuc;
         $this->actingAs($chuTro)->put("/phieu-thu/{$phieuThu->maPhieuThu}", [
             'tienPhong' => '2.800.000',
@@ -246,7 +240,7 @@ class PhieuThuTest extends TestCase
         $this->assertEquals(2880000, (int) $phieuThu->tongTienPhaiTra);
         $this->assertStringContainsString('[Điều chỉnh khiếu nại]:', $phieuThu->ghiChu);
 
-        // 4. Lập lại hàng loạt toàn nhà trọ không làm mất số tiền đã điều chỉnh khiếu nại
+        // Chạy lập hàng loạt lại không được làm mất khoản đã điều chỉnh
         $this->actingAs($chuTro)->post('/phieu-thu/lap-theo-ky', [
             'thang' => 12,
             'nam' => 2026,
@@ -256,7 +250,6 @@ class PhieuThuTest extends TestCase
         $phieuThu->refresh();
         $this->assertEquals(2880000, (int) $phieuThu->tongTienPhaiTra);
 
-        // 5. Xác nhận thanh toán vẫn giữ nguyên số tiền sau điều chỉnh khiếu nại và hiển thị rõ trên hóa đơn
         $this->actingAs($chuTro)->patch("/phieu-thu/{$phieuThu->maPhieuThu}/thanh-toan", [
             'phuongThucThanhToan' => 'TIEN_MAT',
             'ngayThanhToan' => '2026-12-28',
@@ -282,7 +275,7 @@ class PhieuThuTest extends TestCase
         $dvRac = DichVu::where('tenDichVu', 'Rác')->firstOrFail();
         $dvGiuXe = DichVu::where('tenDichVu', 'Giữ xe máy')->firstOrFail();
 
-        // Phòng 1: Wi-Fi miễn phí theo HĐ, Giữ xe 2 chiếc (200k), KHÔNG dùng Rác
+        // Phòng 1: Wi-Fi miễn phí, giữ xe 2 chiếc, không dùng rác
         $phong1 = PhongTro::create([
             'soPhong' => 'P_BATCH1_' . substr(uniqid(), -4),
             'soNguoiToiDa' => 2,
@@ -323,7 +316,7 @@ class PhieuThuTest extends TestCase
             'dangSuDung' => 1,
         ]);
 
-        // Phòng 2: Wi-Fi tính phí (100k) + Rác tính phí (30k), KHÔNG gửi xe máy
+        // Phòng 2: Wi-Fi + rác tính phí, không gửi xe
         $phong2 = PhongTro::create([
             'soPhong' => 'P_BATCH2_' . substr(uniqid(), -4),
             'soNguoiToiDa' => 2,
@@ -364,7 +357,7 @@ class PhieuThuTest extends TestCase
             'dangSuDung' => 1,
         ]);
 
-        // 1. Chạy phát sinh phiếu thu tự động hàng loạt cuối tháng (không truyền maHopDong) cho kỳ 01/2027
+        // Lập phiếu thu hàng loạt toàn nhà trọ kỳ 01/2027
         $this->actingAs($chuTro)->post('/phieu-thu/lap-theo-ky', [
             'thang' => 1,
             'nam' => 2027,
@@ -374,7 +367,7 @@ class PhieuThuTest extends TestCase
         $phieu1 = PhieuThu::where('maHopDong', $hd1->maHopDong)->theoKy(1, 2027)->firstOrFail();
         $phieu2 = PhieuThu::where('maHopDong', $hd2->maHopDong)->theoKy(1, 2027)->firstOrFail();
 
-        // Phòng 1: Giữ xe 2 * 100k = 200k, Wi-Fi miễn phí = 0đ, Rác không đăng ký nên không bị áp nhầm
+        // Phòng 1 chỉ tính giữ xe, Wi-Fi miễn phí 0đ và không áp nhầm rác
         $giaGiuXe = (int) $dvGiuXe->donGia;
         $giaWifi = (int) $dvWifi->donGia;
         $giaRac = (int) $dvRac->donGia;
@@ -387,7 +380,6 @@ class PhieuThuTest extends TestCase
             'nam' => 2027,
         ]);
 
-        // Phòng 2: Wi-Fi + Rác, không bị tính tiền Giữ xe máy
         $this->assertEquals($giaWifi + $giaRac, (int) $phieu2->tongTienDichVu);
         $this->assertDatabaseMissing('SuDungDichVu', [
             'maHopDong' => $hd2->maHopDong,
@@ -396,8 +388,7 @@ class PhieuThuTest extends TestCase
             'nam' => 2027,
         ]);
 
-        // 2. Mở giao diện chỉnh sửa trực tiếp Phiếu thu của Phòng 1 để xử lý khiếu nại:
-        //    Khách báo đã ngưng gửi xe trước kỳ chốt -> bỏ dòng Giữ xe máy + đồng bộ ngưng cho tháng sau + giảm trừ 100.000 đ
+        // Sửa trực tiếp phiếu Phòng 1: bỏ giữ xe (đồng bộ ngưng ở DangKyDichVu) và giảm trừ 100k
         $this->actingAs($chuTro)->get("/phieu-thu/{$phieu1->maPhieuThu}/chinh-sua")
             ->assertStatus(200)
             ->assertSee('Chỉnh sửa trực tiếp Phiếu thu', false)
@@ -424,7 +415,6 @@ class PhieuThuTest extends TestCase
         ])->assertRedirect('/phieu-thu?thang=1&nam=2027')
             ->assertSessionHas('thongBaoThanhCong');
 
-        // Dòng Giữ xe đã bị gỡ khỏi phiếu thu kỳ 01/2027 và ngưng luôn trong DangKyDichVu cho các tháng sau
         $this->assertDatabaseMissing('SuDungDichVu', [
             'maHopDong' => $hd1->maHopDong,
             'maDichVu' => $dvGiuXe->maDichVu,
@@ -442,7 +432,7 @@ class PhieuThuTest extends TestCase
         $this->assertEquals(-100000, (int) $phieu1->tienDieuChinh);
         $this->assertEquals(2900000, (int) $phieu1->tongTienPhaiTra);
 
-        // 3. Kể cả khi chốt thêm chỉ số Điện sau đó, trigger CSDL chỉ cộng tongTienDichVu chứ KHÔNG làm mất khoản giảm trừ khiếu nại (-100k)
+        // Chốt thêm điện sau đó chỉ cộng tongTienDichVu, giữ nguyên tienDieuChinh (-100k)
         SuDungDichVu::create([
             'maHopDong' => $hd1->maHopDong,
             'maDichVu' => $dvDien->maDichVu,
@@ -500,13 +490,11 @@ class PhieuThuTest extends TestCase
 
         $soDichVuDanhMucTruoc = DichVu::count();
 
-        // 1. Màn hình chỉnh sửa hiển thị khung Khoản phát sinh ngoài danh mục
         $this->actingAs($chuTro)->get("/phieu-thu/{$phieuThu->maPhieuThu}/chinh-sua")
             ->assertStatus(200)
             ->assertSee('id="khungKhoanPhatSinhPhieu"', false)
             ->assertSee('id="nutThemKhoanPhatSinh"', false);
 
-        // 2. Thêm 2 khoản phát sinh lẻ không có trong Danh mục dịch vụ
         $this->actingAs($chuTro)->put("/phieu-thu/{$phieuThu->maPhieuThu}", [
             'tienPhong' => '3000000',
             'tienDieuChinh' => '0',
@@ -531,14 +519,14 @@ class PhieuThuTest extends TestCase
         ])->assertRedirect('/phieu-thu?thang=2&nam=2027')
             ->assertSessionHas('thongBaoThanhCong');
 
-        // Không làm tăng số lượng dịch vụ trong Danh mục dịch vụ chung
+        // Khoản phát sinh lẻ không được thêm vào danh mục dịch vụ chung
         $this->assertEquals($soDichVuDanhMucTruoc, DichVu::count());
 
         $phieuThu->refresh();
         $this->assertEquals(270000, (int) $phieuThu->tongTienPhatSinh);
         $this->assertEquals(3270000, (int) $phieuThu->tongTienPhaiTra);
 
-        // 3. Bảng danh sách phiếu thu chỉ hiện tóm tắt gọn (không nhồi chi tiết từng khoản vào bảng), bấm xem chi tiết mới tải đầy đủ
+        // Bảng danh sách chỉ hiện tổng phát sinh, chi tiết load qua API khi xem phiếu
         $this->actingAs($chuTro)->get('/phieu-thu?thang=2&nam=2027')
             ->assertStatus(200)
             ->assertSee('Phát sinh: +270.000 đ')
@@ -567,7 +555,7 @@ class PhieuThuTest extends TestCase
             ->assertSee('Khoản phát sinh ngoài danh mục:')
             ->assertSee('3.270.000 đ');
 
-        // 4. Chốt thêm dịch vụ danh mục (Điện) không làm mất tổng khoản phát sinh ngoài danh mục
+        // Chốt thêm Điện không làm mất tongTienPhatSinh
         $dvDien = DichVu::where('tenDichVu', 'Điện')->firstOrFail();
         SuDungDichVu::create([
             'maHopDong' => $hd->maHopDong,
@@ -585,7 +573,7 @@ class PhieuThuTest extends TestCase
         $this->assertEquals(270000, (int) $phieuThu->tongTienPhatSinh);
         $this->assertEquals(3340000, (int) $phieuThu->tongTienPhaiTra);
 
-        // 5. Xóa bớt 1 khoản phát sinh trên phiếu thu -> tự cập nhật lại tổng tiền
+        // Xóa bớt 1 khoản phát sinh -> trigger tự tính lại tongTienPhatSinh
         $this->actingAs($chuTro)->put("/phieu-thu/{$phieuThu->maPhieuThu}", [
             'tienPhong' => '3000000',
             'tienDieuChinh' => '0',

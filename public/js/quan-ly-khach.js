@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Quản lý danh sách dòng mối quan hệ nhiều-nhiều khi tạo hồ sơ khách mới
+    // Thêm/xóa dòng mối quan hệ khi tạo khách mới
     const khungQuanHeThem = document.getElementById('khungMoiQuanHeThem');
     const nutThemDongQuanHe = document.getElementById('nutThemDongQuanHe');
     const dsDongQuanHe = document.getElementById('danhSachDongQuanHeThem');
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 danhSachLoaiQuanHe = parsed;
             }
         } catch (e) {
-            // Giữ nguyên danh sách gợi ý mặc định nếu JSON không hợp lệ
+            // Fallback về danh sách mặc định nếu JSON lỗi
         }
     }
 
@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // MODAL SỬA KHÁCH THUÊ
+    // Modal sửa khách thuê
     const modalSua = document.getElementById('modalSuaKhach');
     const bieuMauSua = document.getElementById('bieuMauSuaKhach');
     const oHoTenSua = document.getElementById('hoTenSua');
@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // MODAL CHI TIẾT KHÁCH THUÊ
+    // Modal chi tiết khách thuê
     const modalChiTiet = document.getElementById('modalChiTietKhach');
     const tieuDeChiTiet = document.getElementById('chiTietTenKhach');
     const noiDungChiTiet = document.getElementById('noiDungChiTietKhach');

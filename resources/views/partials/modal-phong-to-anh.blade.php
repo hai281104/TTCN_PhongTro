@@ -1,4 +1,4 @@
-<!-- MODAL PHÓNG TO HÌNH ẢNH HỒ SƠ (CHÂN DUNG / CCCD) -->
+<!-- Modal phóng to ảnh -->
 <div id="modalPhongToAnh" role="dialog" aria-modal="true" aria-labelledby="tieuDePhongToAnh" class="hop-thoai-modal-anh modal-an fixed inset-0 z-[80] items-center justify-center p-4">
     <div class="khung-anh-phong-to relative max-w-4xl w-full flex flex-col items-center gap-3">
         <div class="w-full flex items-center justify-between gap-3 text-white text-xs px-1">

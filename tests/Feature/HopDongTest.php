@@ -110,14 +110,13 @@ class HopDongTest extends TestCase
         $hopDongMoi = HopDong::where('maPhong', $phong->maPhong)->first();
         $phanHoi->assertRedirect("/hop-dong/{$hopDongMoi->maHopDong}");
 
-        // Kiểm tra tự động ghi nhận người đại diện vào LichSuCuTru
         $this->assertDatabaseHas('LichSuCuTru', [
             'maHopDong' => $hopDongMoi->maHopDong,
             'maKhach' => $khach->maKhach,
             'ngayRoiDi' => null,
         ]);
 
-        // Kiểm tra trigger CSDL tự động chuyển trạng thái phòng sang DANG_THUE
+        // Trigger DB phải tự đổi phòng sang DANG_THUE
         $phongCapNhat = $phong->fresh();
         $this->assertEquals('DANG_THUE', $phongCapNhat->trangThaiPhong);
     }
@@ -272,7 +271,7 @@ class HopDongTest extends TestCase
             'ngayRoiDi' => '2026-11-30',
         ]);
 
-        // Kiểm tra trigger CSDL tự động chuyển trạng thái phòng về TRONG
+        // Trigger DB tự trả phòng về TRONG
         $this->assertEquals('TRONG', $phong->fresh()->trangThaiPhong);
     }
 
@@ -335,7 +334,7 @@ class HopDongTest extends TestCase
             $noiDung = $phanHoi->getContent();
             $phanHoi->assertSee('id="khungThongTinPhongHopDong"', false);
 
-            // Kiểm tra riêng vùng #hopChonPhong chỉ chứa phòng trống, không chứa phòng sắp trả
+            // Vùng #hopChonPhong chỉ được liệt kê phòng trống, không có phòng sắp trả
             $khopHopChon = [];
             $timThay = preg_match('/id="hopChonPhong"(.*?)id="hopChonKhach"/s', $noiDung, $khopHopChon);
             $this->assertEquals(1, $timThay);
@@ -345,7 +344,6 @@ class HopDongTest extends TestCase
             $this->assertStringNotContainsString('Phòng ' . $phongSapTra->soPhong, $noiDungHopChon);
             $this->assertStringNotContainsString('Sắp trả', $noiDungHopChon);
 
-            // Kiểm tra thuộc tính JSON data-du-lieu-phong trên HTML chứa đủ dữ liệu xem chi tiết phòng
             $khopJson = [];
             $coJson = preg_match("/id=\"chonMaPhong\"[^>]*data-du-lieu-phong='([^']*)'/", $noiDung, $khopJson);
             $this->assertEquals(1, $coJson);

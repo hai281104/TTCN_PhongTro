@@ -231,7 +231,6 @@ class PhongTroTest extends TestCase
             'trangThaiPhong' => 'DANG_SUA_CHUA',
         ]);
 
-        // Đổi ngược lại về TRONG
         $this->actingAs($chuTro)->patch("/phong-tro/{$phong->maPhong}/trang-thai");
         $this->assertDatabaseHas('PhongTro', [
             'maPhong' => $phong->maPhong,

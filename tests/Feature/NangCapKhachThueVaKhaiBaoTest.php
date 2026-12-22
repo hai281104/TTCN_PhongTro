@@ -99,7 +99,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
             'dangHoatDong' => 1,
         ]);
 
-        // Tạo hồ sơ trẻ nhỏ không có CCCD/SĐT, liên kết đồng thời với cả cha và mẹ (nhiều-nhiều)
+        // Tạo trẻ nhỏ không CCCD/SĐT, gắn quan hệ đồng thời với cả cha và mẹ
         $resTao = $this->actingAs($chuTro)->post('/khach-thue', [
             'hoTen' => 'Bé Nguyễn Minh Khôi',
             'ngaySinh' => '2020-04-10',
@@ -118,7 +118,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         $this->assertNull($treNho->soDienThoai);
         $this->assertTrue($treNho->laTreNho());
 
-        // Kiểm tra lưu đúng cả hai chiều và suy luận Cha / Mẹ theo giới tính
+        // Tự sinh chiều ngược lại (Cha/Mẹ suy theo giới tính)
         $this->assertDatabaseHas('MoiQuanHeKhach', [
             'maKhachNguon' => $treNho->maKhach,
             'maKhachDich' => $cha->maKhach,
@@ -135,7 +135,6 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
             'loaiQuanHe' => 'Mẹ',
         ]);
 
-        // Lọc theo trạng thái chưa có CCCD và mở trang chi tiết hồ sơ khách
         $this->actingAs($chuTro)->get('/khach-thue?trangThaiCCCD=CHUA_CO_CCCD&tuKhoa=Minh+Khôi')
             ->assertStatus(200)
             ->assertSee('Bé Nguyễn Minh Khôi');
@@ -149,7 +148,6 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
             ->assertJson(['thanhCong' => true])
             ->assertJsonFragment(['loaiQuanHe' => 'Cha']);
 
-        // Xóa mối quan hệ hai chiều với mẹ
         $this->actingAs($chuTro)->delete("/khach-thue/{$treNho->maKhach}/moi-quan-he/{$me->maKhach}")
             ->assertSessionHas('thongBaoThanhCong');
         $this->assertDatabaseMissing('MoiQuanHeKhach', [
@@ -157,7 +155,6 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
             'maKhachDich' => $me->maKhach,
         ]);
 
-        // Thêm trực tiếp trẻ nhỏ chưa có CCCD vào hợp đồng
         $this->actingAs($chuTro)->post('/khach-o-cung', [
             'maHopDong' => $bo['hopDong']->maHopDong,
             'hoTen' => 'Bé Em Chưa Có CCCD',
@@ -195,7 +192,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
 
         MoiQuanHeKhach::luuHaiChieu($nguoiThan->maKhach, $daiDien->maKhach, 'Vợ');
 
-        // API mặc định theo maHopDong chỉ trả về người có mối quan hệ
+        // Phạm vi lien_ket chỉ trả về người có quan hệ với đại diện HĐ
         $this->actingAs($chuTro)
             ->getJson("/khach-thue/danh-sach-chon?maHopDong={$hopDong->maHopDong}&phamVi=lien_ket")
             ->assertStatus(200)
@@ -213,7 +210,6 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
                 'maKhach' => $nguoiNgoai->maKhach,
             ]);
 
-        // Tìm người ngoài theo từ khóa vẫn chọn được bình thường
         $truyVanTim = http_build_query([
             'maHopDong' => $hopDong->maHopDong,
             'phamVi' => 'nguoi_ngoai',
@@ -230,13 +226,13 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
                 'maKhach' => $nguoiThan->maKhach,
             ]);
 
-        // Trang /khach-o-cung không nhồi danh sách toàn bộ khách rảnh vào DOM
+        // Không render sẵn toàn bộ khách rảnh ra DOM
         $this->actingAs($chuTro)->get('/khach-o-cung')
             ->assertStatus(200)
             ->assertDontSee('Phạm Người Ngoài Không Quan Hệ')
             ->assertDontSee('Lê Người Thân Liên Kết');
 
-        // Trang chi tiết hợp đồng chỉ đổ người có quan hệ sẵn vào dropdown select
+        // Chi tiết HĐ chỉ đổ sẵn người có quan hệ vào select
         $this->actingAs($chuTro)->get("/hop-dong/{$hopDong->maHopDong}")
             ->assertStatus(200)
             ->assertSee('Lê Người Thân Liên Kết')
@@ -248,21 +244,18 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         $bo = $this->taoBoPhongVaDaiDien(2, true);
         $taiKhoan = $bo['taiKhoan'];
 
-        // Sai mật khẩu hiện tại
         $this->actingAs($taiKhoan)->post('/tai-khoan/doi-mat-khau', [
             'matKhauHienTai' => 'sai-mat-khau',
             'matKhauMoi' => 'moi123456',
             'matKhauMoi_confirmation' => 'moi123456',
         ])->assertSessionHasErrors(['matKhauHienTai']);
 
-        // Xác nhận không khớp
         $this->actingAs($taiKhoan)->post('/tai-khoan/doi-mat-khau', [
             'matKhauHienTai' => 'matkhau123',
             'matKhauMoi' => 'moi123456',
             'matKhauMoi_confirmation' => 'khac123456',
         ])->assertSessionHasErrors(['matKhauMoi']);
 
-        // Đổi hợp lệ
         $this->actingAs($taiKhoan)->post('/tai-khoan/doi-mat-khau', [
             'matKhauHienTai' => 'matkhau123',
             'matKhauMoi' => 'matkhaumoi789',
@@ -283,7 +276,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         $daiDien = $bo['daiDien'];
         $hopDong = $bo['hopDong'];
 
-        // 1. Khách tự khai báo trẻ nhỏ chưa có CCCD kèm ảnh chân dung & CCCD
+        // Khách gửi khai báo trẻ nhỏ kèm ảnh
         $resGui = $this->actingAs($taiKhoan)->post('/khach-thue/khai-bao-o-cung', [
             'hoTen' => 'Nguyễn Bé Bo',
             'ngaySinh' => '2021-06-01',
@@ -297,7 +290,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         ]);
         $resGui->assertSessionHasNoErrors()->assertSessionHas('thongBaoThanhCong');
 
-        // Chưa duyệt -> KHÔNG tồn tại trong bảng chính thức KhachThue / LichSuCuTru
+        // Chưa duyệt thì chưa ghi vào bảng chính thức
         $this->assertDatabaseMissing('KhachThue', ['hoTen' => 'Nguyễn Bé Bo']);
         $this->assertEquals(1, $hopDong->fresh()->soLuongNguoi);
 
@@ -306,11 +299,9 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         Storage::disk('local')->assertExists($khaiBao->anhChanDung);
         Storage::disk('local')->assertExists($khaiBao->anhCCCDMatTruoc);
 
-        // Trang duyệt khai báo hiển thị được cho chủ trọ, chặn khách thuê (403)
         $this->actingAs($taiKhoan)->get('/khai-bao-o-cung')->assertStatus(403);
         $this->actingAs($chuTro)->get('/khai-bao-o-cung')->assertStatus(200)->assertSee('Nguyễn Bé Bo');
 
-        // 2. Chủ trọ sửa chính tả trước khi duyệt
         $this->actingAs($chuTro)->put("/khai-bao-o-cung/{$khaiBao->maKhaiBao}", [
             'hoTen' => 'Nguyễn Minh Bo',
             'ngaySinh' => '2021-06-01',
@@ -321,7 +312,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
             'ngayVaoO' => '2026-10-15',
         ])->assertSessionHas('thongBaoThanhCong');
 
-        // 3. Chủ trọ xác nhận duyệt -> lưu vào KhachThue, LichSuCuTru, MoiQuanHeKhach và sao chép ảnh độc lập
+        // Duyệt xong phải tạo hồ sơ chính thức, lịch sử cư trú, quan hệ và copy riêng file ảnh
         $this->actingAs($chuTro)->patch("/khai-bao-o-cung/{$khaiBao->maKhaiBao}/duyet")
             ->assertSessionHas('thongBaoThanhCong');
 
@@ -341,14 +332,14 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
             'loaiQuanHe' => 'Con',
         ]);
 
-        // Xóa bản ghi log khai báo không ảnh hưởng ảnh và hồ sơ chính thức
+        // Xóa log khai báo không được làm mất ảnh của hồ sơ chính thức
         $anhGocKhaiBao = $khaiBao->anhChanDung;
         $this->actingAs($chuTro)->delete("/khai-bao-o-cung/{$khaiBao->maKhaiBao}")
             ->assertSessionHas('thongBaoThanhCong');
         Storage::disk('local')->assertMissing($anhGocKhaiBao);
         Storage::disk('local')->assertExists($khachChinhThuc->anhChanDung);
 
-        // 4. Luồng từ chối khai báo
+        // Từ chối khai báo
         $this->actingAs($taiKhoan)->post('/khach-thue/khai-bao-o-cung', [
             'hoTen' => 'Người Khai Báo Sai',
             'ngaySinh' => '2000-01-01',
@@ -363,7 +354,7 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         $this->assertEquals(KhaiBaoNguoiOCung::TRANG_THAI_TU_CHOI, $kbTuChoi->fresh()->trangThaiDuyet);
         $this->assertDatabaseMissing('KhachThue', ['hoTen' => 'Người Khai Báo Sai']);
 
-        // 5. Khóa quyền tự khai báo của khách -> bị chặn khi gửi tiếp (403 JSON)
+        // Khóa quyền tự khai báo -> gửi tiếp phải trả 403
         $this->actingAs($chuTro)->patch("/khach-thue/{$daiDien->maKhach}/quyen-khai-bao", [
             'choPhepTuKhaiBao' => 0,
             'lyDoKhoaKhaiBao' => 'Khai báo sai nhiều lần',
@@ -378,7 +369,6 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         ])->assertStatus(403);
         $this->assertDatabaseMissing('KhaiBaoNguoiOCung', ['hoTen' => 'Không Được Phép Gửi']);
 
-        // Mở khóa lại quyền khai báo
         $this->actingAs($chuTro)->patch("/khach-thue/{$daiDien->maKhach}/quyen-khai-bao", [
             'choPhepTuKhaiBao' => 1,
         ])->assertSessionHas('thongBaoThanhCong');
@@ -393,7 +383,6 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         $bo1 = $this->taoBoPhongVaDaiDien(2, true);
         $bo2 = $this->taoBoPhongVaDaiDien(2, true);
 
-        // Khách 1 chụp ảnh chân dung và tải CCCD cá nhân
         $this->actingAs($bo1['taiKhoan'])->post('/khach-thue/hinh-anh-ca-nhan', [
             'anhChanDungChup' => UploadedFile::fake()->image('selfie.jpg', 240, 240),
             'anhCCCDMatTruoc' => UploadedFile::fake()->image('front.jpg', 400, 260),
@@ -403,14 +392,11 @@ class NangCapKhachThueVaKhaiBaoTest extends TestCase
         $khach1 = $bo1['daiDien']->fresh();
         $urlTruoc = route('tep-ho-so.khach-thue', [$khach1->maKhach, 'cccd-mat-truoc']);
 
-        // Khách chưa đăng nhập -> redirect đăng nhập
+        // Chỉ chủ trọ và chính chủ hồ sơ mới xem được ảnh giấy tờ
         $this->app['auth']->guard()->logout();
         $this->get($urlTruoc)->assertRedirect('/dang-nhap');
-        // Chủ trọ -> 200
         $this->actingAs($chuTro)->get($urlTruoc)->assertStatus(200);
-        // Chính khách 1 -> 200
         $this->actingAs($bo1['taiKhoan'])->get($urlTruoc)->assertStatus(200);
-        // Khách phòng khác -> 403
         $this->actingAs($bo2['taiKhoan'])->get($urlTruoc)->assertStatus(403);
     }
 }

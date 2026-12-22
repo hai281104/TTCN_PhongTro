@@ -31,7 +31,6 @@ class LoaiPhong extends Model
         'dangHoatDong' => 'boolean',
     ];
 
-    // Danh sách các phòng trọ thuộc thể loại này
     public function phongTro()
     {
         return $this->hasMany(PhongTro::class, 'maLoaiPhong', 'maLoaiPhong');

@@ -152,7 +152,7 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
         ]);
         $phanHoiSai->assertSessionHasErrors(['ngayBatDau']);
 
-        // Trigger CSDL cũng phải chặn nếu tạo trực tiếp với ngày chồng chéo
+        // Chặn cả ở tầng trigger DB nếu insert trực tiếp với ngày chồng chéo
         try {
             HopDong::create([
                 'maPhong' => $phong->maPhong,
@@ -168,7 +168,6 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
             $this->assertStringContainsString('chồng chéo', $e->getMessage());
         }
 
-        // Ký nối tiếp hợp lệ khi ngayBatDau > ngayKetThucCu
         $phanHoiDung = $this->actingAs($chuTro)->post('/hop-dong', [
             'maPhong' => $phong->maPhong,
             'maKhach' => $khachMoi->maKhach,
@@ -184,7 +183,7 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
             'trangThaiHD' => HopDong::TRANG_THAI_CHO_HIEU_LUC,
         ]);
 
-        // Thanh lý hợp đồng cũ -> vì có HĐ chờ hiệu lực nên phòng chuyển SAP_THUE (không về TRONG)
+        // Thanh lý HĐ cũ khi đã có HĐ chờ -> phòng chuyển SAP_THUE thay vì TRONG
         $hdCu->update(['trangThaiHD' => HopDong::TRANG_THAI_DA_THANH_LY]);
         $this->assertEquals(PhongTro::TRANG_THAI_SAP_THUE, $phong->fresh()->trangThaiPhong);
     }
@@ -269,7 +268,7 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
             $this->assertStringContainsString('uq_mot_khach_dang_o', $e->getMessage());
         }
 
-        // Báo rời đi ở HĐ 1 -> soLuongNguoi tự giảm về 1, và khách có thể vào ở HĐ 2
+        // Rời HĐ 1 xong thì soLuongNguoi giảm về 1 và khách được phép sang HĐ 2
         $cuTru1->update(['ngayRoiDi' => '2026-09-30']);
         $this->assertEquals(1, $hd1->fresh()->soLuongNguoi);
 
@@ -283,7 +282,6 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
         $this->assertNotNull($cuTru2->maCuTru);
         $this->assertEquals(1, $hd2->fresh()->soLuongNguoi);
 
-        // Xác nhận còn đủ lịch sử cả 2 đợt
         $this->assertEquals(2, $khachChuyenPhong->lichSuCuTru()->count());
     }
 
@@ -329,7 +327,7 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
         ]);
         $this->assertNotNull($cuTruCu->maCuTru);
 
-        // Người ở cùng (không phải đại diện ký HĐ) được phép vào cư trú dù chưa có CCCD/SĐT (vd: trẻ nhỏ)
+        // Người ở cùng (không phải đại diện) được phép thiếu CCCD/SĐT
         $cuTruKhongCCCD = LichSuCuTru::create([
             'maHopDong' => $hd->maHopDong,
             'maKhach' => $khachThieuCCCD->maKhach,
@@ -383,7 +381,6 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
             $this->assertStringContainsString('Chỉ số mới', $e->getMessage());
         }
 
-        // Tạo phiếu thu trước với tổng dịch vụ = 0
         $phieuThu = PhieuThu::create([
             'maHopDong' => $hopDong->maHopDong,
             'thang' => 11,
@@ -393,7 +390,7 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
             'trangThai' => PhieuThu::TRANG_THAI_CHUA_THANH_TOAN,
         ]);
 
-        // Thêm sử dụng điện: truyền soLuong = 0 -> trigger tự tính = 150 - 100 = 50
+        // Truyền soLuong = 0 để test trigger tự tính chiSoMoi - chiSoCu
         $sdDien = SuDungDichVu::create([
             'maHopDong' => $hopDong->maHopDong,
             'maDichVu' => $dvDien->maDichVu,
@@ -409,12 +406,10 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
         $this->assertEquals(50, (float) $sdDien->soLuong);
         $this->assertEquals(175000, (int) $sdDien->thanhTien);
 
-        // Kiểm tra trigger tự đồng bộ PhieuThu.tongTienDichVu và tongTienPhaiTra
         $phieuThu->refresh();
         $this->assertEquals(175000, (int) $phieuThu->tongTienDichVu);
         $this->assertEquals(3175000, (int) $phieuThu->tongTienPhaiTra);
 
-        // Thêm thêm dịch vụ cố định -> PhieuThu cập nhật tiếp
         SuDungDichVu::create([
             'maHopDong' => $hopDong->maHopDong,
             'maDichVu' => $dvCoDinh->maDichVu,
@@ -427,7 +422,7 @@ class CoSoDuLieuGiaiDoan1Test extends TestCase
         $this->assertEquals(275000, (int) $phieuThu->tongTienDichVu);
         $this->assertEquals(3275000, (int) $phieuThu->tongTienPhaiTra);
 
-        // Thanh toán phiếu thu -> tự điền ngayThanhToan và khóa sửa SuDungDichVu
+        // Thanh toán xong phải tự điền ngayThanhToan và khóa sửa SuDungDichVu
         $phieuThu->update(['trangThai' => PhieuThu::TRANG_THAI_DA_THANH_TOAN]);
         $this->assertNotNull($phieuThu->fresh()->ngayThanhToan);
 

@@ -84,6 +84,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [HopDongController::class, 'danhSach'])->name('danh-sach');
             Route::post('/', [HopDongController::class, 'taoMoi'])->name('tao-moi');
             Route::get('/{maHopDong}', [HopDongController::class, 'chiTiet'])->name('chi-tiet');
+            Route::get('/{maHopDong}/chinh-sua', [HopDongController::class, 'hienThiChinhSua'])->name('chinh-sua');
+            Route::put('/{maHopDong}', [HopDongController::class, 'capNhat'])->name('cap-nhat');
+            Route::post('/{maHopDong}/nguoi-o-cung', [NguoiOCungController::class, 'themNhieuVaoHopDong'])->name('nguoi-o-cung.them-nhieu');
             Route::patch('/{maHopDong}/ket-thuc', [HopDongController::class, 'ketThuc'])->name('ket-thuc');
         });
 

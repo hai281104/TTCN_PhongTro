@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Auth;
 
 class TongQuanController extends Controller
 {
-    // Hiển thị bảng điều khiển tổng quan dành cho chủ trọ.
     public function tongQuanChuTro()
     {
         $tongSoPhong = PhongTro::where('dangHoatDong', 1)->count();
@@ -25,7 +24,6 @@ class TongQuanController extends Controller
         $phongSuaChua = PhongTro::where('dangHoatDong', 1)->where('trangThaiPhong', PhongTro::TRANG_THAI_DANG_SUA_CHUA)->count();
         $tongKhachThue = KhachThue::where('dangHoatDong', 1)->count();
 
-        // Thống kê phiếu thu, công nợ chưa thanh toán và yêu cầu khai báo chờ duyệt
         $tongTienNo = PhieuThu::where('trangThai', PhieuThu::TRANG_THAI_CHUA_THANH_TOAN)->sum('tongTienPhaiTra');
         $soPhieuThuChuaThanhToan = PhieuThu::where('trangThai', PhieuThu::TRANG_THAI_CHUA_THANH_TOAN)->count();
         $soKhaiBaoChoDuyet = KhaiBaoNguoiOCung::where('trangThaiDuyet', KhaiBaoNguoiOCung::TRANG_THAI_CHO_DUYET)->count();
@@ -49,7 +47,6 @@ class TongQuanController extends Controller
         ));
     }
 
-    // Hiển thị thông tin phòng, hợp đồng và phiếu thu của khách thuê đang đăng nhập.
     public function phongCuaToi()
     {
         $nguoiDung = Auth::user();
@@ -65,6 +62,7 @@ class TongQuanController extends Controller
         $kyMoiNhat = null;
         $phieuThuChuaThanhToan = null;
         $conChoTrong = false;
+        $laNguoiDaiDien = false;
         $danhSachLoaiQuanHe = MoiQuanHeKhach::DANH_SACH_LOAI_QUAN_HE;
 
         if ($khachThue) {
@@ -82,6 +80,7 @@ class TongQuanController extends Controller
 
             if ($hopDong) {
                 $phongTro = $hopDong->phongTro;
+                $laNguoiDaiDien = (int) $hopDong->maKhach === (int) $khachThue->maKhach;
                 $danhSachCuDan = $hopDong->cuTruHienTai
                     ->sortByDesc(function ($ct) use ($hopDong) {
                         return (int) $ct->maKhach === (int) $hopDong->maKhach ? 1 : 0;
@@ -141,6 +140,7 @@ class TongQuanController extends Controller
             'kyMoiNhat',
             'phieuThuChuaThanhToan',
             'conChoTrong',
+            'laNguoiDaiDien',
             'danhSachLoaiQuanHe'
         ));
     }

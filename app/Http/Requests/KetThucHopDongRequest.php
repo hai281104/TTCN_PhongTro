@@ -6,11 +6,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class KetThucHopDongRequest extends FormRequest
 {
-    /**
-     * Xác định quyền gửi yêu cầu.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         return true;
@@ -25,11 +20,6 @@ class KetThucHopDongRequest extends FormRequest
         }
     }
 
-    /**
-     * Quy tắc xác thực khi kết thúc / thanh lý hợp đồng.
-     *
-     * @return array
-     */
     public function rules()
     {
         return [
@@ -38,11 +28,6 @@ class KetThucHopDongRequest extends FormRequest
         ];
     }
 
-    /**
-     * Thông báo lỗi tùy chỉnh.
-     *
-     * @return array
-     */
     public function messages()
     {
         return [

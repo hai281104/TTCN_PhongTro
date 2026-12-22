@@ -19,11 +19,7 @@ use Illuminate\Support\Facades\Hash;
 
 class DuLieuMauThucTeSeeder extends Seeder
 {
-    /**
-     * Chạy Seeder dọn sạch dữ liệu cũ và tạo bộ dữ liệu mẫu thực tế theo schema mới.
-     *
-     * @return void
-     */
+    // Xóa dữ liệu cũ và nạp lại bộ dữ liệu mẫu để test
     public function run()
     {
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
@@ -46,7 +42,7 @@ class DuLieuMauThucTeSeeder extends Seeder
 
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-        // 1. TÀI KHOẢN CHỦ TRỌ VÀ TÀI KHOẢN TEST HỆ THỐNG
+        // Tài khoản chủ trọ và tài khoản bị khóa để test đăng nhập
         NguoiDung::updateOrCreate(
             ['email' => 'chutro@example.com'],
             [
@@ -65,7 +61,7 @@ class DuLieuMauThucTeSeeder extends Seeder
             ]
         );
 
-        // Đảm bảo có danh mục Loại phòng chuẩn
+        // Danh mục loại phòng
         $loaiPhongMacDinh = [
             ['maLoaiPhong' => 1, 'tenLoaiPhong' => 'Phòng đơn tiêu chuẩn', 'soNguoiToiDa' => 1, 'dienTich' => 15.00, 'donGiaGoiY' => 2000000, 'moTa' => 'Phòng khép kín dành cho 1 người ở, đầy đủ tiện nghi cơ bản'],
             ['maLoaiPhong' => 2, 'tenLoaiPhong' => 'Phòng đôi có gác lửng', 'soNguoiToiDa' => 2, 'dienTich' => 22.00, 'donGiaGoiY' => 2500000, 'moTa' => 'Phòng có gác lửng đúc kiên cố, ban công thoáng mát'],
@@ -79,7 +75,7 @@ class DuLieuMauThucTeSeeder extends Seeder
             );
         }
 
-        // 2. DANH MỤC 5 DỊCH VỤ ĐẦY ĐỦ 3 LOẠI TÍNH PHÍ
+        // Danh mục dịch vụ đủ 3 cách tính phí
         $dichVuDien = DichVu::create([
             'tenDichVu' => 'Điện',
             'donGia' => 3500,
@@ -116,7 +112,7 @@ class DuLieuMauThucTeSeeder extends Seeder
             'dangApDung' => 1,
         ]);
 
-        // 3. TẠO 11 PHÒNG TRỌ THỰC TẾ (khởi tạo TRONG để trigger hợp đồng tự chuyển sang DANG_THUE / SAP_TRA)
+        // Khởi tạo phòng ở trạng thái TRONG để trigger hợp đồng tự chuyển sang DANG_THUE / SAP_TRA
         $danhSachPhongData = [
             [
                 'soPhong' => 'P101',
@@ -258,7 +254,7 @@ class DuLieuMauThucTeSeeder extends Seeder
             $phongMap[$pData['soPhong']] = $phong;
         }
 
-        // 4. TẠO 14 KHÁCH THUÊ THỰC TẾ (bao gồm cả khách thiếu CCCD/SĐT để test nghiệp vụ)
+        // Khách thuê mẫu (có vài hồ sơ thiếu CCCD/SĐT để test nghiệp vụ)
         $danhSachKhachData = [
             [
                 'email' => 'nguyenvana@example.com',
@@ -464,7 +460,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Anh trai',
                 'daDangKyTamTru' => 1,
             ],
-            // Khách chưa có cả CCCD và SĐT (hợp lệ theo schema mới khi thêm nhanh/ở cùng)
+            // Thiếu cả CCCD và SĐT (hợp lệ cho người ở cùng)
             [
                 'email' => null,
                 'hoTen' => 'Trần Minh Tâm',
@@ -482,7 +478,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => null,
                 'daDangKyTamTru' => 0,
             ],
-            // Khách có SĐT nhưng thiếu CCCD (test cảnh báo bổ sung khi ký hợp đồng)
+            // Có SĐT nhưng thiếu CCCD để test chặn ký hợp đồng
             [
                 'email' => null,
                 'hoTen' => 'Phạm Thị Hoa',
@@ -500,8 +496,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => null,
                 'daDangKyTamTru' => 0,
             ],
-            // --- NHÓM DỮ LIỆU KHÁCH THUÊ TRÙNG TÊN (PHỤC VỤ TEST TÌM KIẾM & LỌC THEO CCCD, GIỚI TÍNH, ĐỘ TUỔI) ---
-            // Trùng tên "Nguyễn Văn A" (nhưng khác năm sinh, CCCD, SĐT, quê quán)
+            // Nhóm khách trùng tên (khác năm sinh, CCCD, giới tính) để test tìm kiếm & lọc
             [
                 'maKhoa' => 'nguyen_van_a_2003',
                 'email' => null,
@@ -538,7 +533,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Vợ',
                 'daDangKyTamTru' => 1,
             ],
-            // 3 người trùng tên "Trần Minh Anh" (khác giới tính Nam/Nữ, khác độ tuổi, khác CCCD)
+            // Trùng tên "Trần Minh Anh" nhưng khác giới tính và độ tuổi
             [
                 'maKhoa' => 'tran_minh_anh_nu_2001',
                 'email' => null,
@@ -593,7 +588,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'quanHeKhanCap' => 'Mẹ ruột',
                 'daDangKyTamTru' => 1,
             ],
-            // Trùng tên "Trần Thị Mai" (khác tuổi, CCCD và phòng đã ở so với Trần Thị Mai đang thuê P102)
+            // Trùng tên với Trần Thị Mai đang ở P102
             [
                 'maKhoa' => 'tran_thi_mai_1993',
                 'email' => null,
@@ -642,10 +637,10 @@ class DuLieuMauThucTeSeeder extends Seeder
             }
         }
 
-        // 5. TẠO CÁC HỢP ĐỒNG + LỊCH SỬ CƯ TRÚ
+        // Hợp đồng và lịch sử cư trú
         $ngayCuoiThangNay = Carbon::now()->endOfMonth()->format('Y-m-d');
         $danhSachHopDongData = [
-            // HĐ 1: P101 - HIEU_LUC (có lịch sử 1 người đã rời đi trước đó)
+            // P101: có thêm 1 người từng ở rồi chuyển đi để test lịch sử cư trú
             [
                 'soPhong' => 'P101',
                 'tenKhach' => 'Nguyễn Văn A',
@@ -663,7 +658,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'Lê Quốc Bảo', 'ngayVaoO' => '2026-07-01', 'ngayRoiDi' => null, 'quanHe' => 'Bạn cùng phòng / Đồng nghiệp', 'ghiChu' => 'Vào ở thay chỗ Đặng Thu Hằng'],
                 ],
             ],
-            // HĐ 2: P102 - HIEU_LUC
             [
                 'soPhong' => 'P102',
                 'tenKhach' => 'Trần Thị Mai',
@@ -679,7 +673,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'Trần Thị Mai', 'ngayVaoO' => '2026-02-15', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 3: P104 - HIEU_LUC (Gia đình)
             [
                 'soPhong' => 'P104',
                 'tenKhach' => 'Lê Hoàng Nam',
@@ -696,7 +689,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'Phạm Thúy Nga', 'ngayVaoO' => '2025-10-01', 'ngayRoiDi' => null, 'quanHe' => 'Vợ của người đại diện', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 4: P201 - HIEU_LUC
             [
                 'soPhong' => 'P201',
                 'tenKhach' => 'Vũ Thị Hương',
@@ -713,7 +705,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'Hoàng Diệu Linh', 'ngayVaoO' => '2026-03-01', 'ngayRoiDi' => null, 'quanHe' => 'Em họ ở cùng học đại học', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 5: P203 - SAP_HET_HAN -> trigger tự chuyển P203 sang SAP_TRA
+            // P203 sắp hết hạn -> trigger tự chuyển phòng sang SAP_TRA
             [
                 'soPhong' => 'P203',
                 'tenKhach' => 'Đỗ Minh Tuấn',
@@ -729,7 +721,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'Đỗ Minh Tuấn', 'ngayVaoO' => '2026-04-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 6: P301 - HIEU_LUC
             [
                 'soPhong' => 'P301',
                 'tenKhach' => 'Bùi Anh Khoa',
@@ -745,7 +736,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'Bùi Anh Khoa', 'ngayVaoO' => '2026-05-01', 'ngayRoiDi' => null, 'quanHe' => 'Người đại diện', 'ghiChu' => null],
                 ],
             ],
-            // HĐ 7: P202 - Hợp đồng cũ DA_THANH_LY
+            // Các hợp đồng cũ đã thanh lý (phục vụ tra cứu lịch sử và test trùng tên)
             [
                 'soPhong' => 'P202',
                 'tenKhach' => 'Phan Văn Hậu',
@@ -763,7 +754,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'tran_minh_anh_nu_1995', 'ngayVaoO' => '2025-03-01', 'ngayRoiDi' => '2025-08-31', 'quanHe' => 'Bạn cùng phòng', 'ghiChu' => 'Chuyển công tác về Đà Nẵng'],
                 ],
             ],
-            // HĐ 8: P302 - Hợp đồng cũ DA_THANH_LY (có các khách trùng tên Nguyễn Văn A, Trần Minh Anh, Trần Thị Mai ở chung)
             [
                 'soPhong' => 'P302',
                 'tenKhach' => 'nguyen_van_a_2003',
@@ -781,7 +771,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'tran_thi_mai_1993', 'ngayVaoO' => '2025-06-01', 'ngayRoiDi' => '2025-12-31', 'quanHe' => 'Chị họ', 'ghiChu' => 'Ở cùng trong thời gian công tác'],
                 ],
             ],
-            // HĐ 9: P103 - Hợp đồng cũ DA_THANH_LY của Nguyễn Văn A (sinh 1990)
             [
                 'soPhong' => 'P103',
                 'tenKhach' => 'nguyen_van_a_1990',
@@ -797,7 +786,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                     ['tenKhach' => 'nguyen_van_a_1990', 'ngayVaoO' => '2024-01-01', 'ngayRoiDi' => '2024-12-31', 'quanHe' => 'Người đại diện', 'ghiChu' => 'Ở một mình'],
                 ],
             ],
-            // HĐ 10: P303 - Hợp đồng cũ DA_THANH_LY của Trần Minh Anh (Nữ, sinh 2001)
             [
                 'soPhong' => 'P303',
                 'tenKhach' => 'tran_minh_anh_nu_2001',
@@ -839,7 +827,6 @@ class DuLieuMauThucTeSeeder extends Seeder
                 'ghiChu' => $hdData['ghiChu'],
             ]);
 
-            // Ghi nhận toàn bộ lịch sử cư trú
             foreach ($hdData['cuTru'] as $ct) {
                 $khachCuTru = $khachMap[$ct['tenKhach']] ?? null;
                 if ($khachCuTru) {
@@ -854,7 +841,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                 }
             }
 
-            // Tạo dữ liệu DangKyDichVu, SuDungDichVu & PhieuThu cho 2 kỳ gần nhất đối với HĐ còn hiệu lực/sắp hết hạn
+            // Tạo đăng ký dịch vụ, chốt sổ và phiếu thu cho 2 kỳ gần nhất
             if (in_array($hdData['trangThaiHD'], [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN], true)) {
                 $soXe = $hdData['soXe'];
                 $mienPhiWifi = ($hdData['soPhong'] === 'P301');
@@ -938,7 +925,7 @@ class DuLieuMauThucTeSeeder extends Seeder
                     'ghiChu' => 'Đã thanh toán đầy đủ kỳ ' . $kyTruoc->format('m/Y'),
                 ]);
 
-                // Kỳ hiện tại: chỉ số cũ nối tiếp chỉ số mới của kỳ trước
+                // Kỳ hiện tại nối tiếp chỉ số mới của kỳ trước
                 $dienMoiKy2 = $dienMoiKy1 + rand(70, 160);
                 $nuocMoiKy2 = $nuocMoiKy1 + rand(6, 14);
 
@@ -976,9 +963,6 @@ class DuLieuMauThucTeSeeder extends Seeder
         }
     }
 
-    /**
-     * Ghi nhận 5 dịch vụ cho 1 hợp đồng trong 1 kỳ và trả về tổng tiền dịch vụ.
-     */
     private function taoSuDungDichVuKy(
         int $maHopDong,
         int $thang,

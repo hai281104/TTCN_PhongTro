@@ -15,12 +15,7 @@ class KhoanPhatSinhPhieuThu extends Model
 
     public $timestamps = false;
 
-    /**
-     * Cột 'thanhTien' là GENERATED ALWAYS AS (ROUND(soLuong * donGia, 0)) STORED,
-     * tuyệt đối KHÔNG đưa vào $fillable.
-     *
-     * @var array<int, string>
-     */
+    // Không đưa thanhTien vào fillable (cột GENERATED ALWAYS STORED)
     protected $fillable = [
         'maPhieuThu',
         'tenKhoan',

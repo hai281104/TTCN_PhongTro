@@ -15,32 +15,12 @@ class PhongTro extends Model
     public const TRANG_THAI_SAP_THUE = 'SAP_THUE';
     public const TRANG_THAI_DANG_SUA_CHUA = 'DANG_SUA_CHUA';
 
-    /**
-     * Bảng cơ sở dữ liệu tương ứng.
-     *
-     * @var string
-     */
     protected $table = 'PhongTro';
 
-    /**
-     * Khóa chính của bảng.
-     *
-     * @var string
-     */
     protected $primaryKey = 'maPhong';
 
-    /**
-     * Không sử dụng created_at và updated_at mặc định của Laravel.
-     *
-     * @var bool
-     */
     public $timestamps = false;
 
-    /**
-     * Các trường được phép gán giá trị hàng loạt.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'soPhong',
         'maLoaiPhong',
@@ -55,11 +35,6 @@ class PhongTro extends Model
         'dangHoatDong',
     ];
 
-    /**
-     * Ép kiểu dữ liệu cho các trường.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'maLoaiPhong' => 'integer',
         'dienTich' => 'decimal:2',
@@ -70,11 +45,6 @@ class PhongTro extends Model
         'dangHoatDong' => 'boolean',
     ];
 
-    /**
-     * Danh mục tiện nghi nội thất hệ thống hỗ trợ.
-     *
-     * @return array<string, array<string, string>>
-     */
     public static function layDanhSachTienNghiHeThong()
     {
         return [
@@ -91,12 +61,6 @@ class PhongTro extends Model
         ];
     }
 
-    /**
-     * Lấy tên hiển thị của tiện nghi từ mã key.
-     *
-     * @param string $key
-     * @return string
-     */
     public static function layTenTienNghi($key)
     {
         $danhSach = self::layDanhSachTienNghiHeThong();
@@ -112,53 +76,28 @@ class PhongTro extends Model
         return ucfirst(str_replace('_', ' ', $key));
     }
 
-    /**
-     * Thể loại của phòng trọ.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
     public function loaiPhong()
     {
         return $this->belongsTo(LoaiPhong::class, 'maLoaiPhong', 'maLoaiPhong');
     }
 
-    /**
-     * Danh sách hợp đồng thuê của phòng trọ.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function hopDong()
     {
         return $this->hasMany(HopDong::class, 'maPhong', 'maPhong');
     }
 
-    /**
-     * Hợp đồng đang có hiệu lực hoặc sắp hết hạn hiện tại của phòng trọ.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasOne
-     */
     public function hopDongHieuLuc()
     {
         return $this->hasOne(HopDong::class, 'maPhong', 'maPhong')
             ->whereIn('trangThaiHD', [HopDong::TRANG_THAI_HIEU_LUC, HopDong::TRANG_THAI_SAP_HET_HAN]);
     }
 
-    /**
-     * Hợp đồng đang chờ hiệu lực kế tiếp của phòng trọ (ký nối tiếp phòng sắp trả).
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasOne
-     */
     public function hopDongChoHieuLuc()
     {
         return $this->hasOne(HopDong::class, 'maPhong', 'maPhong')
             ->where('trangThaiHD', HopDong::TRANG_THAI_CHO_HIEU_LUC);
     }
 
-    /**
-     * Toàn bộ lịch sử cư trú tại phòng trọ thông qua các hợp đồng.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasManyThrough
-     */
     public function lichSuCuTru()
     {
         return $this->hasManyThrough(
@@ -171,11 +110,6 @@ class PhongTro extends Model
         );
     }
 
-    /**
-     * Lịch sử sử dụng dịch vụ của phòng thông qua các hợp đồng.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\HasManyThrough
-     */
     public function suDungDichVu()
     {
         return $this->hasManyThrough(
@@ -188,12 +122,7 @@ class PhongTro extends Model
         );
     }
 
-    /**
-     * Phạm vi truy vấn: các phòng sẵn sàng lập hợp đồng (Trống hoặc Sắp trả và chưa có hợp đồng chờ hiệu lực).
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $truyVan
-     * @return \Illuminate\Database\Eloquent\Builder
-     */
+    // Phòng trống hoặc sắp trả nhưng chưa có hợp đồng đặt chỗ chờ hiệu lực
     public function scopeSanSangLapHopDong($truyVan)
     {
         return $truyVan->where('dangHoatDong', 1)

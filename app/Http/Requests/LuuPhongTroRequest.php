@@ -6,11 +6,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class LuuPhongTroRequest extends FormRequest
 {
-    /**
-     * Xác định người dùng có quyền thực hiện yêu cầu này không.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         return $this->user() && $this->user()->laChuTro();
@@ -42,11 +37,6 @@ class LuuPhongTroRequest extends FormRequest
         }
     }
 
-    /**
-     * Lấy các quy tắc xác thực áp dụng cho yêu cầu.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
     {
         return [
@@ -104,11 +94,6 @@ class LuuPhongTroRequest extends FormRequest
         ];
     }
 
-    /**
-     * Lấy các thông báo lỗi xác thực tùy chỉnh bằng tiếng Việt.
-     *
-     * @return array<string, string>
-     */
     public function messages()
     {
         return [

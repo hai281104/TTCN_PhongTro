@@ -16,9 +16,6 @@ class TaiKhoanKhachController extends Controller
 {
     private const GIOI_HAN_CHO_DUYET_MOI_HOP_DONG = 10;
 
-    /**
-     * Cho phép người dùng đang đăng nhập (khách thuê / chủ trọ) tự đổi mật khẩu tài khoản.
-     */
     public function doiMatKhau(Request $yeuCau)
     {
         $nguoiDung = Auth::user();
@@ -57,7 +54,7 @@ class TaiKhoanKhachController extends Controller
             'matKhau' => Hash::make($yeuCau->input('matKhauMoi')),
         ]);
 
-        // Làm mới session ID sau khi đổi mật khẩu để tránh giữ phiên cũ
+        // Đổi session ID sau khi cập nhật mật khẩu
         $yeuCau->session()->regenerate();
 
         $thongDiep = 'Đổi mật khẩu thành công. Vui lòng sử dụng mật khẩu mới cho lần đăng nhập tiếp theo.';
@@ -68,9 +65,6 @@ class TaiKhoanKhachController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiep);
     }
 
-    /**
-     * Khách thuê tự cập nhật ảnh chân dung (chụp trực tiếp bằng điện thoại / chọn từ máy) hoặc ảnh CCCD cá nhân.
-     */
     public function capNhatAnhCaNhan(Request $yeuCau)
     {
         $khachThue = KhachThue::where('maNguoiDung', Auth::id())->first();
@@ -110,9 +104,7 @@ class TaiKhoanKhachController extends Controller
         return back()->with('thongBaoThanhCong', 'Đã cập nhật hình ảnh hồ sơ cá nhân thành công.');
     }
 
-    /**
-     * Khách thuê tự khai báo người ở cùng (chỉ lưu hàng đợi KhaiBaoNguoiOCung chờ chủ trọ duyệt).
-     */
+    // Lưu vào hàng đợi chờ chủ trọ duyệt, không ghi thẳng vào LichSuCuTru
     public function taoKhaiBaoNguoiOCung(Request $yeuCau)
     {
         $khachThue = KhachThue::where('maNguoiDung', Auth::id())->first();
@@ -138,6 +130,15 @@ class TaiKhoanKhachController extends Controller
 
         if (!$hopDong || !$hopDong->dangHieuLuc()) {
             return back()->with('thongBaoLoi', 'Bạn chưa có hợp đồng thuê phòng đang hiệu lực để khai báo người ở cùng.');
+        }
+
+        // Chỉ người đứng tên hợp đồng mới được gửi khai báo người ở cùng
+        if ((int) $hopDong->maKhach !== (int) $khachThue->maKhach) {
+            $thongBaoQuyen = 'Chỉ khách thuê đứng tên hợp đồng (người đại diện phòng) mới được phép khai báo người ở cùng.';
+            if ($yeuCau->wantsJson()) {
+                return response()->json(['thanhCong' => false, 'thongBao' => $thongBaoQuyen], 403);
+            }
+            return back()->with('thongBaoLoi', $thongBaoQuyen);
         }
 
         if (!$hopDong->conChoTrong()) {
@@ -258,28 +259,14 @@ class TaiKhoanKhachController extends Controller
         return back()->with('thongBaoThanhCong', $thongDiep);
     }
 
-    /**
-     * Khách thuê tự hủy yêu cầu khai báo khi chủ trọ chưa duyệt.
-     */
-    public function huyKhaiBaoNguoiOCung($maKhaiBao)
+    // Chặn khách tự xóa khai báo hoặc gỡ người ở cùng; mọi thao tác xóa do chủ trọ xử lý
+    public function huyKhaiBaoNguoiOCung(Request $yeuCau, $maKhaiBao)
     {
-        $khachThue = KhachThue::where('maNguoiDung', Auth::id())->first();
-        $khaiBao = KhaiBaoNguoiOCung::findOrFail($maKhaiBao);
-
-        if (!$khachThue || (int) $khaiBao->maKhachGui !== (int) $khachThue->maKhach) {
-            abort(403, 'Bạn không có quyền hủy yêu cầu khai báo này.');
+        $thongBao = 'Khách thuê không có quyền xóa khai báo hoặc người ở cùng (kể cả khi nhập sai hoặc chuyển đi). Vui lòng liên hệ chủ trọ để xử lý.';
+        if ($yeuCau->wantsJson()) {
+            return response()->json(['thanhCong' => false, 'thongBao' => $thongBao], 403);
         }
 
-        if (!$khaiBao->dangChoDuyet()) {
-            return back()->with('thongBaoLoi', 'Chỉ có thể hủy yêu cầu khai báo đang ở trạng thái chờ duyệt.');
-        }
-
-        $hoTen = $khaiBao->hoTen;
-        LuuTruAnhHoSo::xoaTep($khaiBao->anhChanDung);
-        LuuTruAnhHoSo::xoaTep($khaiBao->anhCCCDMatTruoc);
-        LuuTruAnhHoSo::xoaTep($khaiBao->anhCCCDMatSau);
-        $khaiBao->delete();
-
-        return back()->with('thongBaoThanhCong', "Đã hủy yêu cầu khai báo người ở cùng {$hoTen}.");
+        abort(403, $thongBao);
     }
 }

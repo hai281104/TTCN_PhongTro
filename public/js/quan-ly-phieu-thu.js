@@ -1,6 +1,3 @@
-/**
- * Tương tác giao diện Quản lý Phiếu thu, Chỉnh sửa trực tiếp Phiếu thu & Xuất Hóa đơn
- */
 document.addEventListener('DOMContentLoaded', function () {
     const modalLap = document.getElementById('modalLapPhieuThu');
     const modalThanhToan = document.getElementById('modalXacNhanThanhToan');
@@ -31,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return new Intl.NumberFormat('vi-VN').format(Math.round(Number(so || 0))) + ' đ';
     }
 
-    // 1. Màn hình chỉnh sửa trực tiếp Phiếu thu (chinh-sua.blade.php)
+    // Tính lại tiền trực tiếp trên màn hình sửa phiếu thu
     const bangDongDvSua = document.getElementById('bangDongDichVuPhieuSua');
     const bangKhoanPhatSinh = document.getElementById('bangKhoanPhatSinhPhieu');
     const nutThemKhoanPhatSinh = document.getElementById('nutThemKhoanPhatSinh');
@@ -201,7 +198,6 @@ document.addEventListener('DOMContentLoaded', function () {
         tinhLaiPhieuChinhSua();
     }
 
-    // 2. Nút in & quản lý hộp thoại
     const nutIn = document.getElementById('nutInPhieuThu');
     if (nutIn) {
         nutIn.addEventListener('click', function () {
